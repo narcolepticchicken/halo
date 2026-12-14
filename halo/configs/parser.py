@@ -232,7 +232,12 @@ class HaloArgumentParser(HfArgumentParser):
                         f"string {value!r}. YAML 1.2 booleans are unquoted true/false — the 1.1 "
                         f"spellings yes/no/on/off parse as (truthy) strings."
                     )
-        return super().parse_dict(values, allow_extra_keys=allow_extra_keys)
+        result = super().parse_dict(values, allow_extra_keys=allow_extra_keys)
+        explicit_gc_plan = "gradient_checkpointing_plan" in values
+        for obj in result:
+            if hasattr(obj, "gradient_checkpointing_plan"):
+                object.__setattr__(obj, "_gradient_checkpointing_plan_explicit", explicit_gc_plan)
+        return result
 
     def _merge_cli_overrides(self, values: dict[str, Any], other_args: list[str]) -> dict[str, Any]:
         overrides: dict[str, str] = {}

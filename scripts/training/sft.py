@@ -62,12 +62,13 @@ from halo.entrypoints.script import (
     run_trainer,
     with_distributed_teardown,
 )
+from halo.env import env_flag
 from halo.model_loading.dtype import resolve_quantization_config, resolve_training_dtype
 from halo.model_loading.parallel.loader import resolve_policy_attn_implementation
 from halo.model_loading.parallel.model_source import probe_checkpoint
 from halo.model_loading.parallel.peft_setup import configure_adapter_training
 from halo.model_loading.parallel.whole_model import warm_tree_attention_kernels
-from halo.model_loading.tokenizer_setup import mark_processor_rendered_rows
+from halo.model_loading.tokenizer_setup import mark_processor_rendered_rows, vocabulary_grown
 from halo.models.attention.gpt_oss_sinks import SinksPolicy
 from halo.models.attention.tree import (
     install_tree_attention,
@@ -75,6 +76,7 @@ from halo.models.attention.tree import (
     resolve_tree_full_form,
     resolve_tree_plan_options,
 )
+from halo.models.families.muse_glimmer import apply_muse_fp8_backbone
 from halo.runtime.collectives import barrier
 from halo.runtime.consensus import agree_probe_across_ranks
 from halo.runtime.ranks import is_global_main_process
@@ -289,6 +291,19 @@ def _prepare_vlm_data(
         raise ValueError(f"Dataset at '{args.dataset}' is not a VLM preprocessed dataset.")
     collator = PreprocessedVLMDataCollator(tokenizer=tokenizer, max_length=sft_config.max_length)
     return ds["train"], ds["test"], None, collator
+
+
+def _muse_fp8_options(model) -> dict[str, bool]:
+    """Keep newly added vocabulary rows in the dtype the adapter checkpoint will save."""
+    # Native SFT uses FP8 by default. CPU emulation still requires an explicit request.
+    if next(model.parameters()).is_cuda:
+        pack_head = env_flag("HALO_MUSE_FP8_HEAD", True)
+    else:
+        pack_head = env_flag("HALO_MUSE_FP8_HEAD")
+    if pack_head and vocabulary_grown(model):
+        logger.warning("Keeping the output head in its original dtype because adapter saves include new token rows.")
+        pack_head = False
+    return {"pack_gate": env_flag("HALO_MUSE_FP8_GATE", True), "pack_head": pack_head}
 
 
 def main():
@@ -511,6 +526,7 @@ def main():
         generate_callback=generate_callback,
         packed_rows=_packs_rows(sft_config, metadata),
         multimodal_rows=is_vlm,
+        use_peft=peft_config is not None,
     )
     if token_run:
         callbacks.append(TokenMixCheckpointCallback(token_mix.fingerprint()))
@@ -534,6 +550,23 @@ def main():
         callbacks=callbacks,
         **distributed_trainer_kwargs(args, parallelism_config, dataset_presharded=dataset_presharded),
     )
+    # The trainer wraps and aligns the adapters. Pack before the first step so the SAC probe sees resident FP8.
+    if (
+        peft_config is not None
+        and parallelism_config.world_size == 1
+        and not is_vlm
+        and not args.tree_packing
+        and not args.mtp_loss_weight
+        and not sft_config.torch_compile
+        and not (sft_config.gradient_checkpointing_kwargs or {}).get("offload", False)
+        and not trainer.is_deepspeed_enabled
+        and not trainer.is_fsdp_enabled
+    ):
+        apply_muse_fp8_backbone(
+            trainer.model,
+            warmup_rows=(sft_config.max_length or 1024) * sft_config.per_device_train_batch_size,
+            **_muse_fp8_options(trainer.model),
+        )
     run_trainer(trainer, context, method_name="SFT", extra_start_log=[f"modality: {'vlm' if is_vlm else 'text'}"])
 
 

@@ -34,13 +34,15 @@ from halo.env import nccl_timeout
 from halo.log import configure_training_logging
 from halo.model_loading.parallel.peft_setup import split_expert_lora_targets
 from halo.models.attention.selection import effective_attn_implementation, enable_flash_attention_deterministic
+from halo.models.gradient_checkpointing_plan import plan_layers
+from halo.models.introspection.loops import is_looped
 from halo.models.introspection.unwrapping import base_transformers_model
 from halo.models.moe.balancing import BIAS_UPDATE_MODES
 from halo.runtime.collectives import broadcast_from_rank0
 from halo.runtime.consensus import run_on_rank0_raising_everywhere
 from halo.runtime.filesystem import verify_input_filesystem_sharing, verify_output_filesystem_sharing
 from halo.runtime.process_group import init_distributed
-from halo.runtime.ranks import get_local_rank, has_process_group, is_global_main_process
+from halo.runtime.ranks import get_global_world_size, get_local_rank, has_process_group, is_global_main_process
 
 logger = logging.getLogger(__name__)
 
@@ -208,6 +210,56 @@ def warn_bias_update_against_teacher_copy(mode: str) -> None:
         )
 
 
+def is_adaptive_sac_eligible(
+    args,
+    training_config,
+    model,
+    parallelism_config: ParallelismConfig,
+    trainer_cls: type,
+    *,
+    multimodal_rows: bool,
+    use_peft: bool = False,
+) -> bool:
+    """Whether an omitted ``gradient_checkpointing_plan`` auto-activates dynamic SAC on 1-GPU LoRA SFT."""
+    if not torch.cuda.is_available():
+        return False
+    if getattr(args, "gradient_checkpointing_plan", "off") != "off":
+        return False
+    if getattr(args, "_gradient_checkpointing_plan_explicit", True):
+        return False
+    if multimodal_rows or getattr(args, "mtp_loss_weight", 0):
+        return False
+    if getattr(trainer_cls, "__name__", "") != "DistributedSFTTrainer":
+        return False
+    if trainer_cls.SYNCS_TO_EXTERNAL_GENERATOR or trainer_cls.POLICY_GRADIENT_LOSS:
+        return False
+    if not isinstance(model, torch.nn.Module):
+        return False
+    if not (use_peft or bool(getattr(model, "peft_config", None))):
+        return False
+    if (
+        get_global_world_size() != 1
+        or parallelism_config.pp_size != 1
+        or parallelism_config.tp_size != 1
+        or parallelism_config.cp_size != 1
+        or parallelism_config.ep_size != 1
+        or parallelism_config.use_hsdp
+    ):
+        return False
+    if not getattr(training_config, "gradient_checkpointing", False):
+        return False
+    gc_kwargs = getattr(training_config, "gradient_checkpointing_kwargs", None) or {}
+    if (
+        gc_kwargs.get("use_reentrant", True) is not False
+        or "every_n_layers" in gc_kwargs
+        or gc_kwargs.get("offload", False)
+        or getattr(training_config, "torch_compile", False)
+        or getattr(training_config, "auto_find_batch_size", False)
+    ):
+        return False
+    return len(plan_layers(model)) > 0 and not is_looped(base_transformers_model(model).config)
+
+
 def configure_balancing_and_build_callbacks(
     args,
     training_config,
@@ -219,6 +271,7 @@ def configure_balancing_and_build_callbacks(
     packed_rows: bool = False,
     multimodal_rows: bool = False,
     teacher_is_student_checkpoint: bool = False,
+    use_peft: bool = False,
 ) -> list:
     """COLLECTIVE. Configure MoE balancing for ``context.trainer_cls``'s loss and weight-sync capabilities, then build
     the callback roster, the checkpointing plan last. ``packed_rows`` and ``multimodal_rows`` describe the collator.
@@ -250,6 +303,26 @@ def configure_balancing_and_build_callbacks(
                 context.trainer_cls,
                 packed_rows=packed_rows,
                 multimodal_rows=multimodal_rows,
+            )
+        )
+    elif is_adaptive_sac_eligible(
+        args,
+        training_config,
+        model,
+        context.parallelism_config,
+        context.trainer_cls,
+        multimodal_rows=multimodal_rows,
+        use_peft=use_peft,
+    ):
+        callbacks.append(
+            build_gradient_checkpointing_plan_callback(
+                training_config,
+                model,
+                context.parallelism_config,
+                context.trainer_cls,
+                packed_rows=packed_rows,
+                multimodal_rows=multimodal_rows,
+                adaptive_sac=True,
             )
         )
     return callbacks

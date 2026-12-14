@@ -138,6 +138,8 @@ The contract is checked on the enabled tree, not the class declaration: a rename
 
 On 8× B300 (1.2.0), packed dense SFT at s8192 resolves to no checkpointing and runs 25.5% faster than full checkpointing; packed dense SFT at s32768 and Qwen3.5-35B-A3B ep8 match the best fixed policy within 0.4%.
 
+Single-GPU text LoRA SFT can select a separate adaptive plan when you omit `gradient_checkpointing_plan` and use non-reentrant checkpointing. Set `gradient_checkpointing_plan: off` explicitly to disable it. The adaptive plan measures each decoder layer's replay time and retained bytes and checks free memory before each forward. [Muse Glimmer](../models/muse-glimmer.md#single-gpu-lora-storage) can compress saved activations and cached projections under pressure and use spare memory for a decoder graph, frozen weight transposes and dropout outputs.
+
 ### VariableSchedulerCallback
 
 Schedules any numeric attribute on the model over training (`halo/callbacks/variable_scheduler.py`): `min_log_prob` for offline GRPO, `target_margin` for SMPO.

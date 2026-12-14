@@ -57,6 +57,13 @@ def env_flag(name: str, default: bool = False) -> bool:
     return default
 
 
+def muse_fp8_projections() -> tuple[bool, bool]:
+    """Return MLP and attention choices for eligible Muse Glimmer frozen bases."""
+    if not env_flag("HALO_MUSE_FP8_BACKBONE", True):
+        return False, False
+    return env_flag("HALO_MUSE_FP8_MLP", True), env_flag("HALO_MUSE_FP8_ATTN", True)
+
+
 @overload
 def env_int(name: str, default: int) -> int: ...
 @overload

@@ -19,6 +19,30 @@ The release loads whole as `MuseGlimmerForConditionalGeneration` and trains on t
 
 Reward modelling and classification build `MuseGlimmerForSequenceClassification` (`halo/models/upstream/seq_cls_heads.py`), a score head pooled at the last real token of the composite's backbone.
 
+## Single-GPU LoRA storage
+
+On eligible single-GPU text LoRA runs, SFT packs the frozen attention and MLP weights in row-scaled FP8. The centered norms write BF16 for the adapters and quantize those same rounded values for the frozen projections. Q, K, V and the attention gate share one projection. Backward reads each split gradient in separate tiles and folds in its weight scales before computing one scale per token across all splits. Only Q, K and V have adapters in this group. When the ranks and scales permit it, one kernel adds the adapter outputs to Q/K/V or to gate/up. The dropout kernel adds the frozen input gradient after rounding the adapter sum.
+
+On CUDA, the frozen, untied output head also uses FP8 for logits and the hidden-state gradient. Set `HALO_MUSE_FP8_HEAD=0` to keep the original dtype. Growing the vocabulary also keeps the original head for adapter saves. Each chunk reuses the same BF16 logits buffer and weight transpose and writes its gradient into the corresponding hidden-state rows. Cross-entropy combines the FP32 softmax sums once per row. Tied predictions use the first vocabulary index. As it writes each BF16 logit gradient, the kernel multiplies the rounded value by its weight scale to find the row maximum. The FP8 quantizer then reads the gradient once.
+
+Fast accumulation can change rounding. Set `HALO_MUSE_FP8_FAST_ACCUM=0` before packing to disable it. The independent `HALO_MUSE_FP8_BWD_FP16` experiment narrows only the frozen gate/up input gradient. An overflow remains nonfinite after conversion back to BF16.
+
+The MLP down projection and attention output projection quantize the same BF16 product the adapter sees before dropout. Wide gates compute the row maximum one tile at a time. With dropout, the second pass packs ATen's mask as it writes FP8 values. In compact layers the CUDA kernel that computes the gate derivatives can also reconstruct the dropped product from BF16 or FP8 inputs and the saved mask. For contiguous BF16 adapters with power-of-two ranks from 16 through 128, backward can apply each input-gradient product directly to the mask, residual or gate derivatives. Other ranks use separate matrix products. Query and key normalization share rotary values across adjacent heads.
+
+Each adapter computes its hidden and B gradients with separate matrix products. When the A gradients use a batched product, backward can write the hidden gradients straight into its input buffer. Retaining the dropped inputs skips this buffer.
+
+The [adaptive checkpoint plan](../training-methods/callbacks.md#gradientcheckpointingplancallback) reserves room for a full logits chunk above the allocation at decoder exit. It keeps saved activations in BF16 when every compact layer fits. Otherwise eligible uncheckpointed layers can save the MLP gate and up values, the attention output and gate, shared adapter inputs and the inputs to all four centered norms in E4M3. Each matrix needs one FP32 scale per row. Selective replay stores only the cached projections and their scales.
+
+Under the same memory pressure, query and key normalization saves its inputs in E4M3 with one FP32 scale per token and head. Attention keeps V separately so it can release the shared BF16 projection. Backward restores each input to BF16 and uses the inverse RMS from the original forward pass.
+
+The forward still uses the original BF16 activations. Rounding the saved values can change gradients. Set `HALO_MUSE_FP8_RETENTION=0` to keep them in BF16 even under pressure.
+
+The planner first retains activations to avoid the most measured replay time. It uses spare memory for the widest frozen weight transposes that fit, then for dropout outputs from gated projections and then from grouped projections. Only the remaining memory is available for graph capture. Each forward checks live memory. A larger token count or sequence length triggers a fresh measurement.
+
+With FlashAttention 3 and one microbatch per step, the first forward after planning can capture the longest run of uncheckpointed layers. Each row must contain one unpadded document. Explicit positions, a KV cache, a change in shape or insufficient memory keep execution eager. The [graph settings](../reference/configuration-reference.md#environment-variables) limit capture by row length or by total tokens.
+
+For single-rank causal text loss with `skip_logits=True`, the decoder can omit columns after the last supervised position across the batch. On CUDA it checks that position only if the trainer supplies active indices for at most 90% of the shifted labels. It rounds the prefix up to a multiple of 64 and trims only if that saves at least 128 columns. It preserves document boundaries and adjusts active indices to the shorter row stride. Changing the number of columns can change the dropout masks.
+
 ## Parallelism
 
 - **TP** runs HF's own plan, which shards Q/K/V, the attention gate and the MLP column-wise and `o_proj` and `down_proj` row-wise; Halo keeps the untied embedding whole, since a norm follows its lookup and a vocabulary-sharded lookup would run that norm before the reduction. `tensor_parallel_size` must divide the two KV heads, so it stops at 2. On the tiny model, TP=2 reproduces the unsharded composite's logits and decoder gradients on CPU, and on GPU (`test_tp_family_vs_reference.py --family muse_glimmer --mode tp2`) its loss sits within 2.5e-5 and all 99 gradients within tolerance. On the release the tp2 recipe's loss stayed within 0.0031 of the full fine-tune's at every one of 20 steps on the same rows.

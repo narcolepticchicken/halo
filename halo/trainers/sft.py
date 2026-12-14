@@ -3,6 +3,7 @@ metrics, folded across the world once per log."""
 
 import inspect
 import logging
+from collections.abc import Mapping, MutableMapping
 from functools import cached_property
 from typing import ClassVar
 
@@ -25,6 +26,17 @@ from halo.trainers.construction.ctor_slots import get_ctor_arg, get_ctor_config,
 from halo.trainers.construction.trainer_rules import reject_cp_packed_collator, reject_multi_document_collator
 from halo.trainers.distributed_trainer import DistributedTrainerMixin
 from halo.trainers.metrics.world_metrics import WorldMetrics
+
+
+def _model_supports_skip_logits(model) -> bool:
+    """Whether ``model`` (or its unwrapped transformers base) supports ``skip_logits`` active-token fused CE."""
+    if model is None:
+        return False
+    if getattr(model, "_supports_skip_logits", False):
+        return True
+    if isinstance(model, torch.nn.Module):
+        return bool(getattr(base_transformers_model(model), "_supports_skip_logits", False))
+    return False
 
 logger = logging.getLogger(__name__)
 
@@ -149,6 +161,48 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
 
         self._loss_metrics = {"train": WorldMetrics(), "eval": WorldMetrics()}
 
+    def _prepare_inputs(self, inputs):
+        raw_labels = inputs.get("labels") if isinstance(inputs, Mapping) else None
+        has_shift_labels = isinstance(inputs, Mapping) and "shift_labels" in inputs
+        prepared = super()._prepare_inputs(inputs)
+        if (
+            isinstance(prepared, MutableMapping)
+            and isinstance(raw_labels, torch.Tensor)
+            and raw_labels.device.type == "cpu"
+            and raw_labels.ndim == 2
+            and not has_shift_labels
+            and not self.parallelism_config.is_cp_mode
+            and _model_supports_skip_logits(getattr(self, "model", None))
+        ):
+            dev_labels = prepared.get("labels")
+            target_device = dev_labels.device if isinstance(dev_labels, torch.Tensor) else raw_labels.device
+            shift_cpu = raw_labels[:, 1:].reshape(-1)
+            total_shift = shift_cpu.numel()
+            valid_cpu = shift_cpu != LABEL_IGNORE_INDEX
+            all_active = bool(valid_cpu.all().item()) if total_shift > 0 else True
+            if all_active:
+                active_idx_cpu = torch.empty(0, dtype=torch.int64)
+                active_targets_cpu = shift_cpu
+            else:
+                active_idx_cpu = torch.nonzero(valid_cpu, as_tuple=False).squeeze(-1)
+                active_targets_cpu = shift_cpu[active_idx_cpu]
+            if target_device.type == "cuda":
+                idx_dev = (
+                    active_idx_cpu.pin_memory().to(target_device, non_blocking=True)
+                    if active_idx_cpu.numel() > 0
+                    else torch.empty(0, dtype=torch.int64, device=target_device)
+                )
+                tgt_dev = (
+                    active_targets_cpu.pin_memory().to(target_device, non_blocking=True)
+                    if active_targets_cpu.numel() > 0
+                    else torch.empty(0, dtype=shift_cpu.dtype, device=target_device)
+                )
+            else:
+                idx_dev = active_idx_cpu.to(target_device)
+                tgt_dev = active_targets_cpu.to(target_device)
+            prepared["_halo_active_shift"] = (idx_dev, tgt_dev, all_active, total_shift)
+        return prepared
+
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         """Under CP, the wrapper's loss on this rank's chunk. Metrics are recorded for the once-per-log flush, where
         TRL gathers and reads them per micro-batch."""
@@ -158,6 +212,7 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
         config = self.parallelism_config
         cp_shard = (self.cp_config.cp_rank, config.cp_size) if config.is_cp_mode else None
         if cp_shard is not None:
+            inputs.pop("_halo_active_shift", None)
             self._pad_to_cp_multiple(inputs)
         # Set aside: HF pops the labels under a label smoother or a compute_loss_func.
         labels = inputs.get("labels")
@@ -183,7 +238,7 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
         Liger, the skip-logits verdict, token accuracy and DFT's token scaling."""
         if self.aux_loss_enabled:
             inputs["output_router_logits"] = True
-        if self.args.use_liger_kernel:
+        if self.args.use_liger_kernel or _model_supports_skip_logits(self.model):
             inputs["skip_logits"] = (
                 self.model.training
                 or self.args.prediction_loss_only
@@ -195,6 +250,12 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
             )
             inputs["return_token_accuracy"] = True
             inputs["use_token_scaling"] = self.args.loss_type == "dft"
+        if (
+            not inputs.get("skip_logits")
+            or inputs.get("use_token_scaling")
+            or not _model_supports_skip_logits(self.model)
+        ):
+            inputs.pop("_halo_active_shift", None)
 
     def _pad_to_cp_multiple(self, inputs) -> None:
         """Pad sequence columns in place to a multiple of ``cp_size``, with the tokenizer's pad id (never vocabulary
@@ -259,9 +320,11 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
 
     @cached_property
     def _forward_accepts_skip_logits(self) -> bool:
-        """Whether forward was patched with Liger ``lce_forward``; read at the first eval step, so both the class-level
-        patch and TRL's instance-level re-application are visible."""
+        """Whether forward was patched with Liger ``lce_forward`` or ``_supports_skip_logits``; read at the first eval
+        step, so both the class-level patch and TRL's instance-level re-application are visible."""
         model = self._top_level_model()
+        if _model_supports_skip_logits(model):
+            return True
         try:
             return "skip_logits" in inspect.signature(model.forward).parameters
         except (TypeError, ValueError):
@@ -274,7 +337,7 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
             prediction_loss_only
             and not self.LOSS_READS_LOGITS
             and not self.parallelism_config.is_cp_mode
-            and self.args.use_liger_kernel
+            and (self.args.use_liger_kernel or _model_supports_skip_logits(model))
             and "skip_logits" not in inputs
             and inputs.get("labels") is not None
             and self._forward_accepts_skip_logits
