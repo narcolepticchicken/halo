@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Literal, Union, get_args, get_origin, get_type_hints
 
 from ruamel.yaml import YAML
-from transformers import HfArgumentParser
+from trl.scripts._hf_argparser import HfArgumentParser
 
 from halo.config_validation import is_retired_choice
 
@@ -176,6 +176,20 @@ class HaloArgumentParser(HfArgumentParser):
         kwargs.setdefault("conflict_handler", "resolve")
         kwargs.setdefault("formatter_class", _PercentSafeHelpFormatter)
         super().__init__(*args, **kwargs)
+
+    @staticmethod
+    def _parse_dataclass_field(parser: argparse.ArgumentParser, field: dataclasses.Field) -> None:
+        # TRL's standalone HF parser avoids loading torch. Unwrap Optional as Transformers does
+        # so a numeric flag still rejects 'null' outside a YAML override. Optional bool takes a value.
+        members = get_args(field.type)
+        if (
+            get_origin(field.type) in (types.UnionType, Union)
+            and len(members) == 2
+            and type(None) in members
+            and bool not in members
+        ):
+            field.type = next(member for member in members if member is not type(None))
+        HfArgumentParser._parse_dataclass_field(parser, field)
 
     def load_values(self, argv: list[str] | None = None) -> dict[str, Any]:
         """The values ``argv`` sets, plus each toolkit default it leaves unset. ``argv[0]`` is the YAML config when it

@@ -1,0 +1,52 @@
+{
+  "row": "nemotron-3.5-lightning-offline-grpo-ep8",
+  "base_commit": "71fadc48426797d70e9f69a90944587dd86d839a",
+  "head_commit": "369da172a649bc05b07187715c37450a39dd02bf",
+  "repeats": 3,
+  "seed": 42,
+  "unit": "tokens",
+  "verdict": {
+    "pass": true,
+    "gain": 2.2055,
+    "failed": []
+  },
+  "points": [
+    {
+      "point": "6144x2",
+      "label": "6144x2 (1x H200 LoRA)",
+      "base_median": 3059.42,
+      "head_median": 6747.46,
+      "speedup": 2.2055,
+      "base_repeats": [
+        3059.4163490499363,
+        3117.752604874003,
+        2955.270256695806
+      ],
+      "head_repeats": [
+        6744.838219423288,
+        6977.793694818502,
+        6747.458866773124
+      ],
+      "step1_loss": {
+        "head": [
+          0.889579176902771,
+          0.889579176902771,
+          0.889579176902771
+        ],
+        "band": [
+          0.8801838183403015,
+          0.8979653096199036
+        ],
+        "outside": [],
+        "pass": true
+      },
+      "loss_mean": {
+        "pass": true,
+        "base_mean": -0.087826822291721,
+        "head_mean": -0.0878910557790236,
+        "allowed": 0.000439134111458605,
+        "outside": []
+      }
+    }
+  ]
+}

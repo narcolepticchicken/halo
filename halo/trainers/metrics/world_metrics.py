@@ -37,6 +37,14 @@ def _report_moments(key: str, total: float, squares: float, count: float, low: f
     return {f"{key}_mean": mean, f"{key}_std": std, f"{key}_min": low, f"{key}_max": high, f"{key}_range": high - low}
 
 
+def _moment_columns(values: torch.Tensor, mask: torch.Tensor, dim: int | None) -> tuple[torch.Tensor, ...]:
+    mask, values = mask.bool(), values.detach().double()
+    inside = torch.where(mask, values, 0.0)
+    low = torch.where(mask, values, math.inf).amin(dim=dim)
+    high = torch.where(mask, values, -math.inf).amax(dim=dim)
+    return inside.sum(dim=dim), (inside * inside).sum(dim=dim), mask.sum(dim=dim), low, high
+
+
 def _report_percentile(key: str, *pairs: float) -> dict:
     """The nearest-rank percentile of the pooled ``(q, value)`` pairs, ``q`` the same in every pair."""
     q, ordered = pairs[0], sorted(pairs[1::2])
@@ -361,10 +369,13 @@ class WorldMetrics:
         self._record(key, "cov", (x * y).sum(), x.sum(), y.sum(), mask.sum())
 
     def moments(self, key: str, values: torch.Tensor, mask: torch.Tensor) -> None:
-        mask, values = mask.bool(), values.detach().double()
-        inside = torch.where(mask, values, 0.0)
-        low, high = torch.where(mask, values, math.inf).min(), torch.where(mask, values, -math.inf).max()
-        self._record(key, "moments", inside.sum(), (inside * inside).sum(), mask.sum(), low, high)
+        self._record(key, "moments", *_moment_columns(values, mask, None))
+
+    def moments_by_row(self, keys: Sequence[str], values: torch.Tensor, mask: torch.Tensor) -> None:
+        """One masked sample distribution per row, sharing reductions across all keys."""
+        columns = _moment_columns(values, mask, 1)
+        for key, *stats in zip(keys, *(column.unbind() for column in columns), strict=True):
+            self._record(key, "moments", *stats)
 
     def percentile(self, key: str, value: Count, q: float) -> None:
         """One value of the population whose ``q``-th percentile (``q`` in [0, 100]) the key reports."""

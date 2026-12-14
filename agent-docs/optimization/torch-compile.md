@@ -18,7 +18,7 @@ The cached EP expert-weight quantize-dequantize round-trip is compiled for the p
 
 ## Chunked log-prob head
 
-The chunked log-prob head's tile math is compiled on CUDA, one graph per direction serving every tile, with no fallback: a compile failure raises. Its temperature, logit scale and softcap are Python floats traced as symbolic inputs, the case of [Expert activations are not compiled](#expert-activations-are-not-compiled). `tests/cpu/kernels/test_head_logprob_tiles.py` holds each new value to the eager result on the C++ backend without a recompile, and `tests/gpu/kernels/test_chunked_logprob_precision.py` does so on CUDA. What compiles a graph, and the limit of 8 per tile function: [Chunked log-probs](../training-methods/async-grpo/performance.md#chunked-log-probs).
+The plain frozen single-target head uses Triton on CUDA. Other heads create their compiled tile functions on the first CUDA tile with at least two rows and two columns. A compile failure raises. The temperature, logit scale and softcap are Python floats traced as symbolic inputs, the case of [Expert activations are not compiled](#expert-activations-are-not-compiled). `tests/cpu/kernels/test_head_logprob_tiles.py` holds each new value to the eager result on the C++ backend without a recompile, and `tests/gpu/kernels/test_chunked_logprob_precision.py` does so on CUDA. What compiles a graph, and the limit of 8 per tile function: [Chunked log-probs](../training-methods/async-grpo/performance.md#chunked-log-probs).
 
 ## Whole-model compilation (opt-in)
 

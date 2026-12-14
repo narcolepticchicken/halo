@@ -426,11 +426,10 @@ pass with a backward and one under `no_grad`, outside inference mode, so a first
 Every grouped-GEMM path,
 at any `ep_size`, also runs the routing sort, forward and backward, at the layer's `top_k` and local expert count
 (`warm_route_sort_kernels`, `halo/kernels/moe_route_sort.py`), the permute's backward and the weighted unpermute's
-forward and backward (`warm_permute_kernels`, `halo/kernels/moe_permute.py`). One token count covers every dispatch
-size: the kernels take their row, block and slot counts with `do_not_specialize`, so Triton compiles no separate
-binary per class of them (1, a multiple of 16, neither). The routing sort is the counting sort at every `ep_size`
-on CUDA, sized by the receive counts or, at `ep_size` 1, by every slot: the torch construction's argsort picks its
-kernels by the slot count. The weighted unpermute's backward takes its routing-weight-gradient switch the same way, so the one warm
+forward and backward (`warm_permute_kernels`, `halo/kernels/moe_permute.py`). The sort warms the general scan
+and, for eligible expert counts, the [short local scan](../optimization/grouped-gemm.md). One token count covers
+each path because the kernels take their row, block and slot counts with `do_not_specialize`.
+The weighted unpermute's backward takes its routing-weight-gradient switch the same way, so the one warm
 compile also serves routing weights that need no gradient.
 
 A first launch also loads its kernel (CUDA lazy loading).

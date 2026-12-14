@@ -11,8 +11,9 @@ from typing import Any, Literal, get_args
 
 from huggingface_hub import hf_hub_download, is_offline_mode
 from huggingface_hub.errors import EntryNotFoundError, LocalEntryNotFoundError, RepositoryNotFoundError
+from wrapt import lazy_import
 
-from halo.data.chat_render import resolve_final_turn_closers
+from halo.config_validation import TokenizerBackend
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.preprocessed.shard_index import (
     PREPROCESSING_VERSION,
@@ -26,9 +27,8 @@ from halo.data.sources.paths import (
     reject_ambiguous_hub_source,
     s3_object_key,
 )
-from halo.data.sources.s3_dataset_store import read_control_json_with_cache
-from halo.model_loading.tokenizer_backend import TokenizerBackend
-from halo.model_loading.tokenizer_setup import load_chat_template, resolve_tokenizer
+
+read_control_json_with_cache = lazy_import("halo.data.sources.s3_dataset_store", "read_control_json_with_cache")
 
 logger = logging.getLogger(__name__)
 
@@ -377,6 +377,8 @@ def _render_knob_differences(
     metadata: PreprocessedDatasetMetadata, render_args: Any, recorded: dict[str, Any]
 ) -> tuple[dict[str, tuple[Any, Any]], dict[str, tuple[Any, Any]]]:
     """``(stated, unstated)`` differing knobs as ``name -> (prepared, run)``."""
+    from halo.model_loading.tokenizer_setup import load_chat_template  # noqa: PLC0415
+
     stated = _stated_render_knobs(render_args)
     mismatched: dict[str, tuple[Any, Any]] = {}
     unstated: dict[str, tuple[Any, Any]] = {}
@@ -513,6 +515,9 @@ def _verify_final_turn_closers(
     """Raise when the run would close a row's open last assistant turn with another token than the bake did, read off
     ``run_processing_class``'s template against ``run_eos_token_ids``: ``IncompatiblePreprocessedDataset`` for a chat
     bake that records no closers, which closed every such turn with the eos, and ``ValueError`` for recorded ones."""
+    from halo.data.chat_render import resolve_final_turn_closers  # noqa: PLC0415
+    from halo.model_loading.tokenizer_setup import resolve_tokenizer  # noqa: PLC0415
+
     if not is_chat_bake((metadata.config or {}).get("mode", PreprocessingConfig.mode), metadata.is_vlm):
         return
     tokenizer = resolve_tokenizer(run_processing_class)
@@ -551,6 +556,8 @@ def verify_preprocessed_dataset(
     than ``required_eos_token_ids``, the set the run resolves, and, given both, on a token other than the run's closing
     a row's open last assistant turn; warn on a model mismatch and on ``required_packing`` against an unpacked
     artifact."""
+    from halo.model_loading.tokenizer_setup import resolve_tokenizer  # noqa: PLC0415
+
     if metadata.max_length < required_max_length:
         raise ValueError(
             f"Preprocessed dataset max_length ({metadata.max_length}) is less than "

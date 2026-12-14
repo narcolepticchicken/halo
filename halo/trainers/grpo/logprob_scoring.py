@@ -21,15 +21,20 @@ from halo.distributed.context_parallel.ulysses_model import find_ulysses_model
 from halo.distributed.expert_parallel.deepep.capacity import bump_forward_generation
 from halo.distributed.tensor_parallel.hf_plan import plan_shards_param
 from halo.distributed.tensor_parallel.local_linears import runs_local_forward
+from halo.env import nemotron_packed_offline_grpo_enabled
+from halo.kernels.varlen_flash_attention import supports_varlen_flash_attention
 from halo.model_loading.tokenizer_setup import resolve_tokenizer
-from halo.models.attention.selection import effective_attn_implementation
+from halo.models.attention.layout import compressed_layer_types, resolve_qk_v_head_dims
+from halo.models.attention.selection import effective_attn_implementation, is_flash_attn_implementation
+from halo.models.families.nemotron_h import apply_nemotron_h_patches, maybe_relax_nemotron_checkpointing
 from halo.models.forward_capture import capturing_forward_outputs
+from halo.models.introspection.config_access import model_type_matches, text_config
 from halo.models.introspection.modality import config_declares_multimodality
 from halo.models.introspection.module_tree import embedding_module, find_module_path, hidden_state_backbone
 from halo.models.introspection.unwrapping import base_transformers_model
 from halo.models.moe.balancing import iter_balancing_routers
 from halo.models.moe.family_specs import attention_reads_row_positions
-from halo.models.segment_markers import segment_markers_for
+from halo.models.segment_markers import SegmentMarkers, segment_markers_for
 from halo.runtime.collectives import barrier
 from halo.runtime.consensus import rank_consensus
 from halo.runtime.ranks import is_global_main_process
@@ -341,6 +346,47 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
             model, unwrapped, self._cp_chunked_logps_impl, wrapper, input_ids, attention_mask, labels
         )
 
+    def _uses_packed_nemotron_grpo(self, unwrapped_model, input_ids: torch.Tensor | None = None) -> bool:
+        """Whether ``nemotron_h`` batches pack into ``[1, total_active]`` with ``seq_idx`` and ``cu_seq_lens``."""
+        if not nemotron_packed_offline_grpo_enabled() or self._armed_completion_term is not None:
+            return False
+        config = getattr(unwrapped_model, "config", None)
+        if not model_type_matches(config, "nemotron_h") or config_declares_multimodality(config):
+            return False
+        if find_ulysses_model(unwrapped_model) is not None or compressed_layer_types(config):
+            return False
+        if unwrapped_model.training and getattr(text_config(config), "attention_dropout", 0.0):
+            return False
+        if input_ids is not None and not input_ids.is_cuda:
+            return False
+        if not torch.cuda.is_available():
+            return False
+        embed = embedding_module(unwrapped_model, "input")
+        weight = getattr(embed, "weight", None)
+        if weight is None or not weight.is_cuda:
+            return False
+        attn_impl = effective_attn_implementation(config)
+        if is_flash_attn_implementation(attn_impl):
+            apply_nemotron_h_patches()
+            return True
+        if attn_impl != "sdpa":
+            return False
+        head_dim = resolve_qk_v_head_dims(config)[0]
+        if not supports_varlen_flash_attention(weight.dtype, head_dim):
+            return False
+        apply_nemotron_h_patches()
+        return True
+
+    def _active_spans_for_padded_trim(
+        self, attention_mask: torch.Tensor, logits_to_keep: int
+    ) -> tuple[list[tuple[int, int]], list[int]] | None:
+        if self._given_row_spans is not None or self._armed_row_spans is not None:
+            return self._row_spans_for(attention_mask, logits_to_keep)
+        table = row_spans_on_device(attention_mask, logits_to_keep).cpu()
+        if table[:, RowSpan.MALFORMED].any():
+            return None
+        return host_row_spans(table)
+
     def _chunked_logps_impl(
         self, unwrapped_model, input_ids, attention_mask, logits_to_keep, batch_size, compute_entropy
     ):
@@ -348,14 +394,25 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
         ``None``."""
         batch_size = batch_size or input_ids.size(0)
         head = self._head_projector(unwrapped_model)
+        if self._uses_packed_nemotron_grpo(unwrapped_model, input_ids):
+            logps, entropies = self._packed_nemotron_logps(
+                unwrapped_model, input_ids, attention_mask, logits_to_keep, compute_entropy, head
+            )
+            return logps, entropies, None
         if self._packs_microbatches and self.model.training:
             logps, entropies = self._packed_logps(
                 unwrapped_model, input_ids, attention_mask, logits_to_keep, compute_entropy, head
             )
             return logps, entropies, None
         dense = rows_forward_densely(unwrapped_model, batch_size)
-        spans, completions = self._row_spans_for(attention_mask, logits_to_keep) if dense else ([], [])
         term = self._armed_completion_term
+        if dense:
+            spans, completions = self._row_spans_for(attention_mask, logits_to_keep)
+        elif term is None:
+            active_spans = self._active_spans_for_padded_trim(attention_mask, logits_to_keep)
+            spans, completions = active_spans if active_spans is not None else ([], [])
+        else:
+            spans, completions = [], []
         all_logps, all_entropies, term_values = [], [], []
         for start in range(0, input_ids.size(0), batch_size):
             ids = input_ids[start : start + batch_size]
@@ -364,13 +421,30 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
             completion_ids = ids[:, -logits_to_keep:]
             targets = self._scored_targets(completion_ids, rows)
             if not dense:
-                hidden = self._backbone_hidden_state(unwrapped_model, ids, mask, logits_to_keep)  # (b, ltk, H)
-                inputs = head.head_inputs(hidden)
-                logps, entropies = head.logprobs(inputs, targets, self.temperature, compute_entropy)
-                all_logps.append(logps)
-                all_entropies.append(entropies)
-                if term is not None:
-                    term_values.append(_completion_term_rows(term, head, inputs, rows, None))
+                with maybe_relax_nemotron_checkpointing(unwrapped_model, ids.numel()):
+                    hidden = self._backbone_hidden_state(unwrapped_model, ids, mask, logits_to_keep)  # (b, ltk, H)
+                if term is None and completions:
+                    widths = [max(n_comp, 1) for n_comp in completions[rows]]
+                    active_hidden = torch.cat(
+                        [row_h[:w] for row_h, w in zip(hidden.unbind(0), widths, strict=True)], dim=0
+                    )
+                    active_targets = torch.cat(
+                        [row_t[:w] for row_t, w in zip(targets.unbind(0), widths, strict=True)], dim=0
+                    )
+                    logps, entropies = head.logprobs(
+                        head.head_inputs(active_hidden), active_targets, self.temperature, compute_entropy
+                    )
+                    all_logps.append(_completion_window(logps.split(widths), logits_to_keep))
+                    all_entropies.append(
+                        _completion_window(entropies.split(widths), logits_to_keep) if compute_entropy else None
+                    )
+                else:
+                    inputs = head.head_inputs(hidden)
+                    logps, entropies = head.logprobs(inputs, targets, self.temperature, compute_entropy)
+                    all_logps.append(logps)
+                    all_entropies.append(entropies)
+                    if term is not None:
+                        term_values.append(_completion_term_rows(term, head, inputs, rows, None))
                 continue
             # Dense rows: one sweep over every row's real completion tokens, the window's zero tail masked
             # downstream, so the head pays the rows' lengths, not the padded width, and runs once.
@@ -390,6 +464,24 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
         logps = torch.cat(all_logps, dim=0)
         entropies = torch.cat(all_entropies, dim=0) if compute_entropy else None
         return logps, entropies, torch.cat(term_values) if term is not None else None
+
+    def _packed_nemotron_logps(
+        self, unwrapped_model, input_ids, attention_mask, logits_to_keep, compute_entropy, head
+    ):
+        """Pack Nemotron-H rows into one ``[1, total_active]`` forward with ``seq_idx`` and ``cu_seq_lens``."""
+        if self._armed_completion_term is not None:
+            raise RuntimeError("Packed micro-batches score no completion term for a loss that needs one.")
+        spans, n_comps = self._row_spans_for(attention_mask, logits_to_keep)
+        widths = [max(n_comp, 1) for n_comp in n_comps]
+        rows = build_packed_rows(input_ids, spans, widths, SegmentMarkers(seq_idx=True, cu_seq_lens=True))
+        hidden = self._packed_hidden_state(unwrapped_model, rows)
+        completion_ids = self._scored_targets(input_ids[:, -logits_to_keep:], slice(None))
+        targets = torch.cat([row_ids[:width] for row_ids, width in zip(completion_ids, widths, strict=True)])
+        logps, entropies = head.logprobs(head.head_inputs(hidden), targets, self.temperature, compute_entropy)
+        return (
+            _completion_window(logps.split(widths), logits_to_keep),
+            _completion_window(entropies.split(widths), logits_to_keep) if compute_entropy else None,
+        )
 
     def _packed_logps(self, unwrapped_model, input_ids, attention_mask, logits_to_keep, compute_entropy, head):
         """All rows handed in as one flattened varlen backbone call (their ``batch_size`` chunking ignored: the caller
@@ -412,13 +504,14 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
         """Hidden states at the rows' scored positions, from one backbone call under one EP capacity scope."""
         bump_forward_generation()
         backbone = hidden_state_backbone(unwrapped_model)
-        hidden = backbone(
-            input_ids=rows.input_ids,
-            attention_mask=None,
-            position_ids=rows.position_ids,
-            use_cache=False,
-            **rows.kwargs,
-        ).last_hidden_state
+        with maybe_relax_nemotron_checkpointing(unwrapped_model, rows.input_ids.numel()):
+            hidden = backbone(
+                input_ids=rows.input_ids,
+                attention_mask=None,
+                position_ids=rows.position_ids,
+                use_cache=False,
+                **rows.kwargs,
+            ).last_hidden_state
         return hidden[0, rows.hidden_index]
 
     def _row_spans_for(self, attention_mask, logits_to_keep) -> tuple[list[tuple[int, int]], list[int]]:
@@ -463,10 +556,12 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
         holds them."""
         spans, n_comps = spans if spans is not None else dense_row_spans(attention_mask, logits_to_keep)
         widths = [max(n_comp, 1) for n_comp in n_comps]
-        rows = [
-            self._backbone_hidden_state(unwrapped_model, input_ids[i : i + 1, lo:hi], None, width)[0, -width:]
-            for i, ((lo, hi), width) in enumerate(zip(spans, widths, strict=True))
-        ]
+        rows = []
+        for i, ((lo, hi), width) in enumerate(zip(spans, widths, strict=True)):
+            with maybe_relax_nemotron_checkpointing(unwrapped_model, hi - lo):
+                rows.append(
+                    self._backbone_hidden_state(unwrapped_model, input_ids[i : i + 1, lo:hi], None, width)[0, -width:]
+                )
         return torch.cat(rows), widths
 
     def _dense_completion_hidden_state(self, unwrapped_model, input_ids, attention_mask, logits_to_keep):

@@ -5,7 +5,9 @@ A NaN passes every ordered comparison and a bool is an int, so the guards refuse
 
 import math
 from dataclasses import MISSING, fields
-from typing import Any, ClassVar
+from typing import Any, ClassVar, Literal
+
+TokenizerBackend = Literal["hf", "gigatoken"]
 
 
 def present(**values: Any) -> dict[str, Any]:

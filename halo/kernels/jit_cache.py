@@ -3,12 +3,23 @@ Liger implementations pinned because of the CuTe DSL calling convention the tool
 
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import tempfile
 import warnings
 
 logger = logging.getLogger(__name__)
+
+# The modules each flash backend's kernels import from, in transformers' dispatch order: FA3 runs
+# through flash_attn_interface first, so a coexisting flash_attn_3 build never answers for it.
+FLASH_KERNEL_MODULES = {
+    "flash_attention_2": ("flash_attn",),
+    "flash_attention_3": ("flash_attn_interface", "flash_attn_3"),
+    "flash_attention_4": ("flash_attn.cute",),
+}
+# transformers' switch for its flash kernels' ``deterministic`` argument; ``full_determinism`` sets it.
+FLASH_ATTENTION_DETERMINISTIC_ENV = "FLASH_ATTENTION_DETERMINISTIC"
 
 # Liger's CuTe DSL RoPE, auto-selected at production shapes, caches one TMA handle per shape and swaps its data pointer
 # per call; under CUTE_DSL_ENABLE_TVM_FFI the launch passes the tensor the handle was built from, so from the second
@@ -80,3 +91,25 @@ def ensure_fa4_kernel_cache_env() -> None:
     os.environ.setdefault("CUTE_DSL_ENABLE_TVM_FFI", "1")
     pin_liger_impls()
     anchor_jit_cache_dir("FLASH_ATTENTION_CUTE_DSL_CACHE_DIR", "flash_attn_cute_dsl_cache")
+
+
+def resolve_flash_kernel_entry(attn_impl: str, *, varlen: bool = True):
+    """Resolve ``flash_attn_varlen_func`` or ``flash_attn_func`` for ``attn_impl`` across :data:`FLASH_KERNEL_MODULES`."""
+    name = "flash_attn_varlen_func" if varlen else "flash_attn_func"
+    for module_name in FLASH_KERNEL_MODULES[attn_impl]:
+        try:
+            kernel = getattr(importlib.import_module(module_name), name, None)
+        except ImportError:
+            continue
+        if kernel is not None:
+            return kernel
+    raise ImportError(f"no installed {attn_impl} build provides {name}")
+
+
+def flash_attention_deterministic() -> bool:
+    """By transformers' own read of the variable: only ``"1"`` turns it on."""
+    return os.environ.get(FLASH_ATTENTION_DETERMINISTIC_ENV, "0") == "1"
+
+
+def enable_flash_attention_deterministic() -> None:
+    os.environ[FLASH_ATTENTION_DETERMINISTIC_ENV] = "1"

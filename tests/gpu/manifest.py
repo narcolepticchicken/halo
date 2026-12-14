@@ -504,6 +504,15 @@ MANIFEST: dict[str, TestSpec] = {
     "kernels/test_nemotron_mamba_mixer.py": TestSpec(
         nproc=1, markers=("gpu", "core", "1gpu", "nemotron"), timeout=900
     ),
+    "test_wave4_nemotron_base.py": TestSpec(
+        nproc=1, markers=("gpu", "core", "1gpu", "nemotron"), timeout=900
+    ),
+    "test_wave4_nemotron_ep8_mamba.py": TestSpec(
+        nproc=8,
+        markers=("gpu", "full", "8gpu", "ep", "moe", "nemotron"),
+        args_matrix=("", Row("--scan-only", nproc=1, markers=("gpu", "core", "1gpu", "nemotron"))),
+        timeout=900,
+    ),
     # 900s: FA4 JIT-compiles the 16:1 and head_dim-80 kernels per form, forward and backward, causal and flipped.
     "kernels/test_nemotron_attention_kernels.py": TestSpec(
         nproc=1, markers=("gpu", "core", "1gpu", "nemotron"), timeout=900

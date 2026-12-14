@@ -8,6 +8,7 @@ import torch
 import torch.nn as nn
 
 from halo.distributed.expert_parallel.moe_layer.layer import EPMoELayerBase
+from halo.kernels.sigmoid_routing import SigmoidRouting, supports_sigmoid_routing
 
 
 class EPSharedExpertsMoELayerBase(EPMoELayerBase):
@@ -65,6 +66,8 @@ class EPGroupLimitedMoELayerBase(EPSharedExpertsMoELayerBase):
     # ``norm_topk_prob``). Any other absence is an upstream rename, where the neutral default would be a wrong live
     # value (routed scaling 1.0 instead of the block's 2.5), so resolution raises.
     _OPTIONAL_ROUTING_KNOBS: tuple[str, ...] = ()
+    # Only families whose load warms the gate kernels can opt in.
+    _FUSED_SIGMOID_ROUTING = False
 
     def _adopt_routing(self, original_layer: nn.Module) -> None:
         """Resolve the knobs :meth:`_group_limited_topk` reads off the block, its router, then its config; a knob
@@ -112,6 +115,48 @@ class EPGroupLimitedMoELayerBase(EPSharedExpertsMoELayerBase):
 
     def route_tokens_to_experts(self, router_logits: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Select on the biased scores; weights read the unbiased ones."""
+        if (
+            self._FUSED_SIGMOID_ROUTING
+            and router_logits.is_cuda
+            and type(router_logits) is torch.Tensor
+            and router_logits.dtype == torch.float32
+            and router_logits.is_contiguous()
+            and router_logits.ndim == 2
+            and router_logits.shape[0] > 0
+            and router_logits.shape[1] == self.num_experts
+            and supports_sigmoid_routing(self.n_group, self.norm_topk_prob, self.num_experts, self.top_k)
+            and type(self)._routing_scores is EPGroupLimitedMoELayerBase._routing_scores
+            and self._forced_topk_indices is None
+            and self._transient_balancing_bias(router_logits) is None
+        ):
+            target = self._native_balancing_target()
+            bias = getattr(*target) if target is not None else None
+            if (
+                type(bias) in (torch.Tensor, nn.Parameter)
+                and not bias.requires_grad
+                and bias.dtype == torch.float32
+                and bias.device == router_logits.device
+                and bias.shape == (self.num_experts,)
+                and bias.is_contiguous()
+            ):
+                return SigmoidRouting.apply(
+                    router_logits, bias, self.top_k, self._TOPK_WEIGHT_NORM_EPS, self.routed_scaling_factor
+                )
+        if (
+            self.n_group == 1
+            and type(self)._routing_scores is EPGroupLimitedMoELayerBase._routing_scores
+            and torch.is_grad_enabled()
+            and router_logits.requires_grad
+        ):
+            with torch.no_grad():
+                scores_det = router_logits.detach().sigmoid()
+                topk_indices = torch.topk(self._selection_scores(scores_det), k=self.top_k, dim=-1, sorted=False)[1]
+            topk_indices = self._apply_routing_replay(topk_indices)
+            topk_weights = router_logits.gather(1, topk_indices).sigmoid()
+            if self.norm_topk_prob:
+                topk_weights = self._renormalize_topk_weights(topk_weights)
+            topk_weights = topk_weights * self.routed_scaling_factor
+            return topk_indices, topk_weights
         scores = self._routing_scores(router_logits)
         return self._group_limited_topk(self._selection_scores(scores), scores)
 

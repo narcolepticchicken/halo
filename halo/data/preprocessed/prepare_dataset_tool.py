@@ -1,39 +1,68 @@
 """The offline preparation tool's run around the bake, behind ``scripts/before_training/prepare_dataset.py``:
 arguments, input, staging and the publish to a local path, S3 or the Hub."""
 
+from __future__ import annotations
+
 import contextlib
 import hashlib
+import json
 import logging
 import os
 import shutil
 import sys
+from collections.abc import Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
+from types import SimpleNamespace
+from typing import TYPE_CHECKING
 
-from accelerate import PartialState
 from datasets import Dataset, DatasetDict
 from filelock import FileLock, Timeout
 from huggingface_hub import HfApi, upload_folder
 from huggingface_hub.errors import EntryNotFoundError, RepositoryNotFoundError
-from transformers import AutoConfig, AutoProcessor, AutoTokenizer, PreTrainedTokenizer
+from wrapt import lazy_import, when_imported
 
 from halo.checkpoint.atomic import DISPLACED_SUFFIX, clear_staging_path
-from halo.data.collators.collator_rules import reject_unpackable_family
-from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
+from halo.data.conversation import template_column_kwargs
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
 from halo.data.preprocessed.metadata import PreprocessingConfig
-from halo.data.preprocessed.preparation import preprocess_dataset
-from halo.data.render_columns import reject_missing_render_column
-from halo.data.sources.loading import load_dataset_from_source, split_train_test
+from halo.data.preprocessed.preparation import load_packed_text_input, preprocess_dataset
+from halo.data.preprocessed.text_corpus_bake import (
+    abort_native_text_bake_compile,
+    start_native_text_bake_compile,
+    try_load_lazy_local_fast_tokenizer,
+)
+from halo.data.render_columns import reject_missing_render_column, resolve_declared_render_columns
+from halo.data.sources.loading import RawTextColumn, load_dataset_from_source, split_train_test
 from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
 from halo.data.sources.s3_client import S3Client
-from halo.data.vlm_render import apply_image_pixel_bounds
+from halo.env import is_single_process
 from halo.hardware import available_cpu_count
-from halo.model_loading.tokenizer_setup import adopt_tokenizer_chat_template, resolve_tokenizer, set_run_chat_template
+
+PartialState = lazy_import("accelerate", "PartialState")
+AutoConfig = lazy_import("transformers", "AutoConfig")
+reject_unpackable_family = lazy_import("halo.data.collators.collator_rules", "reject_unpackable_family")
 
 logger = logging.getLogger(__name__)
 
 # CPUs the bake's default worker count leaves to the tool's own process and the host.
 _BAKE_RESERVED_CPUS = 2
+_DEFAULT_AUTO_CONFIG = AutoConfig
+_DEFAULT_PARTIAL_STATE = PartialState
+_original_from_pretrained = None
+
+
+@when_imported("transformers.models.auto.configuration_auto")
+def _remember_config_loader(module):
+    global _original_from_pretrained
+    _original_from_pretrained = module.AutoConfig.from_pretrained
+
+
+if TYPE_CHECKING:
+    from transformers import PreTrainedTokenizer
+
+
+_DEFAULT_LOAD_DATASET_FROM_SOURCE = load_dataset_from_source
 
 
 @dataclass
@@ -75,6 +104,8 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
     if config.bos_token:
         tokenizer.bos_token = config.bos_token
     if config.chat_template:
+        from halo.model_loading.tokenizer_setup import set_run_chat_template  # noqa: PLC0415
+
         set_run_chat_template(tokenizer, config.chat_template)
 
     if tokenizer.pad_token is None:
@@ -82,7 +113,13 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
 
 
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
+    start_native_text_bake_compile(config, pack=config.pack_sequences)
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+    lazy_tokenizer = try_load_lazy_local_fast_tokenizer(config)
+    if lazy_tokenizer is not None:
+        return lazy_tokenizer  # type: ignore[return-value]
+    from transformers import AutoTokenizer  # noqa: PLC0415
+
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)
 
@@ -94,6 +131,11 @@ def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
 
 
 def load_vlm_processor(config: PreprocessingConfig):
+    from transformers import AutoProcessor  # noqa: PLC0415
+
+    from halo.data.vlm_render import apply_image_pixel_bounds  # noqa: PLC0415
+    from halo.model_loading.tokenizer_setup import adopt_tokenizer_chat_template, resolve_tokenizer  # noqa: PLC0415
+
     logger.info(f"Loading VLM processor from {config.model_name_or_path}")
     processor = AutoProcessor.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_image_pixel_bounds(processor, config.min_pixels, config.max_pixels)
@@ -107,11 +149,14 @@ def load_vlm_processor(config: PreprocessingConfig):
     return processor
 
 
-def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
+def load_input_dataset(args: PrepareDatasetArguments, *, columns: Sequence[str] | None = None) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input)
+    if columns and load_dataset_from_source is _DEFAULT_LOAD_DATASET_FROM_SOURCE:
+        dataset = load_dataset_from_source(args.input, columns=columns)
+    else:
+        dataset = load_dataset_from_source(args.input)
 
     if isinstance(dataset, Dataset):
         if args.test_size:
@@ -145,14 +190,21 @@ def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
     return dataset
 
 
+_DEFAULT_LOAD_INPUT_DATASET = load_input_dataset
+
+
+def _declared_columns(config: PreprocessingConfig) -> dict[str, str]:
+    rendered = "text_field" if config.mode == "text" else "conversation_field"
+    return resolve_declared_render_columns(
+        rendered, getattr(config, rendered), {**template_column_kwargs(config), "images_field": config.images_field}
+    )
+
+
 def require_declared_columns(dataset: DatasetDict, config: PreprocessingConfig, source: str) -> None:
     """Refuse a column knob naming no column of the baked splits, before a map worker dies on a bare ``KeyError`` or an
     optional column is silently left out."""
-    rendered = "text_field" if config.mode == "text" else "conversation_field"
-    for knob in (rendered, *TEMPLATE_COLUMN_KNOBS, "images_field"):
-        column = getattr(config, knob)
-        if column:
-            reject_missing_render_column(dataset, source, knob, column)
+    for knob, column in _declared_columns(config).items():
+        reject_missing_render_column(dataset, source, knob, column)
 
 
 def save_to_s3(output_dir: str, s3_uri: str, overwrite: bool = False):
@@ -258,7 +310,11 @@ def bake_scratch_path(destination: str) -> str:
 
 
 def bake(
-    dataset: DatasetDict, tokenizer_or_processor, config: PreprocessingConfig, output_dir: str, scratch: str
+    dataset: DatasetDict | RawTextColumn,
+    tokenizer_or_processor,
+    config: PreprocessingConfig,
+    output_dir: str,
+    scratch: str,
 ) -> None:
     """Every intermediate map writes ``scratch``, cleared of a killed bake's first and removed afterwards, since no
     later run re-reads them."""
@@ -283,23 +339,192 @@ def bake(
     logger.info("=" * 60)
 
 
-def run_dataset_preparation(args: PrepareDatasetArguments, config: PreprocessingConfig) -> None:
-    """Refused under a multi-process launch and while another run bakes the same output; a dry run stops after the
-    summary. The destination is checked before the input loads; a local output is baked beside it and swapped in."""
-    state = PartialState()
-    if state.num_processes > 1:
-        # The publish does not coordinate: every rank would push one artifact to one S3 key, directory or Hub repo.
-        sys.exit(
-            f"prepare_dataset.py is a single-process tool but was launched with {state.num_processes} "
-            "processes. Launch it with plain python, not torchrun/accelerate."
-        )
+def _is_packable_level(level: dict, *, standalone: bool) -> bool:
+    """Prove the bake rules from explicit fields only. A refusal or an unknown needs the full config."""
+    from transformers.configuration_utils import ALLOWED_ATTN_LAYER_TYPES  # noqa: PLC0415
 
+    from halo.models.attention.layout import LAYER_TYPE_KINDS, compressed_layer_types  # noqa: PLC0415
+    from halo.models.attention.selection import declares_flash_attention  # noqa: PLC0415
+    from halo.models.moe.family_specs import GEMMA4, GPT_OSS, MISTRAL4, QWEN3, QWEN3_5, find_moe_family_spec  # noqa: PLC0415
+    from halo.models.segment_markers import (  # noqa: PLC0415
+        find_unmarked_sequence_mixer,
+        has_dense_packing_leak,
+        packing_isolation_is_measured,
+    )
+
+    if not isinstance(level, dict) or any(
+        key in level
+        for key in (
+            "auto_map",
+            "configuration_files",
+            "text_encoder",
+            "decoder",
+            "generator",
+            "sub_configs",
+            "attribute_map",
+            "mlp_layer_types",
+        )
+    ):
+        return False
+    model_type = level.get("model_type")
+    from transformers.models.auto.configuration_auto import CONFIG_MAPPING  # noqa: PLC0415
+
+    if not isinstance(model_type, str) or model_type not in CONFIG_MAPPING:
+        return False
+    view = SimpleNamespace(**level)
+    if not packing_isolation_is_measured(view) and model_type != "deepseek_v3":
+        return False
+    # Other MoE constructors can generate compressed or unmarked layers absent from their JSON.
+    family = find_moe_family_spec(model_type)
+    if family not in (None, MISTRAL4, GEMMA4, QWEN3, QWEN3_5, GPT_OSS):
+        return False
+    for field_name in ("num_hidden_layers", "num_attention_heads", "full_attention_interval"):
+        if field_name in level and (type(level[field_name]) is not int or level[field_name] <= 0):
+            return False
+    # Transformers can lift a per-layer override (including layer_group_size) into a global attribute.
+    # Gemma's ordinary head dimensions do not change any packing predicate.
+    overrides = level.get("per_layer_config", {})
+    if not isinstance(overrides, dict) or any(
+        not index.isdecimal()
+        or int(index) >= level.get("num_hidden_layers", 0)
+        or not isinstance(fields, dict)
+        or fields.keys() - {"head_dim", "num_key_value_heads"}
+        or any(type(value) is not int or value <= 0 for value in fields.values())
+        for index, fields in overrides.items()
+    ):
+        return False
+    layers = level.get("layer_types")
+    if layers is not None and (
+        not isinstance(layers, list)
+        or len(layers) != level.get("num_hidden_layers")
+        or any(kind not in ALLOWED_ATTN_LAYER_TYPES or kind not in LAYER_TYPE_KINDS for kind in layers)
+    ):
+        return False
+    if any(key.startswith("linear_") and value is None for key, value in level.items()):
+        return False
+    if compressed_layer_types(view) or find_unmarked_sequence_mixer(view):
+        return False
+    # Only a dense leak makes the bake depend on a model class. A composite needs every tower's flash flag.
+    if has_dense_packing_leak(view):
+        return standalone and family is GPT_OSS and declares_flash_attention(CONFIG_MAPPING[model_type](**level))
+    return True
+
+
+def _plain_attention_config(root: dict) -> bool:
+    """Prove plain self-attention without constructing a model. Defer every custom layer layout to the registry."""
+    text = root.get("text_config", root)
+    if not isinstance(text, dict):
+        return False
+    if text is not root:
+        if root.get("model_type") != "mistral3" or "text_config" in text:
+            return False
+        vision = root.get("vision_config")
+        if vision is not None and (
+            not isinstance(vision, dict) or vision.get("model_type") != "pixtral" or "auto_map" in vision
+        ):
+            return False
+    if text.get("model_type") not in ("mistral4", "mistral", "ministral3", "llama", "qwen3") and not (
+        text is root and text.get("model_type") == "nemotron_h"
+    ):
+        return False
+    if text is not root and text.get("model_type") in ("llama", "qwen3"):
+        return False
+    for level in (root, text):
+        if any(
+            key in level
+            for key in (
+                "auto_map",
+                "configuration_files",
+                "text_encoder",
+                "decoder",
+                "generator",
+                "sub_configs",
+                "attribute_map",
+                "mlp_layer_types",
+                "layer_types",
+                "layer_group_size",
+                "per_layer_config",
+                "full_attention_interval",
+                "audio_config",
+            )
+        ) or any(key.startswith("linear_") for key in level):
+            return False
+        for key in ("num_hidden_layers", "num_attention_heads"):
+            if key in level and (type(level[key]) is not int or level[key] <= 0):
+                return False
+    return True
+
+
+def _is_packable_local_config(config: PreprocessingConfig) -> bool:
+    if (
+        AutoConfig is not _DEFAULT_AUTO_CONFIG
+        or (_original_from_pretrained is not None and AutoConfig.from_pretrained != _original_from_pretrained)
+        or config.mode != "text"
+        or config.trust_remote_code
+    ):
+        return False
+    try:
+        path = Path(config.model_name_or_path) / "config.json"
+        if not path.is_file():
+            return False
+        root = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(root, dict):
+            return False
+        if _plain_attention_config(root):
+            return True
+        from transformers.models.auto.configuration_auto import CONFIG_MAPPING  # noqa: PLC0415
+
+        if not _is_packable_level(root, standalone="text_config" not in root):
+            return False
+        for name in ("vision_config", "audio_config"):
+            tower = root.get(name)
+            if tower is not None and (
+                not isinstance(tower, dict) or "auto_map" in tower or tower.get("model_type") not in CONFIG_MAPPING
+            ):
+                return False
+        # Most composites fix the decoder class regardless of the nested model_type. Mistral3 resolves it
+        # dynamically. Leave missing defaults, mismatches and deeper config trees to Transformers.
+        model_type = root["model_type"]
+        if "text_config" not in root:
+            return model_type != "mistral3" and f"{model_type}_text" not in CONFIG_MAPPING
+        text = root["text_config"]
+        if not _is_packable_level(text, standalone=False) or "text_config" in text:
+            return False
+        if model_type == "mistral3":
+            return text["model_type"] in ("mistral", "ministral3", "mistral4")
+        return text["model_type"] == f"{model_type}_text"
+    except (OSError, TypeError, ValueError):
+        return False
+
+
+def _load_bake_input(
+    args: PrepareDatasetArguments, config: PreprocessingConfig, tokenizer_or_processor
+) -> DatasetDict | RawTextColumn:
+    if load_input_dataset is _DEFAULT_LOAD_INPUT_DATASET and config.mode == "text" and not config.is_vlm:
+        columns = tuple(dict.fromkeys(_declared_columns(config).values()))
+        if (
+            columns == (config.text_field,)
+            and args.test_size is None
+            and load_dataset_from_source is _DEFAULT_LOAD_DATASET_FROM_SOURCE
+        ):
+            raw = load_packed_text_input(args.input, tokenizer_or_processor, config)
+            if raw is not None:
+                logger.info("Loaded %d training rows from %s, column %s", len(raw), args.input, config.text_field)
+                return raw
+        dataset = load_input_dataset(args, columns=columns)
+    else:
+        dataset = load_input_dataset(args)
+    require_declared_columns(dataset, config, args.input)
+    return dataset
+
+
+def _prepare_and_publish(args: PrepareDatasetArguments, config: PreprocessingConfig) -> None:
     # Output-side classification: a bare "org/name" stays local; only an explicit hf:// uploads.
     output_type, output_bucket, output_key = parse_dataset_destination(args.output)
 
     if args.allow_cross_document_linear_attention and not config.pack_sequences:
         raise ValueError("--allow_cross_document_linear_attention needs --pack_sequences: only packed rows cross.")
-    if config.pack_sequences:
+    if config.pack_sequences and not _is_packable_local_config(config):
         hf_config = AutoConfig.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
         reject_unpackable_family(
             hf_config,
@@ -345,9 +570,9 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
         tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-        dataset = load_input_dataset(args)
-        require_declared_columns(dataset, config, args.input)
+        start_native_text_bake_compile(config, tokenizer_or_processor)
         try:
+            dataset = _load_bake_input(args, config, tokenizer_or_processor)
             bake(dataset, tokenizer_or_processor, config, staged, scratch)
             if output_type == "local":
                 publish_local_output(staged, destination)
@@ -358,3 +583,24 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             publish_remote_output(staged, output_type, output_key, args)
 
     logger.info("Done!")
+
+
+def run_dataset_preparation(args: PrepareDatasetArguments, config: PreprocessingConfig) -> None:
+    """Refuse concurrent writers before the input loads. A dry run checks packing without starting any compilers."""
+    processes = 1
+    if PartialState is not _DEFAULT_PARTIAL_STATE or not is_single_process():
+        processes = PartialState().num_processes
+    if processes > 1:
+        # The publish does not coordinate: every rank would push one artifact to one S3 key, directory or Hub repo.
+        sys.exit(
+            f"prepare_dataset.py is a single-process tool but was launched with {processes} "
+            "processes. Launch it with plain python, not torchrun/accelerate."
+        )
+    if args.dry_run:
+        return _prepare_and_publish(args, config)
+    start_native_text_bake_compile(config, pack=config.pack_sequences)
+    try:
+        _prepare_and_publish(args, config)
+    finally:
+        # Config rejection, lock contention and staging failures can all happen before the first split.
+        abort_native_text_bake_compile()

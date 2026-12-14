@@ -171,7 +171,8 @@ class MoEWeightedUnpermute(torch.autograd.Function):
         if grad_out.stride(-1) != 1:
             grad_out = grad_out.contiguous()
         grad_expert = torch.empty((n_sorted, hidden), device=grad_out.device, dtype=grad_out.dtype)
-        grad_weights = torch.empty(n_sorted if ctx.weight_grad else 0, device=grad_out.device, dtype=torch.float32)
+        # Accumulate in fp32 and round once on store. The unused pointer keeps the same dtype in warm-up.
+        grad_weights = torch.empty_like(weights) if ctx.weight_grad else None
         if n_sorted:
             _weighted_unpermute_bwd_kernel[(n_sorted,)](
                 grad_out,
@@ -180,13 +181,13 @@ class MoEWeightedUnpermute(torch.autograd.Function):
                 weights,
                 sorted_token_idx,
                 grad_expert,
-                grad_weights,
+                grad_weights if ctx.weight_grad else weights,
                 hidden,
                 grad_out.stride(0),
                 int(ctx.weight_grad),
                 BLOCK_H=_BLOCK_H,
             )
-        return grad_expert, grad_weights.to(weights.dtype) if ctx.weight_grad else None, None, None
+        return grad_expert, grad_weights, None, None
 
 
 class MoEExpertBiasGather(torch.autograd.Function):

@@ -16,7 +16,10 @@ from transformers import TrainingArguments
 from halo.callbacks.balancing import configure_moe_balancing
 from halo.callbacks.early_stop import StopsTrainingEarly
 from halo.callbacks.factory import build_run_callbacks, reorder_integration_callbacks_last
-from halo.callbacks.gradient_checkpointing_plan import build_gradient_checkpointing_plan_callback
+from halo.callbacks.gradient_checkpointing_plan import (
+    build_gradient_checkpointing_plan_callback,
+    configure_nemotron_checkpointing,
+)
 from halo.config_validation import differs_from_default
 from halo.configs.parallelism_arguments import (
     parallelism_config_from_args,
@@ -240,6 +243,16 @@ def configure_balancing_and_build_callbacks(
         balancing_mode=balancing_mode,
         generate_callback=generate_callback,
         max_seq_len=max_seq_len,
+    )
+    checkpoint_kwargs = getattr(training_config, "gradient_checkpointing_kwargs", None) or {}
+    configure_nemotron_checkpointing(
+        model,
+        managed=(
+            args.gradient_checkpointing_plan == "auto"
+            or context.parallelism_config.is_pp_mode
+            or "every_n_layers" in checkpoint_kwargs
+            or bool(checkpoint_kwargs.get("offload"))
+        ),
     )
     if args.gradient_checkpointing_plan == "auto":
         callbacks.append(

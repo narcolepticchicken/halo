@@ -54,7 +54,7 @@ from halo.runtime.ranks import is_global_main_process
 from halo.trainers.construction.training_args_overrides import keep_all_dataset_columns
 from halo.trainers.distributed_trainer import DistributedTrainerMixin
 from halo.trainers.full_logits_memory import LogitsWidth
-from halo.trainers.grpo.logprob_scoring import LogprobScoringMixin
+from halo.trainers.grpo.logprob_scoring import LogprobScoringMixin, RowSpan, host_row_spans, row_spans_on_device
 from halo.trainers.grpo.objective.advantages import GROUP_ADVANTAGE_METHODS
 from halo.trainers.grpo.objective.offline_loss import (
     LOSS_TYPES,
@@ -80,6 +80,33 @@ from halo.trainers.grpo.offline.reference import OfflineGRPOReferenceMixin
 from halo.trainers.metrics.world_metrics import WorldMetrics
 
 logger = logging.getLogger(__name__)
+
+_HOST_ROW_SPANS_KEY = "_host_row_spans"
+
+
+class _HostSpanOfflineGRPOCollator(OfflineGRPODataCollatorWithPadding):
+    """Computes host-side row spans on CPU inside the DataLoader worker before Accelerate transfers tensors to GPU,
+    eliminating per-step device-to-host mask synchronizations while keeping collated tensor keys unchanged."""
+
+    def __call__(self, features: list[dict[str, Any]]) -> dict[str, Any]:
+        batch = super().__call__(features)
+        p_mask = batch.get("prompt_attention_mask")
+        c_mask = batch.get("completion_attention_mask")
+        if (
+            isinstance(p_mask, torch.Tensor)
+            and isinstance(c_mask, torch.Tensor)
+            and p_mask.ndim == 2
+            and c_mask.ndim == 2
+            and p_mask.size(0) == c_mask.size(0)
+            and p_mask.size(0) > 0
+        ):
+            table = row_spans_on_device(torch.cat([p_mask, c_mask], dim=1), c_mask.size(1))
+            if not bool(table[:, RowSpan.MALFORMED].any()):
+                batch[_HOST_ROW_SPANS_KEY] = (
+                    (p_mask.size(0), p_mask.size(1) + c_mask.size(1), c_mask.size(1)),
+                    host_row_spans(table),
+                )
+        return batch
 
 
 class OfflineGRPOTrainer(
@@ -182,10 +209,20 @@ class OfflineGRPOTrainer(
             model=model,
         )
         model = dist_kwargs.pop("model")
+        use_host_span_collator = not (
+            parallelism_config.is_cp_mode
+            or parallelism_config.is_pp_mode
+            or parallelism_config.is_tp_mode
+            or parallelism_config.is_expert_tp_mode
+        )
         data_collator = (
             OfflineGRPOCPDataCollatorWithPadding(pad_token_id=self.padding_value, cp_size=parallelism_config.cp_size)
             if parallelism_config.is_cp_mode
-            else OfflineGRPODataCollatorWithPadding(pad_token_id=self.padding_value)
+            else (
+                _HostSpanOfflineGRPOCollator(pad_token_id=self.padding_value)
+                if use_host_span_collator
+                else OfflineGRPODataCollatorWithPadding(pad_token_id=self.padding_value)
+            )
         )
         keep_all_dataset_columns(
             args,
@@ -310,15 +347,32 @@ class OfflineGRPOTrainer(
         denominator: the raw normalizer over every row of the optimizer step, divided by the ranks and micro-batches
         whose losses the step averages, so a row's weight does not depend on how the rows split. ``None`` under PP,
         whose runner divides by :meth:`_pp_step_normalizer`."""
+        stashed = getattr(self, "_stashed_host_row_spans", None)
+        if stashed is None:
+            stashed = self._stashed_host_row_spans = {}
+        else:
+            stashed.clear()
+        for batch in batch_samples:
+            if isinstance(batch, dict):
+                host_entry = batch.pop(_HOST_ROW_SPANS_KEY, None)
+                if host_entry is not None:
+                    stashed[id(batch)] = host_entry
         if self._pp_runner is not None or not batch_samples:
             return None
+        # Only DAPO weights the denominator by token count. A single micro-batch is already flat.
+        groups = [batch["group_size"].to(device, non_blocking=True) for batch in batch_samples]
+        token_counts = None
+        if self.loss_type == "dapo":
+            counts = [self._row_loss_token_counts(batch).to(device, non_blocking=True) for batch in batch_samples]
+            token_counts = counts[0] if len(counts) == 1 else torch.cat(counts)
         step_normalizer = offline_loss_normalizer(
-            torch.cat([self._row_loss_token_counts(batch).to(device) for batch in batch_samples]),
-            torch.cat([batch["group_size"].to(device) for batch in batch_samples]),
+            token_counts,
+            groups[0] if len(groups) == 1 else torch.cat(groups),
             loss_type=self.loss_type,
             max_completion_length=self.max_completion_length,
         )
-        return self._replica_mean_across_ranks(step_normalizer) / len(batch_samples)
+        mean = self._replica_mean_across_ranks(step_normalizer)
+        return mean if len(batch_samples) == 1 else mean / len(batch_samples)
 
     def _row_loss_token_counts(self, batch: dict[str, torch.Tensor]) -> torch.Tensor:
         """Each row's supervised-token count, as the loss counts it: from the full-row labels every CP rank holds."""
@@ -343,6 +397,46 @@ class OfflineGRPOTrainer(
         with peft_bf16_autocast(self._peft_has_been_casted_to_bf16, self.accelerator.device):
             return self._compute_loss_inner(model, inputs, num_items_in_batch)
 
+    def _prepare_inputs(self, inputs):
+        """Derive host-side row spans on CPU before transferring masks to GPU, eliminating per-step D2H syncs."""
+        host_entry = None
+        pcfg = getattr(self, "parallelism_config", None)
+        allow_host_spans = not (
+            getattr(pcfg, "is_cp_mode", False)
+            or getattr(pcfg, "is_pp_mode", False)
+            or getattr(pcfg, "is_tp_mode", False)
+            or getattr(pcfg, "is_expert_tp_mode", False)
+        )
+        if isinstance(inputs, dict):
+            popped = inputs.pop(_HOST_ROW_SPANS_KEY, None)
+            stashed = getattr(self, "_stashed_host_row_spans", None)
+            if popped is None and stashed:
+                popped = stashed.pop(id(inputs), None)
+            if allow_host_spans:
+                host_entry = popped
+            if host_entry is None and allow_host_spans:
+                p_mask = inputs.get("prompt_attention_mask")
+                c_mask = inputs.get("completion_attention_mask")
+                if (
+                    isinstance(p_mask, torch.Tensor)
+                    and isinstance(c_mask, torch.Tensor)
+                    and p_mask.device.type == "cpu"
+                    and c_mask.device.type == "cpu"
+                    and p_mask.ndim == 2
+                    and c_mask.ndim == 2
+                    and p_mask.size(0) == c_mask.size(0)
+                    and p_mask.size(0) > 0
+                ):
+                    table = row_spans_on_device(torch.cat([p_mask, c_mask], dim=1), c_mask.size(1))
+                    if not bool(table[:, RowSpan.MALFORMED].any()):
+                        host_entry = (
+                            (p_mask.size(0), p_mask.size(1) + c_mask.size(1), c_mask.size(1)),
+                            host_row_spans(table),
+                        )
+        prepared = super()._prepare_inputs(inputs)
+        self._prepared_host_row_spans = (id(prepared), *host_entry) if host_entry is not None else None
+        return prepared
+
     def _compute_loss_inner(self, model, inputs, normalizer=None):
         """``normalizer`` is the train loop's share of the step's denominator; evaluation batches normalize alone."""
         if self.parallelism_config.is_cp_mode:
@@ -350,17 +444,22 @@ class OfflineGRPOTrainer(
         input_ids, attention_mask, logits_to_keep = self._joined_rows(inputs)
         completion_mask = inputs["completion_attention_mask"]
         advantages = inputs["advantage"]  # [B], pre-computed at tokenization (no gather needed)
-        logps = self._get_per_token_logps(model, input_ids, attention_mask, logits_to_keep)
-
-        ref_logps = None
-        if self.beta != 0.0:
-            if self._precompute_reference:
-                ref_logps = inputs.get(REF_PER_TOKEN_LOGPS_COLUMN)
-                if ref_logps is None:
-                    raise RuntimeError("Offline GRPO needs the checkpointed run-start reference on every row")
-            else:
-                with torch.no_grad(), self._reference_policy() as reference:
-                    ref_logps = self._get_per_token_logps(reference, input_ids, attention_mask, logits_to_keep)
+        cached = getattr(self, "_prepared_host_row_spans", None)
+        self._prepared_host_row_spans = None
+        use_cached_spans = (
+            cached is not None
+            and cached[0] == id(inputs)
+            and cached[1] == (input_ids.size(0), input_ids.size(1), logits_to_keep)
+        )
+        if use_cached_spans:
+            with self._scoring_with_row_spans(cached[2]):
+                logps = self._get_per_token_logps(model, input_ids, attention_mask, logits_to_keep)
+                ref_logps = OfflineGRPOTrainer._offline_ref_logps(
+                    self, inputs, input_ids, attention_mask, logits_to_keep
+                )
+        else:
+            logps = self._get_per_token_logps(model, input_ids, attention_mask, logits_to_keep)
+            ref_logps = OfflineGRPOTrainer._offline_ref_logps(self, inputs, input_ids, attention_mask, logits_to_keep)
         per_token_loss, sample_values = self._token_objective(
             logps, advantages, ref_logps, self._live_min_log_prob
         )  # [B, T]
@@ -376,6 +475,17 @@ class OfflineGRPOTrainer(
 
         self._record_sign_metrics(sample_values, advantages, completion_mask)
         return loss
+
+    def _offline_ref_logps(self, inputs, input_ids, attention_mask, logits_to_keep):
+        if self.beta == 0.0:
+            return None
+        if self._precompute_reference:
+            ref_logps = inputs.get(REF_PER_TOKEN_LOGPS_COLUMN)
+            if ref_logps is None:
+                raise RuntimeError("Offline GRPO needs the checkpointed run-start reference on every row")
+            return ref_logps
+        with torch.no_grad(), self._reference_policy() as reference:
+            return self._get_per_token_logps(reference, input_ids, attention_mask, logits_to_keep)
 
     def _compute_cp_loss_inner(self, model, inputs, normalizer=None):
         """Reduce only each logical row's token sums. The scorer shifts the target at every shard boundary; reference
@@ -483,20 +593,44 @@ class OfflineGRPOTrainer(
         counts = totals[0].clamp(min=1)
         metrics = self._sign_metrics["train" if self.model.training else "eval"]
         positive = advantages.detach() >= 0
-        real = torch.ones_like(positive) if rows is None else rows
-        signs = {"positive": real & positive, "negative": real & ~positive}
-        for index, key in enumerate(keys, start=1):
-            for sign in self._SIGN_METRIC_KEYS[key]:
-                metrics.moments(f"{sign}/{key}", totals[index] / counts, signs[sign])
+        negative = ~positive
+        if rows is not None:
+            positive, negative = rows & positive, rows & negative
+        signs = {"positive": positive, "negative": negative}
+        samples = [
+            (f"{sign}/{key}", values, signs[sign])
+            for key, values in zip(keys, (totals[1:] / counts).unbind(), strict=True)
+            for sign in self._SIGN_METRIC_KEYS[key]
+        ]
+        if samples and type(metrics) is WorldMetrics:
+            names, values, masks = zip(*samples, strict=True)
+            metrics.moments_by_row(names, torch.stack(values), torch.stack(masks))
+        else:
+            # A custom recorder can implement its own per-key aggregation.
+            for name, values, selected in samples:
+                metrics.moments(name, values, selected)
 
     def _score_reference_batch(self, batch) -> list[torch.Tensor]:
         if self.parallelism_config.is_cp_mode:
+            self._prepared_host_row_spans = None
             return self._cp_score_reference_batch(batch)
         if self._pp_runner is not None:
+            self._prepared_host_row_spans = None
             return self._pp_score_reference_batch(batch)
-        logps = self._get_per_token_logps(
-            self.ref_model if self.ref_model is not None else self.model, *self._joined_rows(batch)
+        input_ids, attention_mask, logits_to_keep = self._joined_rows(batch)
+        cached = getattr(self, "_prepared_host_row_spans", None)
+        self._prepared_host_row_spans = None
+        ref_target = self.ref_model if self.ref_model is not None else self.model
+        use_cached_spans = (
+            cached is not None
+            and cached[0] == id(batch)
+            and cached[1] == (input_ids.size(0), input_ids.size(1), logits_to_keep)
         )
+        if use_cached_spans:
+            with self._scoring_with_row_spans(cached[2]):
+                logps = self._get_per_token_logps(ref_target, input_ids, attention_mask, logits_to_keep)
+        else:
+            logps = self._get_per_token_logps(ref_target, input_ids, attention_mask, logits_to_keep)
         return [
             values[valid.bool()].float().cpu()
             for values, valid in zip(logps, batch["completion_attention_mask"], strict=True)

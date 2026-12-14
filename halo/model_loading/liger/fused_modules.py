@@ -88,6 +88,10 @@ def native_rms_norm_forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
     return torch.nn.functional.rms_norm(hidden_states, shape, weight, eps)
 
 
+# A wrapper copying this attribute still points at the original function, so it cannot be inlined by mistake.
+native_rms_norm_forward._halo_native_rms_norm = native_rms_norm_forward
+
+
 def _native_rms_norm_class(original: type, *, casting_mode: str) -> type:
     class _NativeRMSNorm(original):
         native_rms_casting_mode = casting_mode

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import os
 from abc import ABC, abstractmethod
 from collections.abc import Callable
 from typing import ClassVar
@@ -21,16 +22,28 @@ from halo.distributed.expert_parallel.moe_layer.gather import EPGatherMixin
 from halo.distributed.expert_parallel.moe_layer.grad_sync import EPGradSyncMixin
 from halo.distributed.expert_parallel.moe_layer.routing import EPRoutingMixin
 from halo.distributed.grad_reduce import SumAcrossGroup, SumGradAcrossGroup
-from halo.env import env_flag
+from halo.env import ep_shared_overlap_enabled
 from halo.hardware import current_device
 from halo.models.moe.family_specs import MoEFamilySpec
 from halo.runtime.ranks import is_global_main_process
 
 logger = logging.getLogger(__name__)
 
-# Opt-in overlap of the shared-expert FFN with the latency-bound dispatch all-to-all; one stream per device.
-_SHARED_OVERLAP_ENABLED = env_flag("HALO_EP_SHARED_OVERLAP")
+# Overlap of the shared-expert FFN with routed expert compute / dispatch on a side CUDA stream (one per device).
+_MAX_SERIAL_SHARED_ROWS = 4096
 _shared_overlap_streams: dict[int, torch.cuda.Stream] = {}
+
+
+def _shared_overlap_active(ep_size: int, rows: int | None = None, *, training: bool = False) -> bool:
+    """Local training has no dispatch to hide and the two branches meet again in backward."""
+    return ep_shared_overlap_enabled(
+        default=(
+            ep_size == 1
+            and not training
+            and (rows is None or rows > _MAX_SERIAL_SHARED_ROWS)
+            and os.environ.get("CUDA_DEVICE_MAX_CONNECTIONS") != "1"
+        )
+    )
 
 
 class EPMoELayerBase(
@@ -289,13 +302,16 @@ class EPMoELayerBase(
         if shared_fn is None:
             return self._dispatch_compute_combine(flat, experts, weights, input_dtype).view(*orig_shape)
 
-        if _SHARED_OVERLAP_ENABLED and flat.is_cuda:
+        if flat.is_cuda and _shared_overlap_active(
+            self.ep_size, flat.shape[0], training=getattr(self, "training", False)
+        ):
             idx = flat.device.index if flat.device.index is not None else torch.cuda.current_device()
             if idx not in _shared_overlap_streams:
                 _shared_overlap_streams[idx] = torch.cuda.Stream(device=idx)
             side = _shared_overlap_streams[idx]
             current = torch.cuda.current_stream()
             side.wait_stream(current)
+            flat.record_stream(side)
             with torch.cuda.stream(side):
                 shared = shared_fn()
             routed = self._dispatch_compute_combine(flat, experts, weights, input_dtype).view(*orig_shape)
@@ -320,6 +336,16 @@ class EPMoELayerBase(
         if self._capture_routing:
             # Capture the global expert ids before dispatch localizes them; int16 (num_experts < 32768).
             self._captured_routing_chunks.append(experts.detach().to(torch.int16))
+
+        # Local dispatch and combine are identities. Keep the spans for an active profiler or a custom timer.
+        if (
+            self.ep_size == 1
+            and self.expert_tp_size == 1
+            and type(self.dispatcher) is DeepEPDispatcher
+            and self._perf is torch.profiler.record_function
+            and not torch.autograd._profiler_enabled()
+        ):
+            return self._compute_experts(flat, experts, weights, input_dtype, recv_counts=None)
 
         if self.expert_tp_size > 1:
             # Both operands need the ETP backward sum; without either, the router and everything

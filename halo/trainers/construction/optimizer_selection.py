@@ -3,7 +3,9 @@ stock."""
 
 import logging
 
-from halo.optimizers.adamw_bf16 import adamw_bf16_optimizer_from_args
+import torch
+
+from halo.optimizers.adamw_bf16 import _MAX_TENSORS_PER_LAUNCH, adamw_bf16_optimizer_from_args
 from halo.optimizers.param_groups import build_tensor_type_grouped_optimizer
 from halo.optimizers.registry import (
     NAMED_OPTIMIZER_BUILDERS,
@@ -57,7 +59,12 @@ def build_optimizer(
     """The toolkit's optimizer for this run, or ``None`` where the base Trainer's stock build applies."""
     optim = optim_name(args.optim)
     if bf16_optimizer:
-        return adamw_bf16_optimizer_from_args(model, args, decay_parameters)
+        tensors_per_launch = (
+            _MAX_TENSORS_PER_LAUNCH
+            if torch.cuda.is_available() and torch.cuda.get_device_capability(torch.cuda.current_device())[0] >= 9
+            else None
+        )
+        return adamw_bf16_optimizer_from_args(model, args, decay_parameters, tensors_per_launch=tensors_per_launch)
     if optim in NAMED_OPTIMIZER_BUILDERS:
         return NAMED_OPTIMIZER_BUILDERS[optim][0](model, args, decay_parameters)
     # Stock SGD's foreach cannot mix FSDP2 DTensors with plain EP tensors; kept narrow to spare other optims.

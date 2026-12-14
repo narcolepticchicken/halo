@@ -276,9 +276,11 @@ A map's callable is pickled once per map, not per worker task (`_PickledOnceCall
 rows and 50 s as packed text.
 
 The pack runs on the `--num_proc` workers too. TRL packs each 1000-row batch on its own, so every worker
-packs whole batches and the artifact holds the same rows at any worker count. Packed rows store no
-`attention_mask` (the packing collator builds its own and drops it), so a packed full-sequence text artifact
-holds `input_ids` and `seq_lengths` alone, about 4 bytes per token.
+packs whole batches and the artifact holds the same rows at any worker count. Single-process packed
+`--mode text` bakes (`halo/data/preprocessed/text_corpus_bake.py`) tokenize and pack directly in memory
+without intermediate Arrow cache files. Packed rows store no `attention_mask` (the packing collator builds
+its own and drops it), so a packed full-sequence text artifact holds `input_ids` and `seq_lengths` alone,
+about 4 bytes per token.
 
 Hub and S3 `--overwrite` both delete the marker first and re-upload it after the payload, so an
 interrupted upload reads as raw (a loud failure) instead of as a silently truncated preprocessed

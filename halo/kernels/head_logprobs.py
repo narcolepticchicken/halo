@@ -1,18 +1,29 @@
-"""Log-probs (and entropy) of target tokens straight from hidden states, never materializing the logits: a dual-chunked
-(sequence × vocab) matmul with online softmax and a recompute backward. A row may carry several targets that share its
-one ``log Z`` (a sampled token and its candidates). A LoRA adapter's delta joins each tile as its low-rank pair."""
+"""Log-probs and entropy from hidden states with a sequence × vocabulary tiled online softmax.
+Plain frozen CUDA heads reduce full vocabulary rows and retain bounded fp32 probabilities for backward.
+Multiple targets share one log normalizer and LoRA deltas join each tile as low-rank pairs."""
 
+import functools
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 import torch
+import triton
+import triton.language as tl
+from torch.autograd.function import once_differentiable
+from triton.language.extra import libdevice
 
 from halo.kernels.fp32_matmul import gemm_dtype, mm_fp32
+from halo.kernels.logprobs import LOGIT_CHUNK_ELEMENTS
 
 # The working set is a few [seq, vocab] fp32 tiles (4096 × 16384 × 4 B = 256 MiB each); tiles sized well below this
 # leave the sweep launch-bound on large-vocabulary models.
 SEQ_TILE = 4096
 VOCAB_TILE = 16384
+_FROZEN_CHUNK_ROWS = 512
+_FROZEN_SAVE_ELEMENTS = 2 * LOGIT_CHUNK_ELEMENTS
+_FROZEN_FWD_BLOCK = 2048
+_FROZEN_BWD_BLOCK = 1024
+_FROZEN_DEVICE_TYPES = frozenset({"cuda"})
 
 # A CPU compile costs seconds per graph on a path only tests take, so there the same functions run eagerly.
 _COMPILED_DEVICE_TYPES = frozenset({"cuda"})
@@ -99,12 +110,9 @@ def _forward_tile(
     sum_exp = sum_exp * rescale + exps.sum(dim=-1)
     if sum_exp_z is not None:
         sum_exp_z = sum_exp_z * rescale + (exps * logits).sum(dim=-1)
-    if targets.dim() == 2:
-        column, in_tile = _target_slots(targets, vocab_start, raw.shape[1])
-        return max_new, sum_exp, sum_exp_z, target_logit + torch.where(in_tile, logits.gather(1, column), 0.0)
-    is_target = _is_target(targets, vocab_start, raw.shape[1])
-    target_logit = target_logit + torch.where(is_target, logits, 0.0).sum(dim=-1)
-    return max_new, sum_exp, sum_exp_z, target_logit
+    column, in_tile = _target_slots(targets, vocab_start, raw.shape[1])
+    picked = logits.gather(1, column.long().view(raw.shape[0], -1)).view_as(targets)
+    return max_new, sum_exp, sum_exp_z, target_logit + torch.where(in_tile, picked, 0.0)
 
 
 def _backward_tile(raw, bias, targets, vocab_start, log_z, grad, inv_t, logit_scale, softcap, grad_dtype):
@@ -135,13 +143,16 @@ def _compile_tile(fn):
     return torch.compile(fn, dynamic=True, fullgraph=True, options=_TILE_COMPILE_OPTIONS)
 
 
-_COMPILED_TILES = (_compile_tile(_forward_tile), _compile_tile(_backward_tile))
+_COMPILED_TILES = None
 
 
 def _tile_functions(raw: torch.Tensor):
     """Eager on a tile one row or column wide. Dynamo specializes a size of 1, so such a tile, which a ragged batch can
     end on at any step, would compile a graph of its own mid-run, on that rank alone."""
+    global _COMPILED_TILES
     if raw.device.type in _COMPILED_DEVICE_TYPES and min(raw.shape) > 1:
+        if _COMPILED_TILES is None:
+            _COMPILED_TILES = (_compile_tile(_forward_tile), _compile_tile(_backward_tile))
         return _COMPILED_TILES
     return _forward_tile, _backward_tile
 
@@ -163,7 +174,17 @@ def _autocast_off(device: torch.device):
 
 
 def _online_softmax_tile(
-    hidden_chunk, weight, targets_chunk, bias, inv_t, logit_scale, softcap, compute_entropy, low_rank, factors
+    hidden_chunk,
+    weight,
+    targets_chunk,
+    bias,
+    inv_t,
+    logit_scale,
+    softcap,
+    compute_entropy,
+    low_rank,
+    factors,
+    saved_tiles,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
     """One sequence tile swept over every vocab tile: ``(target logit, log Z, entropy or None)``."""
     device = hidden_chunk.device
@@ -177,6 +198,8 @@ def _online_softmax_tile(
         vocab_end = min(vocab_start + VOCAB_TILE, weight.shape[0])
         weight_chunk = weight[vocab_start:vocab_end].to(hidden_chunk.dtype)
         raw = _tile_raw(hidden_chunk, weight_chunk, low_rank, factors, vocab_start, vocab_end)
+        if saved_tiles is not None:
+            saved_tiles.append(raw)
         forward_tile, _ = _tile_functions(raw)
         max_old, sum_exp, sum_exp_z, target_logit = forward_tile(
             raw,
@@ -198,7 +221,7 @@ def _online_softmax_tile(
 
 @torch.no_grad()
 def _logprobs_forward(
-    hidden, weight, targets, bias, temperature, logit_scale, softcap, compute_entropy, low_rank
+    hidden, weight, targets, bias, temperature, logit_scale, softcap, compute_entropy, low_rank, saved_tiles=None
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     n_rows = hidden.shape[0]
     inv_t = 1.0 / temperature
@@ -220,6 +243,7 @@ def _logprobs_forward(
             compute_entropy,
             low_rank,
             _low_rank_factors(low_rank, seq_start, seq_end),
+            saved_tiles,
         )
         log_z[seq_start:seq_end] = log_z_chunk
         logprobs[seq_start:seq_end] = target_logit - (log_z_chunk if targets.dim() == 1 else log_z_chunk.unsqueeze(-1))
@@ -231,11 +255,21 @@ def _logprobs_forward(
 
 
 def _logprobs_backward(
-    hidden, weight, targets, bias, log_z, grad_logprobs, temperature, logit_scale, softcap, needs_grad, low_rank
+    hidden,
+    weight,
+    targets,
+    bias,
+    log_z,
+    grad_logprobs,
+    temperature,
+    logit_scale,
+    softcap,
+    needs_grad,
+    low_rank,
+    saved_tiles=None,
 ):
     """``(grad_hidden, grad_weight, grad_bias, per delta (grad_inputs, grad_down, grad_up))``, ``None`` where
-    ``needs_grad`` is false, so a frozen head builds no ``[V, H]`` buffer and runs no weight-gradient GEMM. Each logits
-    tile is recomputed from the saved ``log_z`` instead of a stored ``[T, V]`` plane."""
+    ``needs_grad`` is false. Consume saved projections in forward order, preserving the fp32 gradient sum's order."""
     inv_t = 1.0 / temperature
     bias = _tile_bias(bias)
     n_rows, _ = hidden.shape
@@ -274,7 +308,11 @@ def _logprobs_backward(
         for vocab_start in range(0, vocab_size, VOCAB_TILE):
             vocab_end = min(vocab_start + VOCAB_TILE, vocab_size)
             weight_chunk = weight[vocab_start:vocab_end].to(hidden_chunk.dtype)
-            raw = _tile_raw(hidden_chunk, weight_chunk, low_rank, factors, vocab_start, vocab_end)
+            raw = (
+                next(saved_tiles)
+                if saved_tiles is not None
+                else _tile_raw(hidden_chunk, weight_chunk, low_rank, factors, vocab_start, vocab_end)
+            )
             _, backward_tile = _tile_functions(raw)
             grad_logits, grad_bias_tile = backward_tile(
                 raw,
@@ -315,6 +353,169 @@ def _logprobs_backward(
     return grad_hidden, grad_weight, grad_bias, grad_low_rank
 
 
+@triton.jit
+def _frozen_head_reduce(z, valid, peak, total, moment, want_entropy):
+    scaled = z if valid is None else tl.where(valid, z, -float("inf"))
+    new_peak = tl.maximum(peak, tl.max(scaled, axis=0))
+    rescale = libdevice.exp(peak - new_peak)
+    exps = libdevice.exp(scaled - new_peak)
+    total = total * rescale + tl.sum(exps, axis=0)
+    if want_entropy:
+        moment = moment * rescale + tl.sum(exps * z, axis=0)
+    return new_peak, total, moment
+
+
+@triton.jit(
+    do_not_specialize=["vocab", "target_stride", "retain", "want_entropy"],
+    do_not_specialize_on_alignment=["targets", "logps", "log_z", "entropy"],
+)
+def _frozen_head_logprobs_fwd_kernel(
+    logits, targets, logps, log_z, entropy, vocab, target_stride, inv_t, retain, want_entropy, BLOCK: tl.constexpr
+):
+    row = tl.program_id(0).to(tl.int64)
+    base = logits + row * vocab
+    target = tl.load(targets + row * target_stride)
+    picked = libdevice.mul_rn(tl.load(base + target, mask=(target >= 0) & (target < vocab), other=0.0), inv_t)
+    cols = tl.arange(0, BLOCK)
+    peak = tl.full((), -float("inf"), dtype=tl.float32)
+    total = tl.full((), 0.0, dtype=tl.float32)
+    moment = tl.full((), 0.0, dtype=tl.float32)
+    # Keep only one tile live. A full vocabulary row can exceed an SM's entire register file.
+    last = ((vocab - 1) // BLOCK) * BLOCK
+    for start in range(0, last, BLOCK):
+        z = libdevice.mul_rn(tl.load(base + start + cols), inv_t)
+        peak, total, moment = _frozen_head_reduce(z, None, peak, total, moment, want_entropy)
+
+    valid = last + cols < vocab
+    z = libdevice.mul_rn(tl.load(base + last + cols, mask=valid, other=0.0), inv_t)
+    peak, total, moment = _frozen_head_reduce(z, valid, peak, total, moment, want_entropy)
+    normalizer = peak + libdevice.log(total)
+    tl.store(logps + row, picked - normalizer)
+    tl.store(log_z + row, normalizer)
+    if want_entropy:
+        tl.store(entropy + row, normalizer - tl.math.div_rn(moment, total))
+    if retain:
+        tl.store(base + last + cols, libdevice.exp(z - normalizer), mask=valid)
+        for start in range(0, last, BLOCK):
+            offsets = base + start + cols
+            values = libdevice.mul_rn(tl.load(offsets), inv_t)
+            tl.store(offsets, libdevice.exp(values - normalizer))
+
+
+@triton.jit(
+    do_not_specialize=["vocab", "target_stride", "grad_stride", "recompute"],
+    do_not_specialize_on_alignment=["targets", "log_z", "grad_logps"],
+)
+def _frozen_head_logprobs_bwd_kernel(
+    scores,
+    targets,
+    log_z,
+    grad_logps,
+    grad_logits,
+    vocab,
+    target_stride,
+    grad_stride,
+    inv_t,
+    recompute,
+    BLOCK: tl.constexpr,
+):
+    row = tl.program_id(1).to(tl.int64)
+    cols = tl.program_id(0) * BLOCK + tl.arange(0, BLOCK)
+    offset = row * vocab + cols
+    valid = cols < vocab
+    target = tl.load(targets + row * target_stride)
+    grad = tl.load(grad_logps + row * grad_stride)
+    p = tl.load(scores + offset, mask=valid, other=0.0)
+    if recompute:
+        p = libdevice.exp(libdevice.mul_rn(p, inv_t) - tl.load(log_z + row))
+    # Preserve the order of the fp32 subtraction in the general head before the GEMM cast.
+    dx = (tl.where(cols == target, grad, 0.0) - libdevice.mul_rn(grad, p)) * inv_t
+    tl.store(grad_logits + offset, dx, mask=valid)
+
+
+class _FrozenHeadLogprobs(torch.autograd.Function):
+    """One full-width projection per row chunk. Save fp32 probabilities up to the per-sweep budget."""
+
+    @staticmethod
+    def forward(ctx, hidden, weight, targets, temperature, compute_entropy, retain):
+        rows, vocab = hidden.shape[0], weight.shape[0]
+        chunk_rows = min(_FROZEN_CHUNK_ROWS, max(1, SEQ_TILE * VOCAB_TILE // vocab))
+        inv_t = 1.0 / temperature
+        logps = hidden.new_empty(rows, dtype=torch.float32)
+        log_z = torch.empty_like(logps)
+        entropy = torch.empty_like(logps) if compute_entropy else None
+        saved = []
+        with _autocast_off(hidden.device):
+            if weight.dtype != hidden.dtype:
+                weight = weight.to(hidden.dtype)
+            for start in range(0, rows, chunk_rows):
+                chunk = slice(start, start + chunk_rows)
+                logits = mm_fp32(hidden[chunk], weight.t())
+                _frozen_head_logprobs_fwd_kernel[(logits.shape[0],)](
+                    logits,
+                    targets[chunk],
+                    logps[chunk],
+                    log_z[chunk],
+                    entropy[chunk] if compute_entropy else logps[chunk],
+                    vocab,
+                    targets.stride(0),
+                    inv_t,
+                    int(retain),
+                    int(compute_entropy),
+                    BLOCK=_FROZEN_FWD_BLOCK,
+                    num_warps=8,
+                )
+                if retain:
+                    saved.append(logits)
+                del logits
+        ctx.save_for_backward(hidden, weight, targets, log_z, *saved)
+        ctx.inv_t = inv_t
+        ctx.chunk_rows = chunk_rows
+        ctx.set_materialize_grads(False)
+        if compute_entropy:
+            ctx.mark_non_differentiable(entropy)
+        return logps, entropy
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, grad_logps, _grad_entropy):
+        hidden, weight, targets, log_z, *saved = ctx.saved_tensors
+        rows, vocab = hidden.shape[0], weight.shape[0]
+        grad_hidden = torch.empty_like(hidden)
+        # A separate scratch tile keeps the saved probabilities valid for a second backward.
+        grad_tile = hidden.new_empty((min(rows, ctx.chunk_rows), vocab), dtype=gemm_dtype(hidden))
+        with _autocast_off(hidden.device):
+            for i, start in enumerate(range(0, rows, ctx.chunk_rows)):
+                chunk = slice(start, start + ctx.chunk_rows)
+                scores = saved[i] if saved else mm_fp32(hidden[chunk], weight.t())
+                grad = grad_tile[: scores.shape[0]]
+                _frozen_head_logprobs_bwd_kernel[(triton.cdiv(vocab, _FROZEN_BWD_BLOCK), scores.shape[0])](
+                    scores,
+                    targets[chunk],
+                    log_z[chunk],
+                    grad_logps[chunk],
+                    grad,
+                    vocab,
+                    targets.stride(0),
+                    grad_logps.stride(0),
+                    ctx.inv_t,
+                    int(not saved),
+                    BLOCK=_FROZEN_BWD_BLOCK,
+                )
+                del scores
+                grad_hidden[chunk].copy_(mm_fp32(grad, weight))
+        return grad_hidden, None, None, None, None, None
+
+
+@functools.cache
+def warm_frozen_head_logprobs_kernels(device: torch.device, dtype: torch.dtype) -> None:
+    """Compile both directions with dynamic row strides, entropy and retention flags."""
+    hidden = torch.zeros((8, 8), device=device, dtype=dtype, requires_grad=True)
+    targets = torch.zeros(hidden.shape[0], device=device, dtype=torch.long)
+    logps, _ = _FrozenHeadLogprobs.apply(hidden, hidden.detach(), targets, 1.0, False, True)
+    torch.autograd.grad(logps.sum(), hidden)
+
+
 class _HeadLogprobFunction(torch.autograd.Function):
     """Only the log-probs carry gradient; the entropy is a detached diagnostic. Each low-rank delta rides as its
     ``scaling`` in ``scalings`` and its three tensors, in order, in ``low_rank_tensors``."""
@@ -334,13 +535,35 @@ class _HeadLogprobFunction(torch.autograd.Function):
         *low_rank_tensors,
     ):
         low_rank = _low_rank_deltas(scalings, low_rank_tensors)
+        # Bound the extra live storage per sweep. A trainable head, adapters and transformed
+        # logits keep their original memory budget and recompute path.
+        retain = (
+            ctx.needs_input_grad[0]
+            and not ctx.needs_input_grad[1]
+            and not low_rank
+            and bias is None
+            and logit_scale is None
+            and softcap is None
+            and targets.ndim == 1
+            and hidden.shape[0] * weight.shape[0] <= LOGIT_CHUNK_ELEMENTS
+        )
+        saved_tiles = [] if retain else None
         with _autocast_off(hidden.device):
             logprobs, log_z, entropy = _logprobs_forward(
-                hidden, weight, targets, bias, temperature, logit_scale, softcap, compute_entropy, low_rank
+                hidden,
+                weight,
+                targets,
+                bias,
+                temperature,
+                logit_scale,
+                softcap,
+                compute_entropy,
+                low_rank,
+                saved_tiles,
             )
         if bias is None:
             bias = hidden.new_empty((0,))
-        ctx.save_for_backward(hidden, weight, targets, bias, log_z, *low_rank_tensors)
+        ctx.save_for_backward(hidden, weight, targets, bias, log_z, *low_rank_tensors, *(saved_tiles or ()))
         ctx.has_bias = bias.numel() > 0
         ctx.temperature = temperature
         ctx.logit_scale = logit_scale
@@ -351,7 +574,9 @@ class _HeadLogprobFunction(torch.autograd.Function):
 
     @staticmethod
     def backward(ctx, grad_logprobs, _grad_entropy):
-        hidden, weight, targets, bias, log_z, *low_rank_tensors = ctx.saved_tensors
+        hidden, weight, targets, bias, log_z, *extras = ctx.saved_tensors
+        n_factors = 3 * len(ctx.scalings)
+        low_rank_tensors, tiles = extras[:n_factors], extras[n_factors:]
         bias = bias if ctx.has_bias else None
         needs_hidden, needs_weight, _, needs_bias = ctx.needs_input_grad[:4]
         needs_low_rank = ctx.needs_input_grad[9:]
@@ -373,6 +598,7 @@ class _HeadLogprobFunction(torch.autograd.Function):
                     [needs_low_rank[i : i + 3] for i in range(0, len(needs_low_rank), 3)],
                 ),
                 _low_rank_deltas(ctx.scalings, low_rank_tensors),
+                iter(tiles) if tiles else None,
             )
         grad_low_rank_tensors = [
             None if grad is None else grad.to(tensor.dtype)
@@ -434,13 +660,37 @@ def chunked_head_logprobs(
     _validate_low_rank(hidden, weight, low_rank)
     multi = targets.dim() > 1 and targets.shape[:-1] == hidden.shape[:-1]
     flat_targets = targets.reshape(-1, targets.shape[-1]) if multi else targets.reshape(-1)
+    flat_hidden = hidden.reshape(-1, hidden.shape[-1])
+    if (
+        hidden.device.type in _FROZEN_DEVICE_TYPES
+        and hidden.dtype in (torch.bfloat16, torch.float16, torch.float32)
+        and not weight.requires_grad
+        and not multi
+        and not low_rank
+        and bias is None
+        and logit_scale is None
+        and softcap is None
+        and weight.shape[0] > 0
+        and targets.dtype in (torch.int32, torch.int64)
+    ):
+        if flat_targets.numel() != flat_hidden.shape[0] or targets.device != hidden.device:
+            raise ValueError("Pass one target per hidden row on the same device as the hidden states.")
+        retain = (
+            torch.is_grad_enabled()
+            and hidden.requires_grad
+            and flat_hidden.shape[0] * weight.shape[0] <= _FROZEN_SAVE_ELEMENTS
+        )
+        logps, entropy = _FrozenHeadLogprobs.apply(
+            flat_hidden, weight, flat_targets.long(), temperature, compute_entropy, retain
+        )
+        return logps.reshape(targets.shape), entropy.reshape(targets.shape) if compute_entropy else None
     low_rank_tensors = [
         tensor
         for delta in low_rank
         for tensor in (delta.inputs.reshape(-1, delta.inputs.shape[-1]), delta.down, delta.up)
     ]
     logps, entropy = _HeadLogprobFunction.apply(
-        hidden.reshape(-1, hidden.shape[-1]),
+        flat_hidden,
         weight,
         flat_targets,
         bias,

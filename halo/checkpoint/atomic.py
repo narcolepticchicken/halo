@@ -1,5 +1,7 @@
 """Staged, durably published checkpoint-file writes under umask permissions, and staged directory publishes."""
 
+from __future__ import annotations
+
 import errno
 import os
 import pickle
@@ -9,9 +11,10 @@ import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import torch
-from safetensors.torch import save_file
+if TYPE_CHECKING:
+    import torch
 
 _FILE_STAGING_SUFFIX = ".tmp"
 # A complete file waits as ``.<name>.uncommitted`` until the rest of its checkpoint is on disk.
@@ -99,6 +102,8 @@ def atomic_torch_save(
         if previous is not None and os.path.isfile(previous):
             link_or_copy_file(previous, staged)
         else:
+            import torch  # noqa: PLC0415
+
             torch.save(payload(), staged, pickle_module=pickle_module)
 
 
@@ -120,6 +125,8 @@ def apply_umask_mode(path: str | Path) -> None:
 
 def save_safetensors_file(tensors: dict[str, torch.Tensor], path: str | Path, *, metadata=None) -> None:
     """``safetensors.torch.save_file`` under the mode every other checkpoint file gets."""
+    from safetensors.torch import save_file  # noqa: PLC0415
+
     save_file(tensors, path, metadata=metadata)
     apply_umask_mode(path)
 

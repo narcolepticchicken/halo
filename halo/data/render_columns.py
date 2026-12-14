@@ -9,7 +9,6 @@ from halo.data.pipeline.coordinated_map import coordinated_filter
 from halo.data.pipeline.map_cache_key import carry_cache_key, stamp_cache_key
 from halo.data.sources.paths import TRAIN_TEST_SPLITS, eval_split_name
 from halo.data.vlm_detection import VLM_RAW_IMAGE_COLUMNS
-from halo.runtime.consensus import barrier_on_exit
 
 
 def _rendered_splits(dataset: DatasetDict) -> list[str]:
@@ -52,6 +51,8 @@ def reject_missing_render_column(dataset: DatasetDict, path: str, knob: str, col
 def render_column_checks_across_ranks(path: str, *, sharded: bool) -> AbstractContextManager[None]:
     """COLLECTIVE when ``sharded``: a refusal raised inside raises on every rank. A sharded rank checks only its own
     shards, so one refusing alone would strand its peers in their next collective."""
+    from halo.runtime.consensus import barrier_on_exit  # noqa: PLC0415
+
     return barrier_on_exit(f"The render-column check of dataset {path}") if sharded else nullcontext()
 
 

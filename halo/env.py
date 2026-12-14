@@ -4,6 +4,7 @@ stdlib-only, but importing it runs ``halo/__init__.py``."""
 
 import logging
 import os
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
@@ -123,6 +124,31 @@ def weight_sync_gather_ahead() -> int:
     return env_non_negative_int("HALO_WEIGHT_SYNC_GATHER_AHEAD", 1)
 
 
+def nemotron_scan_kernel_enabled() -> bool:
+    """Whether Nemotron-H's Mamba-2 chunk scan, gated RMSNorm, and squared-ReLU kernels run on CUDA; ``0`` keeps the eager bodies."""
+    return env_flag("HALO_NEMOTRON_SCAN_KERNEL", True)
+
+
+def nemotron_packed_offline_grpo_enabled() -> bool:
+    """Whether Nemotron-H Offline GRPO packs active sequences with ``seq_idx`` and ``cu_seq_lens``."""
+    return env_flag("HALO_NEMOTRON_PACKED_OFFLINE_GRPO", True)
+
+
+def nemotron_auto_checkpoint_relax_enabled() -> bool:
+    """Whether Nemotron-H relaxes layer gradient checkpointing dynamically when CUDA VRAM headroom permits."""
+    return env_flag("HALO_NEMOTRON_AUTO_CHECKPOINT_RELAX", True)
+
+
+def nemotron_fused_rms_norm_enabled() -> bool:
+    """Whether ``NemotronHRMSNorm`` uses ``torch.nn.functional.rms_norm`` on CUDA when not already swapped."""
+    return env_flag("HALO_NEMOTRON_FUSED_RMS_NORM", True)
+
+
+def ep_shared_overlap_enabled(*, default: bool = False) -> bool:
+    """Whether ``EPMoELayerBase`` runs the shared-expert FFN on a side CUDA stream."""
+    return env_flag("HALO_EP_SHARED_OVERLAP", default)
+
+
 def watchdog_bounded_seconds() -> float:
     """Longest a rank may block in one rollout call, since every peer waits at the next collective."""
     return nccl_timeout().total_seconds() * WATCHDOG_WARN_FRACTION
@@ -145,6 +171,14 @@ def env_str(name: str, default: str | None = None) -> str | None:
     """As ``os.environ.get``: an empty value is returned; write ``env_str(name) or default`` to treat it as unset."""
     raw = os.environ.get(name)
     return default if raw is None else raw
+
+
+def nemotron_scan_bwd_precision() -> str:
+    """Triton dot precision for the Mamba-2 scan's backward kernels only."""
+    precision = env_str("HALO_NEMOTRON_SCAN_BWD_PRECISION", "tf32").strip().lower() or "tf32"
+    if precision not in ("ieee", "tf32"):
+        raise ValueError(f"HALO_NEMOTRON_SCAN_BWD_PRECISION must be ieee or tf32, got {precision!r}")
+    return precision
 
 
 @contextmanager
@@ -181,3 +215,11 @@ def is_accelerate_fsdp_launch() -> bool:
 def is_accelerate_launch() -> bool:
     """``accelerate launch`` sets ``ACCELERATE_MIXED_PRECISION`` for every config; torchrun never does."""
     return env_str("ACCELERATE_MIXED_PRECISION") is not None or is_accelerate_fsdp_launch()
+
+
+def is_single_process() -> bool:
+    """No distributed runtime or launcher. A live process group takes precedence over launcher defaults."""
+    dist = sys.modules.get("torch.distributed")
+    if dist is not None and dist.is_available() and dist.is_initialized():
+        return dist.get_world_size() == 1
+    return int(os.environ.get("WORLD_SIZE") or os.environ.get("SLURM_STEP_NUM_TASKS") or 1) == 1

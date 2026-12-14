@@ -9,6 +9,7 @@ from trl import ModelConfig
 
 from halo.checkpoint.format import DEFAULT_MAX_SHARD_SIZE
 from halo.config_validation import (
+    TokenizerBackend,
     ValidatedConfig,
     differs_from_default,
     present,
@@ -18,7 +19,6 @@ from halo.config_validation import (
 )
 from halo.configs.parser import is_null_string
 from halo.env import torch_trace_dir
-from halo.model_loading.tokenizer_backend import TokenizerBackend
 from halo.models.moe.balancing import BalancingMode
 
 _DEFAULT_PROJECT = "default-project"

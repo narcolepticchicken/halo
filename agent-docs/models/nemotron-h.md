@@ -78,17 +78,22 @@ Every grad norm was finite. The folded save of a 20-step LoRA run equals a fold 
 - **Online and async GRPO, online SDPG:** refused ([RL weight sync](#rl-weight-sync)).
 - **Reward, classification, embedding:** no row; transformers has no sequence-classification class for the family.
 
+## Residuals and normalization
+
+On CUDA the uncached backbone can fuse each residual add with the next block's RMSNorm, including the final norm. The kernel accepts matching bf16 or fp32 residual and mixer outputs up to 8,192 columns wide. The weight can use that dtype or fp32. The residual sum keeps its own dtype, and the reduction and weight multiply use fp32. Checkpointed blocks, block or norm hooks, custom norms and `HALO_NEMOTRON_FUSED_RMS_NORM=0` keep the ordinary block calls. Eligible Mamba mixers share one broadcast padding mask per forward.
+
 ## Mamba layers
 
-`apply_nemotron_h_patches` (`halo/models/families/nemotron_h.py`) replaces upstream's module-level scan and leaves the mixer's forward in place:
+`apply_nemotron_h_patches` (`halo/models/families/nemotron_h.py`) patches the Mamba-2 mixer and its chunk scan.
 
-- **Per-group scan.** A group's heads share B and C, which upstream copies per head. The output matches upstream's to 1e-7. On one layer and one GPU at 8,192 tokens it takes 31.8 ms against 34.7 ms and 5.23 GiB of scan memory against 8.29 GiB, by arithmetic about 1.05× faster over a step. Autocast is off inside it, as it would run this fp32 body in bf16.
-- **Documents.** A row holding several documents scans each from a zero state, with its chunks counted from its first token. Documents share a padded batch while it costs at most 1.25× their tokens.
+- **Per-group scan and gated norm.** A group's heads share B and C. On CUDA, `mamba_grouped_chunk_scan` and `gated_group_rms_norm` read the strided `in_proj` views in place. The scan uses IEEE fp32 dot products with autocast off. One backward kernel computes the lower triangle of the score gradient, including its diagonal. The time-step kernel sums the tiles' decay gradients. In the uncached mixer, the scan writes the input and both state gradients directly into one buffer for the convolution. Set `HALO_NEMOTRON_SCAN_KERNEL=0` to use the eager implementations. Model loading warms the kernels for the projection layouts present in the model. On one A100 at 8,192 tokens, a Mamba block's checkpointed forward and backward took 85.0 ms at 0.235 MB/token against 128.9 ms and 0.809 MB/token on the eager bodies.
+- **Frozen scan parameters.** With `A`, `D` and `dt_bias` frozen and no recurrent state passed in or requested, the scan can save the grouped scores and the projection of the incoming chunk state for backward. It keeps at most 32 MiB of these fp32 tensors per scan and recomputes larger products. Gradients still pass through the mixer to earlier adapters.
+- **Documents.** The CUDA scan reads `seq_idx` and resets the state at each document boundary, including boundaries inside a chunk. The eager path splits documents before scanning and groups them into batches when padding takes at most 1.25× their token count.
 - **No fused kernel.** The patch pins `mamba2_split_conv1d_scan_combined` off, so a later `mamba-ssm` install cannot read `in_proj` and `out_proj` past their adapters or refuse `seq_idx`.
 - **Time-step limit.** The mixer takes the config's `time_step_limit`: Super VL declares (0, inf), and Lightning declares none, so the class default (0, inf) applies. Both engines run their prefill at (0, inf) without reading the field. Upstream clamps at `time_step_min` 0.001 instead. In four of Super VL's Mamba layers on 8,192 tokens, 11–20% of the time steps sit below that floor, and the two clamps move a layer's output by 0.6–5.7% rel L2. Scoring the same weights on real text, one run per length, upstream's floor reads 0.05–0.09 nats higher on Super VL from 8k to 50k tokens and 0.11 higher on Lightning at 8k.
 - **Radio's `lambda1`.** It stays a buffer at 1.0: the release stores none and neither engine reads one, so a trained value would serve as 1.0.
 
-The conv runs `causal_conv1d`, which takes `seq_idx` on CUDA. Under reentrant checkpointing at `conv_dim` 10240 it ran without a fault, at +37% on a Mamba layer.
+The convolution runs `causal_conv1d`, which takes `seq_idx` on CUDA. For a frozen width-four convolution with SiLU, the input gradient reuses three preceding samples and their SiLU derivatives within each tile. The kernel masks taps across document boundaries. Under reentrant checkpointing at `conv_dim` 10240 it ran without a fault, at +37% on a Mamba layer.
 
 **Throughput.** The scan is the bottleneck. At `ep8` on 8× B300, the tower's forward and backward alone, with no optimizer or FSDP2 reduce, stay flat with length:
 
@@ -108,7 +113,8 @@ At 8,192 the Mamba layers take 64.8% of that step, MoE 32.6%, attention 1.6% and
 `EPNemotronHMoELayer` (`halo/distributed/expert_parallel/families/nemotron_h.py`) over `EPGroupLimitedMoELayerBase`:
 
 - **Wire.** The latent travels between ranks, so `fc1_latent_proj` and `fc2_latent_proj` stay replicated around the dispatch. Routing reads the hidden state, in fp32 from the router's bf16 weight.
-- **Experts.** `up_proj` and `down_proj` with no gate, on the grouped kernel: two calls per layer. Autocast is off around `relu2`, which it would return in fp32 where `grouped_mm` casts nothing back. Keep `use_grouped_gemm` on: the stock per-expert loop's backward takes 2.0–2.2 s per layer at every length, against 14 ms grouped at 8,192.
+- **Routing.** On CUDA, single-group routing with a frozen fp32 correction bias, normalized weights, up to 256 experts and top-k up to 16 uses `halo/kernels/sigmoid_routing.py`. The bias affects selection only. PyTorch's unsorted `topk` determines slot order between the sigmoid and gate kernels. The backward differentiates the normalized, scaled gates in fp32. Replay and transient balancing use the regular routing path.
+- **Experts.** The routed experts use two [grouped projections](../optimization/grouped-gemm.md) with squared ReLU between them. The shared MLP and latent projections call plain linear layers through `F.linear`. Wrapped layers and layers with hooks retain their module calls. Model loading warms the squared-ReLU kernels for the expert widths in the model. Keep `use_grouped_gemm` on. The stock per-expert loop's backward took 2.0–2.2 s per layer against 14 ms grouped at 8,192 tokens.
 - **Layouts.** `ep8` is the production shape on 8 GPUs, 64 experts per rank. `ep4` on 8 GPUs is rejected by the [single-domain rule](../parallelism/README.md#supported-combinations). By arithmetic `ep2` fits LoRA only. A dispatch across NVLink domains is bounded by the [DeepEP token ceiling](../infrastructure/deepep.md#dispatch-token-ceiling). Pure ETP and EP+ETP (`up_proj` split on its intermediate axis) run on tiny models; on one node EP+ETP's expert share equals `ep8`'s.
 
 FSDP2 alone, at its default ZeRO-2 analog, cannot hold the model: about 241 GB gathered plus 93 GB of sharded gradients and moments per GPU.
@@ -173,6 +179,7 @@ The weight sync carries no head and refuses the family, so a server drafts with 
 
 `lora_target_modules` for the recipes: `q_proj`, `k_proj`, `v_proj`, `o_proj` on the attention layers, `in_proj`, `out_proj` on the Mamba layers, and `up_proj`, `down_proj`, which peel to the native expert adapters.
 
+- A frozen, biasless bf16 projection and its trainable bf16 LoRA matrices share one autograd node on CUDA. This applies to plain attention and Mamba projections with one active adapter and no dropout. Module hooks, merged adapters and LoRA variants keep the PEFT call.
 - The expert adapters take the [rank rule of expert LoRA](../optimization/peft.md#moe-models--expert-targets-and-full-trained-modules) and are refused at `expert_tp_size > 1`.
 - `conv1d` takes no adapter, as the mixer reads its weight directly: PEFT refuses one at the wrap, and on the composite, whose model type PEFT's check does not read, the mixer raises at the first forward.
 - PEFT refuses `out_proj` on every Mamba model type, since a fused scan reads its weight past the adapter. `apply_nemotron_h_patches` pins that scan off and lets `out_proj` through for `nemotron_h`, and raises on a PEFT release that dropped the check or changed its signature; `merge_peft_adapters.py` applies the family patches before PEFT loads an adapter, and outside Halo PEFT refuses the adapter ([peft#4254](https://github.com/huggingface/peft/issues/4254) asks for an opt-out).

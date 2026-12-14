@@ -18,6 +18,7 @@ from transformers import TrainerCallback
 from halo.checkpoint.atomic import staged_file
 from halo.checkpoint.format import RUN_PLAN_FILE
 from halo.distributed.parallelism_config import ParallelismConfig
+from halo.env import nemotron_auto_checkpoint_relax_enabled, nemotron_scan_bwd_precision
 from halo.hardware import detect_gpu_model
 from halo.models.gradient_checkpointing import in_backward_pass
 from halo.models.gradient_checkpointing_plan import (
@@ -35,7 +36,10 @@ from halo.models.gradient_checkpointing_plan import (
     reject_unplannable_run,
     resolve_policy,
 )
+from halo.models.introspection.config_access import model_type_matches
 from halo.models.introspection.loops import is_looped
+from halo.models.introspection.module_tree import backbone_with_layers
+from halo.models.introspection.unwrapping import base_transformers_model
 from halo.runtime.consensus import (
     DeferredRankFailure,
     barrier_on_exit,
@@ -54,6 +58,28 @@ logger = logging.getLogger(__name__)
 MEASURE_STEP = 2
 # Fixed-point scale of a rank's reserved-to-allocated ratio in the int64 world reduction.
 RESERVED_RATIO_SCALE = 10**6
+
+
+def configure_nemotron_checkpointing(model, *, managed: bool = False) -> None:
+    """COLLECTIVE: agree on the Nemotron training knobs and supply the backbone with the job's MAX reduction."""
+    if not model_type_matches(getattr(model, "config", None), "nemotron_h"):
+        return
+    backbone = backbone_with_layers(base_transformers_model(model))
+    with barrier_on_exit("Nemotron backward precision"):
+        precision = nemotron_scan_bwd_precision()
+    reject_divergent_settings(
+        {
+            "HALO_NEMOTRON_AUTO_CHECKPOINT_RELAX": nemotron_auto_checkpoint_relax_enabled(),
+            "HALO_NEMOTRON_SCAN_BWD_PRECISION": precision,
+            "managed_checkpointing": managed,
+            "checkpoint_layers": None if managed else len(getattr(backbone, "layers", ())),
+        },
+        "Nemotron checkpointing and scan settings",
+        "The checkpoint planner and backward kernels must run in lockstep.",
+    )
+    if backbone is not None:
+        backbone._halo_checkpoint_managed = managed
+        backbone._halo_checkpoint_rank_max = rank_max
 
 
 @dataclass(frozen=True)

@@ -6,12 +6,22 @@ works as first argument."""
 import signal
 import sys
 
+from wrapt import lazy_import, when_imported
+
 from halo.configs.parser import HaloArgumentParser
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.prepare_dataset_tool import PrepareDatasetArguments, bake_num_proc, run_dataset_preparation
 from halo.log import configure_cli_logging
-from halo.model_loading.tokenizer_setup import load_chat_template
 from scripts.cli_arguments import add_trust_remote_code_arg
+
+load_chat_template = lazy_import("halo.model_loading.tokenizer_setup", "load_chat_template")
+
+
+@when_imported("halo.model_loading.tokenizer_setup")
+def _bind_chat_template(setup):
+    # Keep the script's public binding identical to the shared resolver once loaded.
+    global load_chat_template
+    load_chat_template = setup.load_chat_template
 
 
 def parse_args() -> tuple[PrepareDatasetArguments, PreprocessingConfig]:
