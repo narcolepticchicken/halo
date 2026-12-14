@@ -12,7 +12,11 @@ from transformers.activations import ACT2FN
 from halo.distributed.expert_parallel.config import EPConfig
 from halo.kernels.expert_gemm import expert_gemm
 from halo.kernels.fused_glu import GluCombine, fused_glu_enabled, resolve_fused_glu_mul
-from halo.kernels.grouped_mm import GROUPED_MM_SMALL_TILE_DIM
+from halo.kernels.grouped_mm import (
+    GROUPED_MM_SMALL_TILE_DIM,
+    frozen_fp8_grouped_mm,
+    frozen_fp8_permute_grouped_mm,
+)
 from halo.kernels.lowp.deepgemm import warm_fp8_wgrad
 from halo.kernels.lowp.frozen_bank import FrozenExpertBank
 from halo.kernels.lowp.spec import LowpSpec
@@ -44,6 +48,7 @@ class EPExpertComputeMixin:
     _expert_kernels_warmed: bool
     _lowp: LowpSpec | None
     _lowp_weight_cacheable: bool
+    _frozen_fp8: bool = False
     _expert_lora_attrs: frozenset[str]
     _expert_adapters_enabled: bool
     expert_lora_scaling: float
@@ -244,6 +249,30 @@ class EPExpertComputeMixin:
     ) -> torch.Tensor:
         """Sort -> :meth:`_grouped_expert_ffn` under autocast -> weighted unpermute. ``F.grouped_mm`` does not autocast,
         so the FFN casts its weights to ``output_dtype``."""
+        if (
+            self._frozen_fp8
+            and self._stores_fused_glu
+            and not (self._expert_adapters_enabled and self._expert_lora_attrs)
+        ):
+            counts = self._require_recv_counts(recv_counts) if self.ep_size > 1 else None
+            sorted_token_idx, sorted_weights, sorted_expert_ids, offs, inv_map = sort_routing_by_expert(
+                experts, weights, self.experts_per_rank, counts
+            )
+            with torch.amp.autocast("cuda", dtype=output_dtype):
+                gate_up = frozen_fp8_permute_grouped_mm(
+                    tokens,
+                    sorted_token_idx,
+                    inv_map,
+                    self.gate_up_proj.mT,
+                    self.gate_up_proj_row_scales,
+                    offs,
+                    sorted_expert_ids,
+                )
+                expert_out = self._frozen_fp8_down_from_gate_up(gate_up, offs, sorted_expert_ids)
+            return MoEWeightedUnpermute.apply(
+                expert_out.to(output_dtype).contiguous(), sorted_weights.to(output_dtype), sorted_token_idx, inv_map
+            )
+
         sorted_tokens, offs, sorted_token_idx, sorted_weights, sorted_expert_ids, inv_map = (
             self._sort_tokens_for_grouped_mm(tokens, experts, weights, recv_counts=recv_counts)
         )
@@ -255,6 +284,17 @@ class EPExpertComputeMixin:
             expert_out.to(output_dtype).contiguous(), sorted_weights.to(output_dtype), sorted_token_idx, inv_map
         )
 
+    def _frozen_fp8_down_from_gate_up(
+        self, gate_up: torch.Tensor, offs: torch.Tensor, sorted_expert_ids: torch.Tensor
+    ) -> torch.Tensor:
+        return frozen_fp8_grouped_mm(
+            self._glu_combine_packed(gate_up),
+            self.down_proj.mT,
+            self.down_proj_row_scales,
+            offs,
+            sorted_expert_ids,
+        )
+
     def _grouped_expert_ffn(
         self,
         sorted_tokens: torch.Tensor,
@@ -263,6 +303,14 @@ class EPExpertComputeMixin:
         output_dtype: torch.dtype,
     ) -> torch.Tensor:
         """The expert FFN over tokens sorted by expert; ``offs`` are their int32 group ends."""
+        if self._frozen_fp8:
+
+            def project(x: torch.Tensor, attr: str) -> torch.Tensor:
+                return frozen_fp8_grouped_mm(
+                    x, getattr(self, attr).mT, getattr(self, f"{attr}_row_scales"), offs, sorted_expert_ids
+                )
+
+            return self._glu_ffn(sorted_tokens, project)
         return self._glu_ffn(sorted_tokens, lambda x, attr: self._expert_proj(x, attr, offs, output_dtype))
 
     def _require_recv_counts(self, recv_counts: tuple[int, ...] | None) -> tuple[int, ...]:

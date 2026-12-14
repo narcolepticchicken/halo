@@ -26,6 +26,11 @@ from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_r
 from halo.data.pipeline.text_rows import build_chat_row_processor, build_text_row_processor, text_render_kwargs
 from halo.data.pipeline.vlm_rows import build_vlm_history
 from halo.data.preprocessed.metadata import PreprocessingConfig
+from halo.data.preprocessed.text_corpus_bake import (
+    abort_native_text_bake_compile,
+    can_tokenize_text_natively,
+    tokenize_text_split_natively,
+)
 from halo.data.turn_markers import resolve_eos_token_ids, tokenize_response_template
 from halo.data.vlm_render import (
     VLM_GRID_COLUMNS,
@@ -56,6 +61,20 @@ _VLM_ROW_DATA_ERRORS = (
     DecompressionBombError,
     TemplateError,
 )
+
+_DEFAULT_COORDINATED_MAP = coordinated_map
+_DEFAULT_COORDINATED_FILTER = coordinated_filter
+
+
+def is_default_coordinated_map() -> bool:
+    """Whether :data:`coordinated_map` is unpatched on this module."""
+    return coordinated_map is _DEFAULT_COORDINATED_MAP
+
+
+def is_default_coordinated_filter() -> bool:
+    """Whether :data:`coordinated_filter` is unpatched on this module."""
+    return coordinated_filter is _DEFAULT_COORDINATED_FILTER
+
 
 # Rows the fully-masked-labels refusal probes at each end of a baked split.
 _LABEL_PROBE_ROWS = 64
@@ -229,6 +248,13 @@ def tokenize_dataset(
     tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
     if config.mode != "text" and eos_token_ids is None:
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
+    if (
+        is_default_coordinated_map()
+        and is_default_coordinated_filter()
+        and can_tokenize_text_natively(dataset, tokenizer, config)
+    ):
+        return tokenize_text_split_natively(dataset, tokenizer, config, split_name)
+    abort_native_text_bake_compile()
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
     tokenized = coordinated_map(
