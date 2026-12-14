@@ -1,0 +1,58 @@
+# RedlineRL v2 Stage 1 — Muse-Glimmer-30B BF16 Compact Surgical LoRA SFT Warmup (Track: ft-meta)
+# Leak-free compact surgical redlines strictly from `train.jsonl` (180 rows, 100% 4-gate verified
+# under hardened `verifier.py`, word_edit_ratio <= 0.24 across all 5 clause families).
+# Targets all 52 `muse_glimmer_text` decoder layers (7 projections/layer = 364 projections, 728 LoRA tensors)
+# while keeping the 50-layer vision tower and multimodal projector frozen.
+# Launch (1x H200 141 GB):
+#   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python3 scripts/training/sft.py \
+#     redlinerl_entry/configs/halo/sft_muse_glimmer_30b_redlinerl_v2_lora.yaml
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+use_liger_kernel: false
+
+dataset:
+- redlinerl_entry/data/halo_sft/redlinerl_muse_glimmer_v2_sft_train.jsonl
+conversation_field: messages
+reasoning_effort_field: reasoning_effort
+train_on_completions_only: true
+assistant_message_template: "<|start|>assistant"
+test_size: 0.05
+dataset_num_proc: 4
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+num_train_epochs: 3.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 1.0e-04
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 6
+
+max_length: 2048
+packing: false
+bf16: true
+seed: 42
+
+output_dir: checkpoints/muse-glimmer-30b-redlinerl-v2-sft-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true

@@ -1,0 +1,229 @@
+{
+  "base_model": "meta-models/Muse-Glimmer-30B",
+  "adapter_dir": "narcolepticchicken/litil-clause-redliner-muse-glimmer-30b",
+  "num_prompts": 20,
+  "passed": 18,
+  "pass_rate": 0.9,
+  "elapsed_seconds": 18.01,
+  "results": [
+    {
+      "id": "math_gcd",
+      "passed": true,
+      "reply_preview": "18"
+    },
+    {
+      "id": "math_compound",
+      "passed": true,
+      "reply_preview": "The server processes 125 requests/sec for 4 minutes = 240 seconds.\n\nTotal requests = 125 \u00d7 240 = **30,000 requests**."
+    },
+    {
+      "id": "ifeval_three_bullets",
+      "passed": true,
+      "reply_preview": "- Serverless and self-contained architecture\n- Zero-configuration setup with minimal resource usage\n- File-based storage enabling atomic transactions"
+    },
+    {
+      "id": "ifeval_no_letter_z",
+      "passed": true,
+      "reply_preview": "The ocean tides rise and fall with the moon's gravitational pull."
+    },
+    {
+      "id": "code_palindrome",
+      "passed": true,
+      "reply_preview": "```python\ndef is_pal(s: str) -> bool:\n    # Keep only alphanumeric characters and normalize case\n    cleaned = [ch.lower() for ch in s if ch.isalnum()]\n    # Compare the cleaned list with its reverse\n"
+    },
+    {
+      "id": "code_binary_search",
+      "passed": true,
+      "reply_preview": "```python\ndef bsearch(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        hi = mid - 1 if arr[mid]"
+    },
+    {
+      "id": "json_kv_extract",
+      "passed": true,
+      "reply_preview": "{\"city\": \"Sapporo\", \"temperature_c\": -4}"
+    },
+    {
+      "id": "sql_group_by",
+      "passed": true,
+      "reply_preview": "```sql\nSELECT customer_id, SUM(total_cents) AS total_spent\nFROM orders\nGROUP BY customer_id\nHAVING SUM(total_cents) > 50000;\n```"
+    },
+    {
+      "id": "physics_unit",
+      "passed": true,
+      "reply_preview": "20 m/s"
+    },
+    {
+      "id": "algo_complexity",
+      "passed": true,
+      "reply_preview": "The worst-case time complexity of Merge Sort is **O(n log n)**.\n\nThis bound holds for best, average, and worst cases because Merge Sort always divides the array into two halves and merges them with li"
+    },
+    {
+      "id": "regex_ipv4_anchor",
+      "passed": true,
+      "reply_preview": "In regular expressions, `^` anchors a pattern to the **start of a line** and `$` anchors it to the **end of a line**.\n\n* `^pattern` matches only if `pattern` occurs at the beginning of a line or strin"
+    },
+    {
+      "id": "http_status_429",
+      "passed": true,
+      "reply_preview": "HTTP status code **429 Too Many Requests** indicates that the client has sent too many requests in a given amount of time, i.e., rate limiting was triggered.\n\nThe response header that commonly tells t"
+    },
+    {
+      "id": "ifeval_all_caps_word",
+      "passed": false,
+      "reply_preview": "Using incrementing counters as commit hashes makes history mutable by design, allowing anyone to rewrite past commits without detection."
+    },
+    {
+      "id": "csv_transform",
+      "passed": true,
+      "reply_preview": "name,role,years\nAda,Engineer,5"
+    },
+    {
+      "id": "combinatorics",
+      "passed": true,
+      "reply_preview": "The number of unordered choices is the binomial coefficient\n\n$$\n\\binom{7}{3}=\\frac{7!}{3!\\,(7-3)!}=\\frac{7\\times 6\\times 5}{3\\times 2\\times 1}=35\n$$\n\nways."
+    },
+    {
+      "id": "linux_permissions",
+      "passed": true,
+      "reply_preview": "In octal `750`, each digit maps to rwx:\n\n* **Owner (7)** \u2192 `rwx` \u2014 read, write, and execute\n* **Group (5)** \u2192 `r-x` \u2014 read and execute, no write\n* **Others (0)** \u2192 `---` \u2014 no read, write, or execute"
+    },
+    {
+      "id": "linear_algebra_trace",
+      "passed": true,
+      "reply_preview": "The trace of a matrix is the sum of its main-diagonal entries.\n\nFor $\\begin{bmatrix}4 & 1 & 0 \\\\ 2 & -3 & 5 \\\\ 9 & 0 & 7\\end{bmatrix}$ the diagonal entries are $4$, $-3$ and $7$.\n\n$4 + (-3) + 7 = 8$\n\n"
+    },
+    {
+      "id": "probability_dice",
+      "passed": false,
+      "reply_preview": "The sample space has $6 \\times 6 = 36$ equally likely outcomes.\n\nThe ordered pairs summing to $7$ are:\n$(1,6), (2,5), (3,4), (4,3), (5,2), (6,1)$\n\nThat's $6$ favorable outcomes.\n\n$$\nP(\\text{sum}=7)=\\f"
+    },
+    {
+      "id": "networking_cidr",
+      "passed": true,
+      "reply_preview": "A `/26` subnet has $2^{32-26} = 2^6 = 64$ total IPv4 addresses, including network and broadcast."
+    },
+    {
+      "id": "ifeval_haiku_lines",
+      "passed": true,
+      "reply_preview": "Compilers read code and plan ahead\nThey turn text into runnable form\nErrors guide fixes toward clean builds"
+    }
+  ],
+  "base": {
+    "base_model": "meta-models/Muse-Glimmer-30B",
+    "adapter_dir": null,
+    "num_prompts": 20,
+    "passed": 19,
+    "pass_rate": 0.95,
+    "elapsed_seconds": 35.29
+  },
+  "base_results": [
+    {
+      "id": "math_gcd",
+      "passed": true,
+      "reply_preview": "18"
+    },
+    {
+      "id": "math_compound",
+      "passed": true,
+      "reply_preview": "4 minutes = 4 \u00d7 60 s = 240 s\n\nTotal requests = rate \u00d7 time\n= 125 requests/s \u00d7 240 s\n= 30,000 requests\n\nThe server processes 30,000 requests in 4 minutes."
+    },
+    {
+      "id": "ifeval_three_bullets",
+      "passed": true,
+      "reply_preview": "- Serverless architecture requires no separate database process or administrator\n- Zero configuration setup allows immediate use with a single file database\n- Small footprint and low resource usage fi"
+    },
+    {
+      "id": "ifeval_no_letter_z",
+      "passed": true,
+      "reply_preview": "Ocean tides rise and fall because the moon's gravity pulls water toward it."
+    },
+    {
+      "id": "code_palindrome",
+      "passed": true,
+      "reply_preview": "```python\nimport re\n\ndef is_pal(s: str) -> bool:\n    \"\"\"\n    Return True if the alphanumeric characters in s form a case-insensitive palindrome.\n    Non-alphanumeric characters are ignored.\n    \"\"\"\n  "
+    },
+    {
+      "id": "code_binary_search",
+      "passed": true,
+      "reply_preview": "```python\ndef bsearch(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n"
+    },
+    {
+      "id": "json_kv_extract",
+      "passed": true,
+      "reply_preview": "```json\n{\"city\": \"Sapporo\", \"temperature_c\": -4}\n```"
+    },
+    {
+      "id": "sql_group_by",
+      "passed": true,
+      "reply_preview": "```sql\nSELECT \n    customer_id,\n    SUM(total_cents) AS total_spent\nFROM orders\nGROUP BY customer_id\nHAVING SUM(total_cents) > 50000;\n```\n\nThis groups orders by `customer_id`, computes the sum of `tot"
+    },
+    {
+      "id": "physics_unit",
+      "passed": true,
+      "reply_preview": "72 km/h = 72 \u00d7 1000 m / 3600 s = 20 m/s"
+    },
+    {
+      "id": "algo_complexity",
+      "passed": true,
+      "reply_preview": "Merge Sort has a worst-case time complexity of **O(n log n)**.\n\nIt divides the array into halves recursively \u2014 O(log n) levels \u2014 and merges each level in linear time O(n). The bound holds for best, av"
+    },
+    {
+      "id": "regex_ipv4_anchor",
+      "passed": true,
+      "reply_preview": "In most regex flavors the anchors are\n\n* `^` \u2014 start of line / start of string\n* `$` \u2014 end of line / end of string\n\n`^` asserts that the next character in the match must be the first character of the "
+    },
+    {
+      "id": "http_status_429",
+      "passed": true,
+      "reply_preview": "HTTP 429 Too Many Requests means the client has sent too many requests in a given amount of time and has been rate-limited / throttled by the server. It is defined in RFC 6585 and is used for client-s"
+    },
+    {
+      "id": "ifeval_all_caps_word",
+      "passed": true,
+      "reply_preview": "Git uses cryptographic digests to compute a commit hash from its contents, so any change to the tree, parent, author, or message produces a different hash. This makes the history verifiable and the ob"
+    },
+    {
+      "id": "csv_transform",
+      "passed": true,
+      "reply_preview": "name,role,years\nAda,Engineer,5"
+    },
+    {
+      "id": "combinatorics",
+      "passed": true,
+      "reply_preview": "The number of unordered selections is a combination.\n\n$$ \\binom{n}{k}= \\frac{n!}{k!\\,(n-k)!} $$\n\nFor $n=7$ books and $k=3$ chosen,\n\n$$ \\binom{7}{3}= \\frac{7!}{3!\\,4!}= \\frac{7\\times6\\times5}{3\\times2\\"
+    },
+    {
+      "id": "linux_permissions",
+      "passed": true,
+      "reply_preview": "Octal `750` is `7` for owner, `5` for group, `0` for others.\n\n* **7 = 4 + 2 + 1 = rwx**\n  Owner: read, write, execute\n\n* **5 = 4 + 0 + 1 = r-x**\n  Group: read, execute, no write\n\n* **0 = 0 + 0 + 0 = -"
+    },
+    {
+      "id": "linear_algebra_trace",
+      "passed": true,
+      "reply_preview": "The trace of a square matrix is the sum of its diagonal entries, i.e. $ {\\rm tr}(A)=a_{11}+a_{22}+a_{33}$.\n\nFor \n$$\nA=\\begin{bmatrix}\n4 & 1 & 0\\\\\n2 & -3 & 5\\\\\n9 & 0 & 7\n\\end{bmatrix}\n$$\n\n$$\n{\\rm tr}(A"
+    },
+    {
+      "id": "probability_dice",
+      "passed": false,
+      "reply_preview": "There are $6\\times 6 = 36$ equally likely ordered outcomes.\n\nThe ordered pairs with sum $7$ are\n$(1,6),\\;(2,5),\\;(3,4),\\;(4,3),\\;(5,2),\\;(6,1)$\n\n$6$ favourable outcomes.\n\n\\[\nP(\\text{sum}=7)=\\frac{6}{3"
+    },
+    {
+      "id": "networking_cidr",
+      "passed": true,
+      "reply_preview": "A `/26` prefix leaves\n\n`32 - 26 = 6` host bits\n\nfor the host portion.\n\nTotal addresses in the subnet = 2^host bits\n\n= 2^6 = 64 addresses\n\nincluding the network address and the broadcast address.\n\nUsab"
+    },
+    {
+      "id": "ifeval_haiku_lines",
+      "passed": true,
+      "reply_preview": "It reads your thoughts in quiet code\nTranslates dreams to machine's own mode\nAnd builds the world you never showed"
+    }
+  ],
+  "post_trained": {
+    "base_model": "meta-models/Muse-Glimmer-30B",
+    "adapter_dir": "narcolepticchicken/litil-clause-redliner-muse-glimmer-30b",
+    "num_prompts": 20,
+    "passed": 18,
+    "pass_rate": 0.9,
+    "elapsed_seconds": 18.01
+  },
+  "delta_pass_rate": -0.05
+}

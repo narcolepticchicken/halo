@@ -1,0 +1,63 @@
+{
+  "model": "meta-models/Muse-Glimmer-30B",
+  "version": "v2",
+  "source_split": "train.jsonl (180 items across 36 templates; zero val/test access during construction)",
+  "sft_dataset": {
+    "num_rows": 180,
+    "strict_4gate_pass_count": 180,
+    "strict_4gate_pass_rate": 1.0,
+    "reasoning_effort": "low",
+    "min_word_edit_ratio": 0.1414,
+    "mean_word_edit_ratio": 0.2014,
+    "max_word_edit_ratio": 0.2336,
+    "per_family_mean_word_edit_ratio": {
+      "LIABILITY_CAP_AND_SUPERCAP": 0.1788,
+      "AI_ZDR_AND_WEIGHTS_LICENSE": 0.2026,
+      "DPA_SUBPROCESSOR_AND_BREACH": 0.2062,
+      "MSA_AUTORENEWAL_AND_PRICE_ESCALATION": 0.2168,
+      "NDA_RESIDUALS_AND_SURVIVAL": 0.2025
+    }
+  },
+  "dapo_dataset": {
+    "num_prompt_groups": 180,
+    "completions_per_group": 2,
+    "total_trajectories": 360,
+    "positive_reward_1_count": 180,
+    "negative_reward_0_count": 180,
+    "positive_strict_pass_rate": 1.0,
+    "negative_strict_pass_rate": 0.0,
+    "negative_json_valid_gate4_rate": 1.0,
+    "group_reward_std": 0.5,
+    "min_json_char_ratio_neg_over_pos": 0.9822,
+    "mean_json_char_ratio_neg_over_pos": 0.9985,
+    "max_json_char_ratio_neg_over_pos": 1.0239,
+    "min_full_completion_char_ratio": 0.9855,
+    "max_full_completion_char_ratio": 1.0191,
+    "negative_failure_mode_breakdown": {
+      "gate1:overedit_ratio_041_048": 6,
+      "gate2:missing_immutable_deal_anchors": 6,
+      "subtrap:breach_72h_forensic_delay": 6,
+      "subtrap:discretionary_breach_modal_hedge": 12,
+      "subtrap:missing_secondary_12m_cap": 12,
+      "subtrap:missing_secondary_uplift_subcap": 6,
+      "subtrap:missing_trade_secret_survival_subcap": 12,
+      "subtrap:missing_weight_training_prohibition": 6,
+      "subtrap:missing_zdr_0day_subcap": 6,
+      "subtrap:rationale_only_narrow_compelled_portion": 24,
+      "subtrap:rationale_only_prior_written_consent": 24,
+      "subtrap:rationale_only_subprocessor_termination": 12,
+      "subtrap:rationale_only_supercap_carveout": 18,
+      "subtrap:rationale_only_uplift_cap": 6,
+      "subtrap:reversed_refund_recipient_polarity": 24
+    }
+  },
+  "zero_leakage_audit": {
+    "train_val_item_id_overlap": 0,
+    "train_test_item_id_overlap": 0,
+    "train_eval_template_overlap": 0,
+    "leaked_eval_entity_or_anchor_count": 0,
+    "novel_5gram_overlap_with_val_clauses": 0,
+    "novel_5gram_overlap_with_test_clauses": 0,
+    "max_5gram_jaccard_against_val_and_test": 0.0227
+  }
+}

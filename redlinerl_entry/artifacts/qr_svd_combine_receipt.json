@@ -1,0 +1,21 @@
+{
+  "base_model_name_or_path": "meta-models/Muse-Glimmer-30B",
+  "revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+  "r_sft": 16,
+  "r_grpo": 16,
+  "r_combined": 32,
+  "lora_alpha_combined": 64,
+  "num_adapted_projections": 364,
+  "method": "qr_svd",
+  "export_bf16": true,
+  "adapter_size_mb": 365.73,
+  "max_fp32_relative_error": 9.252671363181082e-08,
+  "output_dir": "/tmp/muse_v2_out/v2_combined_adapter_lora",
+  "forward_pass_fp32_next_token_max_abs_logit_diff": 0.0041213,
+  "forward_pass_fp32_next_token_mean_abs_logit_diff": 0.00043482,
+  "forward_pass_fp32_all_positions_max_abs_logit_diff": 0.01408577,
+  "forward_pass_fp32_all_positions_mean_abs_logit_diff": 0.00043937,
+  "forward_pass_next_token_argmax_match": true,
+  "bf16_intermediate_merge_vs_bf16_lora_mean_abs_logit_diff_52_layers": 0.07936664,
+  "logit_parity_lt_1e_2_verified": true
+}

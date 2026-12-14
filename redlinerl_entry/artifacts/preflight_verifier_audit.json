@@ -1,0 +1,28 @@
+{
+  "benchmark": "RedlineRL",
+  "track": "ft-meta",
+  "target_model": "meta-models/Muse-Glimmer-30B",
+  "target_revision": "1297fd7dfeac4598948a5d15886968435c81c2b7",
+  "splits": {
+    "train_clauses": 180,
+    "train_templates": 36,
+    "val_clauses": 40,
+    "val_templates": 8,
+    "test_clauses": 90,
+    "test_templates": 18
+  },
+  "zero_leakage_verified": true,
+  "template_entity_anchor_overlap": 0,
+  "deterministic_verifier_separation_on_test_90": {
+    "unchanged_clause_pass_rate": 0.0,
+    "naive_boilerplate_pass_rate": 0.0,
+    "dumb_regex_script_pass_rate": 0.0,
+    "negated_clause_pass_rate": 0.0,
+    "discretionary_breach_modal_pass_rate": 0.0,
+    "reversed_refund_polarity_pass_rate": 0.0,
+    "rationale_only_protective_term_pass_rate": 0.0,
+    "gold_surgical_oracle_train_180_pass_rate": 1.0,
+    "gold_surgical_oracle_val_40_pass_rate": 1.0,
+    "gold_surgical_oracle_test_90_pass_rate": 1.0
+  }
+}

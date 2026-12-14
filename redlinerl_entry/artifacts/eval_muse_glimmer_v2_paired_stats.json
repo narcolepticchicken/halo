@@ -1,0 +1,26 @@
+{
+  "num_clauses": 90,
+  "total_paired_rollouts": 270,
+  "base_pass_count": 56,
+  "tuned_pass_count": 224,
+  "base_strict_pass_rate": 0.2074,
+  "tuned_strict_pass_rate": 0.8296,
+  "delta_strict_pass_rate": 0.6222,
+  "paired_90_clause_bootstrap_95ci": [
+    0.5222,
+    0.7185
+  ],
+  "bootstrap_prob_delta_gt_0": 1.0,
+  "rollout_discordant_pairs": {
+    "both_fail_00": 40,
+    "base_fail_tuned_pass_01": 174,
+    "base_pass_tuned_fail_10": 6,
+    "both_pass_11": 50,
+    "exact_mcnemar_p_two_sided": 5.86714e-44
+  },
+  "clause_majority_2of3_mcnemar": {
+    "base_fail_tuned_pass_01": 58,
+    "base_pass_tuned_fail_10": 0,
+    "exact_mcnemar_p_two_sided": 6.93889e-18
+  }
+}

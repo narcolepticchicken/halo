@@ -1,0 +1,65 @@
+# RedlineRL v2 Stage 2 — Muse-Glimmer-30B BF16 Conservative-KL 1:1 Near-Miss LoRA Offline DAPO (Track: ft-meta)
+# Trained on top of the merged Stage-1 v2 SFT checkpoint (`--model_name_or_path=/tmp/stage1_merged`),
+# then composed with Stage-1 LoRA via `combine_peft_lora_adapters.py --method qr_svd` (`r=16 + r=16 -> r=32, alpha=64`)
+# onto stock `meta-models/Muse-Glimmer-30B` (verified max logit diff < 1e-2 vs sequential merge).
+# Uses 180 leak-free 1:1 length-matched ([0.85x, 1.15x] char ratio) valid-JSON near-miss contrast groups
+# (360 trajectories, rewards=[1.0, 0.0]) strictly from `train.jsonl`.
+
+model_name_or_path: meta-models/Muse-Glimmer-30B
+model_revision: 1297fd7dfeac4598948a5d15886968435c81c2b7
+use_liger_kernel: false
+
+dataset:
+- redlinerl_entry/data/halo_offline_grpo/redlinerl_muse_glimmer_v2_dapo.jsonl
+reasoning_effort_field: reasoning_effort
+test_size: 0.05
+dataset_num_proc: 4
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(original_attention\.)?(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+loss_type: dapo
+policy_gradient_formulation: reinforce
+advantage_method: z_norm
+best_completion_emphasis: 0.0
+drop_degenerate_groups: true
+kl_beta: 0.10
+min_log_prob: -3.0
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+num_train_epochs: 1.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 2.0e-05
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 6
+
+max_prompt_length: 1024
+max_completion_length: 1024
+generate_eval_examples: false
+bf16: true
+
+output_dir: checkpoints/muse-glimmer-30b-redlinerl-v2-grpo-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+seed: 42
+
+chat_template: jinja-templates/muse-glimmer/muse-glimmer-reasoning-effort.jinja
+force_chat_template: true

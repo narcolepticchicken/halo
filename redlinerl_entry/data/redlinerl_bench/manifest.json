@@ -1,0 +1,64 @@
+{
+  "benchmark": "RedlineRL",
+  "version": "1.0.0",
+  "splits": {
+    "train": {
+      "num_clauses": 180,
+      "num_templates": 36,
+      "styles": [
+        "T1",
+        "T2",
+        "T3"
+      ],
+      "family_counts": {
+        "LIABILITY_CAP_AND_SUPERCAP": 36,
+        "AI_ZDR_AND_WEIGHTS_LICENSE": 36,
+        "DPA_SUBPROCESSOR_AND_BREACH": 36,
+        "MSA_AUTORENEWAL_AND_PRICE_ESCALATION": 36,
+        "NDA_RESIDUALS_AND_SURVIVAL": 36
+      }
+    },
+    "val": {
+      "num_clauses": 40,
+      "num_templates": 8,
+      "styles": [
+        "V1",
+        "V2"
+      ],
+      "family_counts": {
+        "LIABILITY_CAP_AND_SUPERCAP": 8,
+        "AI_ZDR_AND_WEIGHTS_LICENSE": 8,
+        "DPA_SUBPROCESSOR_AND_BREACH": 8,
+        "MSA_AUTORENEWAL_AND_PRICE_ESCALATION": 8,
+        "NDA_RESIDUALS_AND_SURVIVAL": 8
+      }
+    },
+    "test": {
+      "num_clauses": 90,
+      "num_templates": 18,
+      "styles": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "family_counts": {
+        "LIABILITY_CAP_AND_SUPERCAP": 18,
+        "AI_ZDR_AND_WEIGHTS_LICENSE": 18,
+        "DPA_SUBPROCESSOR_AND_BREACH": 18,
+        "MSA_AUTORENEWAL_AND_PRICE_ESCALATION": 18,
+        "NDA_RESIDUALS_AND_SURVIVAL": 18
+      }
+    }
+  },
+  "zero_leakage_checks": {
+    "train_val_template_overlap": 0,
+    "train_val_entity_overlap": 0,
+    "train_val_commercial_anchor_overlap": 0,
+    "train_test_template_overlap": 0,
+    "train_test_entity_overlap": 0,
+    "train_test_commercial_anchor_overlap": 0,
+    "val_test_template_overlap": 0,
+    "val_test_entity_overlap": 0,
+    "val_test_commercial_anchor_overlap": 0
+  }
+}

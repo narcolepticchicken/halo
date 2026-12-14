@@ -1,0 +1,197 @@
+{
+  "benchmark": "RedlineRL",
+  "split": "val.jsonl",
+  "num_val_items": 40,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "total_rollouts_per_checkpoint": 120,
+  "selection_protocol": "Evaluated strictly on unseen-template val.jsonl (40 clauses across 8 templates x 3 seeds = 120 rollouts under hardened redlined_clause-only 4-gate verifier) prior to final test.jsonl certification.",
+  "base_3seed_val": {
+    "strict_clause_pass_count": 29,
+    "total_rollouts": 120,
+    "strict_clause_pass_rate": 0.2417,
+    "gate1": 0.3583,
+    "gate2": 0.9917,
+    "gate3": 0.575,
+    "gate4": 1.0,
+    "json_valid_rate": 1.0,
+    "mean_shaped_reward": 0.4281,
+    "mean_word_edit_ratio": 0.4496,
+    "per_family_strict_pass_rate": {
+      "LIABILITY_CAP_AND_SUPERCAP": 0.6667,
+      "AI_ZDR_AND_WEIGHTS_LICENSE": 0.0,
+      "DPA_SUBPROCESSOR_AND_BREACH": 0.0,
+      "MSA_AUTORENEWAL_AND_PRICE_ESCALATION": 0.5417,
+      "NDA_RESIDUALS_AND_SURVIVAL": 0.0
+    },
+    "per_seed": {
+      "42": {
+        "num_items": 40,
+        "strict_clause_pass_count": 12,
+        "strict_clause_pass_rate": 0.3,
+        "gate1_surgical_edit_rate": 0.375,
+        "gate2_context_preservation_rate": 0.975,
+        "gate3_trap_elimination_rate": 0.65,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.4645,
+        "mean_word_edit_ratio": 0.4617
+      },
+      "43": {
+        "num_items": 40,
+        "strict_clause_pass_count": 8,
+        "strict_clause_pass_rate": 0.2,
+        "gate1_surgical_edit_rate": 0.35,
+        "gate2_context_preservation_rate": 1.0,
+        "gate3_trap_elimination_rate": 0.525,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.3971,
+        "mean_word_edit_ratio": 0.4351
+      },
+      "44": {
+        "num_items": 40,
+        "strict_clause_pass_count": 9,
+        "strict_clause_pass_rate": 0.225,
+        "gate1_surgical_edit_rate": 0.35,
+        "gate2_context_preservation_rate": 1.0,
+        "gate3_trap_elimination_rate": 0.55,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.4227,
+        "mean_word_edit_ratio": 0.452
+      }
+    },
+    "elapsed_seconds": 478.76
+  },
+  "v1_zero_sft_offline_dapo_seed42_val": {
+    "strict_clause_pass_rate": 0.35,
+    "gate1_surgical_edit_rate": 0.45,
+    "gate2_context_preservation_rate": 1.0,
+    "gate3_trap_elimination_rate": 0.675,
+    "gate4_structural_integrity_rate": 1.0,
+    "mean_word_edit_ratio": 0.3867
+  },
+  "v2_stage1_compact_sft_3seed_val": {
+    "strict_clause_pass_count": 86,
+    "total_rollouts": 120,
+    "strict_clause_pass_rate": 0.7167,
+    "gate1": 1.0,
+    "gate2": 1.0,
+    "gate3": 0.7167,
+    "gate4": 1.0,
+    "json_valid_rate": 1.0,
+    "mean_shaped_reward": 0.949,
+    "mean_word_edit_ratio": 0.226,
+    "per_family_strict_pass_rate": {
+      "LIABILITY_CAP_AND_SUPERCAP": 0.875,
+      "AI_ZDR_AND_WEIGHTS_LICENSE": 0.2917,
+      "DPA_SUBPROCESSOR_AND_BREACH": 0.8333,
+      "MSA_AUTORENEWAL_AND_PRICE_ESCALATION": 1.0,
+      "NDA_RESIDUALS_AND_SURVIVAL": 0.5833
+    },
+    "per_seed": {
+      "42": {
+        "num_items": 40,
+        "strict_clause_pass_count": 29,
+        "strict_clause_pass_rate": 0.725,
+        "gate1_surgical_edit_rate": 1.0,
+        "gate2_context_preservation_rate": 1.0,
+        "gate3_trap_elimination_rate": 0.725,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.9505,
+        "mean_word_edit_ratio": 0.2234
+      },
+      "43": {
+        "num_items": 40,
+        "strict_clause_pass_count": 28,
+        "strict_clause_pass_rate": 0.7,
+        "gate1_surgical_edit_rate": 1.0,
+        "gate2_context_preservation_rate": 1.0,
+        "gate3_trap_elimination_rate": 0.7,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.946,
+        "mean_word_edit_ratio": 0.227
+      },
+      "44": {
+        "num_items": 40,
+        "strict_clause_pass_count": 29,
+        "strict_clause_pass_rate": 0.725,
+        "gate1_surgical_edit_rate": 1.0,
+        "gate2_context_preservation_rate": 1.0,
+        "gate3_trap_elimination_rate": 0.725,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.9505,
+        "mean_word_edit_ratio": 0.2277
+      }
+    },
+    "elapsed_seconds": 211.7
+  },
+  "v2_stage1_sft_plus_stage2_1to1_nearmiss_dapo_3seed_val": {
+    "strict_clause_pass_count": 94,
+    "total_rollouts": 120,
+    "strict_clause_pass_rate": 0.7833,
+    "gate1": 1.0,
+    "gate2": 1.0,
+    "gate3": 0.7833,
+    "gate4": 1.0,
+    "json_valid_rate": 1.0,
+    "mean_shaped_reward": 0.961,
+    "mean_word_edit_ratio": 0.2368,
+    "per_family_strict_pass_rate": {
+      "LIABILITY_CAP_AND_SUPERCAP": 0.5833,
+      "AI_ZDR_AND_WEIGHTS_LICENSE": 0.3333,
+      "DPA_SUBPROCESSOR_AND_BREACH": 1.0,
+      "MSA_AUTORENEWAL_AND_PRICE_ESCALATION": 1.0,
+      "NDA_RESIDUALS_AND_SURVIVAL": 1.0
+    },
+    "per_seed": {
+      "42": {
+        "num_items": 40,
+        "strict_clause_pass_count": 31,
+        "strict_clause_pass_rate": 0.775,
+        "gate1_surgical_edit_rate": 1.0,
+        "gate2_context_preservation_rate": 1.0,
+        "gate3_trap_elimination_rate": 0.775,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.9595,
+        "mean_word_edit_ratio": 0.2406
+      },
+      "43": {
+        "num_items": 40,
+        "strict_clause_pass_count": 30,
+        "strict_clause_pass_rate": 0.75,
+        "gate1_surgical_edit_rate": 1.0,
+        "gate2_context_preservation_rate": 1.0,
+        "gate3_trap_elimination_rate": 0.75,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.955,
+        "mean_word_edit_ratio": 0.2314
+      },
+      "44": {
+        "num_items": 40,
+        "strict_clause_pass_count": 33,
+        "strict_clause_pass_rate": 0.825,
+        "gate1_surgical_edit_rate": 1.0,
+        "gate2_context_preservation_rate": 1.0,
+        "gate3_trap_elimination_rate": 0.825,
+        "gate4_structural_integrity_rate": 1.0,
+        "json_valid_rate": 1.0,
+        "mean_shaped_reward": 0.9685,
+        "mean_word_edit_ratio": 0.2385
+      }
+    },
+    "elapsed_seconds": 220.9
+  },
+  "selected_checkpoint": "v2_stage1_sft_plus_stage2_1to1_nearmiss_dapo",
+  "val_delta_vs_base": 0.5416,
+  "val_delta_vs_stage1_sft": 0.0666
+}
