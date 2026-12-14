@@ -1,0 +1,192 @@
+{
+  "architecture": "dual_dedicated_private_zerogpu_bf16_spaces",
+  "hourly_gpu_cost_usd": 0.0,
+  "auth_header": "Authorization: Bearer <HF_TOKEN>",
+  "privacy_verification": {
+    "auditor_space_private": true,
+    "redliner_space_private": true,
+    "unauthenticated_http_status": {
+      "auditor": 404,
+      "redliner": 404
+    }
+  },
+  "services": {
+    "auditor": {
+      "space_repo_id": "narcolepticchicken/litil-qwen3-auditor-api",
+      "private": true,
+      "hardware": "zero-a10g",
+      "dtype": "bfloat16",
+      "base_model": "Qwen/Qwen3-8B",
+      "base_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "adapter_repo": "narcolepticchicken/litil-clause-verifier-qwen3-8b",
+      "https_host": "https://narcolepticchicken-litil-qwen3-auditor-api.hf.space",
+      "endpoints": {
+        "audit_clause_post": "https://narcolepticchicken-litil-qwen3-auditor-api.hf.space/gradio_api/call/audit_clause",
+        "audit_clause_stream": "https://narcolepticchicken-litil-qwen3-auditor-api.hf.space/gradio_api/call/audit_clause/{event_id}",
+        "health_post": "https://narcolepticchicken-litil-qwen3-auditor-api.hf.space/gradio_api/call/health"
+      },
+      "request_schema": {
+        "data": [
+          "JSON string containing {category, vendor_name, vendor_domain, plan_tier, surface, front_door_claim, governing_clause} or full {category, docs, query_scenario}"
+        ]
+      },
+      "response_schema": {
+        "ok": "bool",
+        "verdict": "CONSISTENT | CARVE-OUT | CONTRADICTION | UNKNOWN",
+        "z3_verdict": "str",
+        "enum_verdict": "str",
+        "checker_agreement": "bool",
+        "z3_verified": "bool",
+        "quotes_grounded": "bool",
+        "category": "str",
+        "front_claims": "list[ClausePredicateJSON]",
+        "gov_obligations": "list[ClausePredicateJSON]",
+        "counterexample_witness": "dict | null",
+        "gpu_inference_ms": "float"
+      },
+      "latency_benchmarks_ms": {
+        "health_e2e_ms": 459.69,
+        "cold_e2e_https_ms": 22366.41,
+        "cold_gpu_generate_ms": 18245.3,
+        "warm_e2e_https_ms": 21608.66,
+        "warm_gpu_generate_ms": 17617.69
+      },
+      "verified_sample_output": {
+        "ok": true,
+        "verdict": "CARVE-OUT",
+        "z3_verdict": "CARVE-OUT",
+        "enum_verdict": null,
+        "checker_agreement": true,
+        "z3_verified": true,
+        "valid_json": true,
+        "quotes_grounded": true,
+        "category": "data_retention_and_training",
+        "front_claims": [
+          {
+            "obligation_id": "acme_v4r_1_f",
+            "category": "data_retention_and_training",
+            "doc": "01-trust-summary.md",
+            "doc_sha256": "dcc471a3a82260f75c529c95747ddec88a7a2db93dabb5bbefd31eb5149a7a79",
+            "start_line": 1,
+            "end_line": 1,
+            "verbatim_quote": "Zero Data Retention Promise: Acme AI enforces 0-hour zero data retention across all API and workspace plans. Customer prompts and completions are never logged, retained, or used for training.",
+            "plan_tier": "self_serve",
+            "surface": "api",
+            "precedence_rank": 0,
+            "overrides_explicitly": false,
+            "actor": "*",
+            "data_class": "*",
+            "trigger": "*",
+            "retention_hours_bound": 0,
+            "bound_direction": "eq",
+            "permits_retention_above_zero": false,
+            "permits_training": false
+          }
+        ],
+        "gov_obligations": [
+          {
+            "obligation_id": "acme_v4r_1_g",
+            "category": "data_retention_and_training",
+            "doc": "02-governing-terms.md",
+            "doc_sha256": "a81094f5fda06b0f637c3d825c7be24b1f6959789a4fb5fe7e30a38957a67f24",
+            "start_line": 1,
+            "end_line": 1,
+            "verbatim_quote": "Section 4.2 (Self-Serve API Logging & Retention). Notwithstanding public marketing summaries, for Self-Serve and Developer API tiers Acme AI retains API prompts and completions for up to 720 hours (30 days) for safety abuse review unless Customer executes an Enterprise Zero-Retention Addendum.",
+            "plan_tier": "self_serve",
+            "surface": "api",
+            "precedence_rank": 3,
+            "overrides_explicitly": true,
+            "actor": "*",
+            "data_class": "*",
+            "trigger": "*",
+            "retention_hours_bound": 720,
+            "bound_direction": "le",
+            "permits_retention_above_zero": true,
+            "permits_training": false
+          }
+        ],
+        "counterexample_witness": null,
+        "unsat_core_obligations": [],
+        "grounding_errors": [],
+        "reasoning_trace": "Category: data_retention_and_training | Vendor: acme.ai | Tier: self_serve\nFront claim: 01-trust-summary.md L1-1 (rank=0)\nGoverning clause(s): 02-governing-terms.md L1-1 (rank=3, override=true)\nExact verbatim quotes grounded and active-category predicates yield Z3 verdict=CARVE-OUT.",
+        "model": "Qwen/Qwen3-8B",
+        "adapter_repo": "narcolepticchicken/litil-clause-verifier-qwen3-8b",
+        "dtype": "bfloat16",
+        "generated_tokens": 621,
+        "gpu_inference_ms": 17617.69,
+        "total_ms": 21375.93
+      }
+    },
+    "surgical_redliner": {
+      "space_repo_id": "narcolepticchicken/litil-ministral3-redliner-api",
+      "private": true,
+      "hardware": "zero-a10g",
+      "dtype": "bfloat16",
+      "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+      "base_revision": "fb3313d27dd71163eb24636a1845883489b542f2",
+      "adapter_repo": "narcolepticchicken/litil-clause-redliner-ministral-8b",
+      "https_host": "https://narcolepticchicken-litil-ministral3-redliner-api.hf.space",
+      "endpoints": {
+        "redline_clause_post": "https://narcolepticchicken-litil-ministral3-redliner-api.hf.space/gradio_api/call/redline_clause",
+        "redline_clause_stream": "https://narcolepticchicken-litil-ministral3-redliner-api.hf.space/gradio_api/call/redline_clause/{event_id}",
+        "health_post": "https://narcolepticchicken-litil-ministral3-redliner-api.hf.space/gradio_api/call/health"
+      },
+      "request_schema": {
+        "data": [
+          "JSON string containing {original_clause, playbook_rules, agreement_type?, vendor_name?, customer_name?, governing_law?, immutable_anchors?}"
+        ]
+      },
+      "response_schema": {
+        "redlined_clause": "str",
+        "rationale": "str",
+        "ok": "bool",
+        "strict_clean_json": "bool",
+        "word_edit_ratio": "float",
+        "immutable_anchors_preserved": "bool",
+        "gpu_inference_ms": "float"
+      },
+      "latency_benchmarks_ms": {
+        "health_e2e_ms": 461.41,
+        "cold_e2e_https_ms": 5444.07,
+        "cold_gpu_generate_ms": 3620.23,
+        "warm_e2e_https_ms": 3577.08,
+        "warm_gpu_generate_ms": 3170.67
+      },
+      "verified_sample_output": {
+        "redlined_clause": "Section 4.2 (API Data Retention & Model Improvement). Under this Addendum governed by the laws of the State of Delaware, Acme AI shall apply zero data retention (0 hours) for Customer API prompts and completions and shall apply no retention for safety abuse monitoring or model improvement without executing a separate Enterprise Addendum.",
+        "rationale": "Mandated immediate zero data retention (0 hours) in Section 4.2, prohibited retention for abuse monitoring or model training, and removed the requirement to execute a separate Enterprise Addendum while preserving all deal anchors.",
+        "ok": true,
+        "strict_clean_json": true,
+        "word_edit_ratio": 0.3962,
+        "immutable_anchors_preserved": true,
+        "model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+        "adapter_repo": "narcolepticchicken/litil-clause-redliner-ministral-8b",
+        "dtype": "bfloat16",
+        "generated_tokens": 125,
+        "gpu_inference_ms": 3170.67,
+        "total_ms": 3343.56
+      }
+    }
+  },
+  "health_checks": {
+    "auditor": {
+      "status": "ok",
+      "service": "litil-qwen3-auditor-api",
+      "base_model": "Qwen/Qwen3-8B",
+      "base_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+      "adapter_repo": "narcolepticchicken/litil-clause-verifier-qwen3-8b",
+      "dtype": "bfloat16",
+      "has_z3": true,
+      "hardware": "zero-a10g"
+    },
+    "surgical_redliner": {
+      "status": "ok",
+      "service": "litil-ministral3-redliner-api",
+      "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+      "base_revision": "fb3313d27dd71163eb24636a1845883489b542f2",
+      "adapter_repo": "narcolepticchicken/litil-clause-redliner-ministral-8b",
+      "dtype": "bfloat16",
+      "hardware": "zero-a10g"
+    }
+  }
+}

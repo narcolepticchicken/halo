@@ -1,0 +1,63 @@
+# CARVEOUT — Round-2 (`v20`) Iterative Multi-Turn Sampled-Token Reinforce DAPO on Inkling-2-Mini
+# - Trains a fresh rank-16 (`alpha=32`) text-attention LoRA on top of `v19`-merged BF16 base (`M_v19`)
+#   so `M_v19` serves as both the starting policy AND the live `k3` KL reference (`kl_beta: 0.04`),
+#   preserving `v19`'s +29.6 pp `WIRE` gain while flipping `Exit Variant A` `earliest_exit_date` and
+#   reinforcing `SLA` + `DATA_RETENTION` edge cases.
+# - Composed after training with `v19` (`r=32`) into one exact rank-48 (`alpha=96`) standalone PEFT LoRA
+#   adapter over `thinkingmachines/Inkling-2-Mini`.
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+- data/halo_offline_grpo/v20_round2_multiturn_sampled_grpo.jsonl.gz
+tools_field: tools
+reasoning_effort_field: reasoning_effort
+test_size: 0.1
+
+loss_type: dapo
+policy_gradient_formulation: reinforce
+advantage_method: z_norm
+best_completion_emphasis: 0.0
+drop_degenerate_groups: true
+kl_beta: 0.04
+min_log_prob: -3.0
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 32
+num_train_epochs: 3.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 1.2e-05
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 6
+
+max_prompt_length: 10240
+max_completion_length: 4096
+generate_eval_examples: false
+
+dataloader_num_workers: 0
+remove_unused_columns: false
+dataloader_drop_last: true
+seed: 1042
+
+output_dir: checkpoints/carveout-inkling2-mini-v20-round2-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 3
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none

@@ -1,0 +1,71 @@
+{
+  "openrouter_zdr_catalog_census": {
+    "endpoint": "https://openrouter.ai/api/v1/endpoints/zdr",
+    "total_zdr_verified_endpoints": 1049,
+    "unique_zdr_providers": [
+      "AkashML",
+      "Amazon Bedrock",
+      "AssemblyAI",
+      "Azure",
+      "BaseTen",
+      "Cerebras",
+      "Cloudflare",
+      "Cohere",
+      "CoreWeave",
+      "Crusoe",
+      "Decart",
+      "DeepInfra",
+      "Deepgram",
+      "DigitalOcean",
+      "Doubleword",
+      "ElevenLabs",
+      "Featherless",
+      "Fireworks",
+      "Friendli",
+      "Google",
+      "Groq",
+      "Inceptron",
+      "Inferact vLLM",
+      "InferenceNet",
+      "Io Net",
+      "Ionstream",
+      "Krea",
+      "Liquid",
+      "Makora",
+      "Mistral"
+    ],
+    "unique_zdr_provider_count": 59
+  },
+  "strict_zdr_routing_runs": [
+    {
+      "model": "openai/gpt-4.1-mini",
+      "zdr_enforced": true,
+      "data_collection": "deny",
+      "episodes_tested": 15,
+      "episode_pass_rate": 0.1333,
+      "measured_cost_usd": 0.0552,
+      "projected_cost_per_100_audits_usd": 0.37,
+      "verified_zdr_providers_used": [
+        "OpenAI"
+      ]
+    },
+    {
+      "model": "anthropic/claude-3.5-haiku",
+      "zdr_enforced": true,
+      "note": "Fail-closed ZDR gate (HTTP Error 404: Not Found)"
+    },
+    {
+      "model": "qwen/qwen3-32b",
+      "zdr_enforced": true,
+      "data_collection": "deny",
+      "episodes_tested": 15,
+      "episode_pass_rate": 0.0,
+      "measured_cost_usd": 0.02052,
+      "projected_cost_per_100_audits_usd": 0.14,
+      "verified_zdr_providers_used": [
+        "DeepInfra"
+      ]
+    }
+  ],
+  "total_measured_spend_usd": 0.0757
+}

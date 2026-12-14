@@ -1,0 +1,42 @@
+{
+  "environment_id": "6c15656e-a171-4c34-b8a5-3d4486b917b8",
+  "condition_id": "f3c8eac9-23e8-4dea-8412-66f30d1cf596",
+  "policy_ids": {
+    "non_defamation_shield": [
+      "66a9f309-6ea2-4e2d-b7b8-605980f88e3f"
+    ],
+    "span_grounding": [
+      "e6be6af4-fc3b-4aa9-964b-2a7d65d2834d",
+      "27b64a5a-d222-4471-b640-5ca777366454"
+    ],
+    "output_integrity": [
+      "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+    ]
+  },
+  "splits": [
+    {
+      "file": "train_offline_grpo.jsonl",
+      "groups_scored": 45,
+      "total_groups_in_file": 330,
+      "trajectories_scored": 180,
+      "elapsed_seconds": 867.07,
+      "vetoed_trajectories": 23,
+      "non_defamation_shield_flags": 23,
+      "output_integrity_flags": 0,
+      "mean_span_grounding_score": 0.9417,
+      "updated_in_place": true
+    },
+    {
+      "file": "val_offline_grpo.jsonl",
+      "groups_scored": 15,
+      "total_groups_in_file": 80,
+      "trajectories_scored": 60,
+      "elapsed_seconds": 288.53,
+      "vetoed_trajectories": 15,
+      "non_defamation_shield_flags": 15,
+      "output_integrity_flags": 0,
+      "mean_span_grounding_score": 0.9667,
+      "updated_in_place": true
+    }
+  ]
+}

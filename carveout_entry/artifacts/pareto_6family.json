@@ -1,0 +1,132 @@
+{
+  "mode": "live_b200_and_baseten_test90_measured",
+  "episodes_per_model": 90,
+  "b200_held_out_episodes": 270,
+  "y_axis_floor_pct": 0.0,
+  "budget_spent_usd": "18.5734",
+  "openrouter_authentic_crawl": {
+    "domain": "openrouter.ai",
+    "status": "TIER_GATED_CARVEOUT",
+    "grade": "B",
+    "note": "Authentic Firecrawl snapshot verified via BasetenSandbox and White Circle: 0-day ZDR routing requires opt-in provider: {zdr: true, data_collection: 'deny'}."
+  },
+  "models": [
+    {
+      "id": "narcolepticchicken/litil-clause-audit-inkling-2-mini",
+      "label": "Inkling-2-Mini-Carveout (Halo v20, r=48)",
+      "family": "Thinking Machines + Halo 2-Round DAPO",
+      "active_params_b": 3.4,
+      "measured_wall_seconds_per_episode": 28.15,
+      "cost_per_100_audits_usd": 4.89,
+      "cost_basis": "measured_eager_hf_b200_wall_clock",
+      "open_weights": true,
+      "strict_triplet_pass_pct": 68.9,
+      "episode_pass_pct": 88.9,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 4.64,
+      "measured_status": "live_b200_3seed_measured"
+    },
+    {
+      "id": "narcolepticchicken/litil-clause-audit-inkling-2-mini-stage3",
+      "label": "Inkling-2-Mini-Carveout (Halo v19, r=32)",
+      "family": "Thinking Machines + Halo Round-1 DAPO",
+      "active_params_b": 3.4,
+      "measured_wall_seconds_per_episode": 28.56,
+      "cost_per_100_audits_usd": 4.96,
+      "cost_basis": "measured_eager_hf_b200_wall_clock",
+      "open_weights": true,
+      "strict_triplet_pass_pct": 63.3,
+      "episode_pass_pct": 86.3,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 4.57,
+      "measured_status": "live_b200_3seed_measured"
+    },
+    {
+      "id": "thinkingmachines/Inkling-2-Mini",
+      "label": "Inkling-2-Mini (Base 26B-A3.4B)",
+      "family": "Thinking Machines (Base)",
+      "active_params_b": 3.4,
+      "measured_wall_seconds_per_episode": 29.05,
+      "cost_per_100_audits_usd": 5.04,
+      "cost_basis": "measured_eager_hf_b200_wall_clock",
+      "open_weights": true,
+      "strict_triplet_pass_pct": 62.2,
+      "episode_pass_pct": 80.4,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 4.51,
+      "measured_status": "live_b200_3seed_measured"
+    },
+    {
+      "id": "meta-models/muse-spark-open",
+      "label": "Muse Spark Open (Baseten)",
+      "family": "Meta",
+      "cost_per_100_audits_usd": 3.29,
+      "open_weights": true,
+      "strict_triplet_pass_pct": 70.0,
+      "episode_pass_pct": 88.9,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 4.56,
+      "measured_status": "live_baseten_test90_measured"
+    },
+    {
+      "id": "moonshotai/Kimi-K3.1-Pro",
+      "label": "Kimi K3.1 Pro (Baseten)",
+      "family": "Moonshot",
+      "cost_per_100_audits_usd": 4.21,
+      "open_weights": true,
+      "strict_triplet_pass_pct": 30.0,
+      "episode_pass_pct": 65.6,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 4.49,
+      "measured_status": "live_baseten_test90_measured"
+    },
+    {
+      "id": "deepseek-ai/DeepSeek-V4-Pro-0813",
+      "label": "DeepSeek V4 Pro (Baseten)",
+      "family": "DeepSeek",
+      "cost_per_100_audits_usd": 3.07,
+      "open_weights": true,
+      "strict_triplet_pass_pct": 20.0,
+      "episode_pass_pct": 57.8,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 5.29,
+      "measured_status": "live_baseten_test90_measured"
+    },
+    {
+      "id": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
+      "label": "Nemotron 3 Ultra 550B-A55B (Baseten)",
+      "family": "NVIDIA",
+      "cost_per_100_audits_usd": 3.3,
+      "open_weights": true,
+      "strict_triplet_pass_pct": 16.7,
+      "episode_pass_pct": 54.4,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 5.39,
+      "measured_status": "live_baseten_test90_measured"
+    },
+    {
+      "id": "zai-org/GLM-5.4",
+      "label": "GLM 5.4 (Baseten)",
+      "family": "Z.ai",
+      "cost_per_100_audits_usd": 1.24,
+      "open_weights": true,
+      "strict_triplet_pass_pct": 20.0,
+      "episode_pass_pct": 42.2,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 3.81,
+      "measured_status": "live_baseten_test90_measured"
+    },
+    {
+      "id": "openai/gpt-oss-120b",
+      "label": "GPT-OSS 120B (Baseten)",
+      "family": "OpenAI Open-Weights",
+      "cost_per_100_audits_usd": 0.11,
+      "open_weights": true,
+      "strict_triplet_pass_pct": 0.0,
+      "episode_pass_pct": 8.9,
+      "ppv_pct": 100.0,
+      "mean_turns_used": 3.06,
+      "measured_status": "live_baseten_test90_measured"
+    }
+  ]
+}

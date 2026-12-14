@@ -1,0 +1,53 @@
+# CARVEOUT Gate-1 Fallback — Ministral 3 14B Turn-Clean Offline GRPO (Track: ft-mistral)
+
+model_name_or_path: mistralai/Ministral-3-14B-Instruct-2512-BF16
+use_liger_kernel: false
+
+dataset:
+- data/halo_offline_grpo/train_offline_grpo.jsonl
+tools_field: tools
+test_size: 0.05
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+loss_type: dapo
+advantage_method: z_norm
+best_completion_emphasis: 0.0
+drop_degenerate_groups: true
+kl_beta: 0.04
+min_log_prob: -3.0
+initial_min_log_prob: -0.5
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+num_train_epochs: 1.0
+gradient_accumulation_steps: 16
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 8.0e-06
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 8
+
+max_prompt_length: 16384
+max_completion_length: 4096
+generate_eval_examples: false
+
+output_dir: checkpoints/carveout-ministral3-14b-offline-grpo-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+seed: 42

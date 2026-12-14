@@ -1,0 +1,9 @@
+# Full dataset splits are hydrated on demand from Hugging Face Hub via scripts/ensure_hf_datasets.py.
+*.jsonl
+*.jsonl.gz
+*.parquet
+.cache/
+!smoke_synthetic_fixture.jsonl
+!**/README.md
+!**/manifest.json
+!.gitignore

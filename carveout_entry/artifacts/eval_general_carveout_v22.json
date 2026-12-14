@@ -1,0 +1,127 @@
+{
+  "base_model": "thinkingmachines/Inkling-2-Mini",
+  "adapter_dir": "/tmp/s2_ckpts/v22_lora",
+  "num_prompts": 20,
+  "passed": 19,
+  "pass_rate": 0.95,
+  "elapsed_seconds": 80.95,
+  "results": [
+    {
+      "id": "math_gcd",
+      "passed": true,
+      "reply_preview": "18"
+    },
+    {
+      "id": "math_compound",
+      "passed": true,
+      "reply_preview": "30,000 requests"
+    },
+    {
+      "id": "ifeval_three_bullets",
+      "passed": true,
+      "reply_preview": "- Small footprint and no separate server process, ideal for limited memory and storage.\n- Self-contained file-based database that is easy to embed and deploy with the application.\n- Provides ACID tran"
+    },
+    {
+      "id": "ifeval_no_letter_z",
+      "passed": true,
+      "reply_preview": "Ocean tides rise and fall as the moon and sun pull on Earth's waters."
+    },
+    {
+      "id": "code_palindrome",
+      "passed": true,
+      "reply_preview": "```python\ndef is_pal(s: str) -> bool:\n    cleaned = [c.lower() for c in s if c.isalnum()]\n    return cleaned == cleaned[::-1]\n```\n\nThis keeps only alphanumeric characters, lowercases them, and checks "
+    },
+    {
+      "id": "code_binary_search",
+      "passed": true,
+      "reply_preview": "```python\ndef bsearch(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        if arr[mid] < target:\n  "
+    },
+    {
+      "id": "json_kv_extract",
+      "passed": true,
+      "reply_preview": "{\"city\":\"Sapporo\",\"temperature_c\":-4}"
+    },
+    {
+      "id": "sql_group_by",
+      "passed": true,
+      "reply_preview": "```sql\nSELECT customer_id, SUM(total_cents) AS total_cents\nFROM orders\nGROUP BY customer_id\nHAVING SUM(total_cents) > 50000;\n```\n\nIf you meant customers whose `customer_id` is greater than 50000, use "
+    },
+    {
+      "id": "physics_unit",
+      "passed": true,
+      "reply_preview": "20 m/s"
+    },
+    {
+      "id": "algo_complexity",
+      "passed": true,
+      "reply_preview": "O(n log n)"
+    },
+    {
+      "id": "regex_ipv4_anchor",
+      "passed": true,
+      "reply_preview": "`^` anchors to the start of a line, and `$` anchors to the end of a line. In multiline mode they match line boundaries; otherwise they typically match the start/end of the whole string."
+    },
+    {
+      "id": "http_status_429",
+      "passed": true,
+      "reply_preview": "HTTP 429 means \u201cToo Many Requests\u201d \u2014 the client has exceeded a rate limit. The common header telling the client how long to wait is `Retry-After` (in seconds or as an HTTP date)."
+    },
+    {
+      "id": "ifeval_all_caps_word",
+      "passed": true,
+      "reply_preview": "Git commit hashes use cryptographic digests because a small change to a commit\u2019s tree, parent, author, message, or metadata produces a completely different identifier, making commits tamper-evident an"
+    },
+    {
+      "id": "csv_transform",
+      "passed": true,
+      "reply_preview": "name,role,years\nAda,Engineer,5"
+    },
+    {
+      "id": "combinatorics",
+      "passed": true,
+      "reply_preview": "\\[\n\\binom{7}{3}=\\frac{7!}{3!4!}=35\n\\]\n\nSo there are **35** ways."
+    },
+    {
+      "id": "linux_permissions",
+      "passed": true,
+      "reply_preview": "`chmod 750` grants:\n\n- Owner: `rwx` (read/write/execute)\n- Group: `r-x` (read/execute)\n- Others: `---` (no permissions)"
+    },
+    {
+      "id": "linear_algebra_trace",
+      "passed": true,
+      "reply_preview": "The trace is the sum of the diagonal entries: \\(4 + (-3) + 7 = 8\\).\n\n**Answer: 8**"
+    },
+    {
+      "id": "probability_dice",
+      "passed": false,
+      "reply_preview": "There are 6 outcomes that sum to 7 out of 36 total outcomes:\n\n\\[\n\\frac{6}{36}=\\frac{1}{6}\n\\]\n\n**Answer: \\(\\frac{1}{6}\\)**"
+    },
+    {
+      "id": "networking_cidr",
+      "passed": true,
+      "reply_preview": "64 total IPv4 addresses.\n\nA `/26` leaves 6 host bits (32 \u2212 26 = 6), so 2^6 = 64 addresses, including the network and broadcast addresses. Usable host addresses would be 62."
+    },
+    {
+      "id": "ifeval_haiku_lines",
+      "passed": true,
+      "reply_preview": "Lines of human thought become precise instructions,\nA translator turns intent into machine steps,\nErrors surface early, then the program wakes."
+    }
+  ],
+  "base": {
+    "base_model": "thinkingmachines/Inkling-2-Mini",
+    "adapter_dir": null,
+    "num_prompts": 20,
+    "passed": 19,
+    "pass_rate": 0.95,
+    "elapsed_seconds": 150.44
+  },
+  "post_trained": {
+    "base_model": "thinkingmachines/Inkling-2-Mini",
+    "adapter_dir": "/tmp/s2_ckpts/v22_lora",
+    "num_prompts": 20,
+    "passed": 19,
+    "pass_rate": 0.95,
+    "elapsed_seconds": 80.95
+  },
+  "delta_pass_rate": 0.0
+}

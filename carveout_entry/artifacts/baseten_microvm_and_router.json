@@ -1,0 +1,50 @@
+{
+  "baseten_microvm_sandbox": {
+    "endpoint": "https://api.baseten.co/v1/sandboxes/instances",
+    "image": "baseten/base-image:latest",
+    "vcpu": 2,
+    "cold_start_ms": 957.47,
+    "warm_steps_executed": 24,
+    "warm_steps_verified": 24,
+    "warm_step_p50_ms": 137.53,
+    "warm_step_p95_ms": 157.61,
+    "sample_outputs": [
+      {
+        "task": "sla_decimal_cap",
+        "stdout": "20.00",
+        "exec_ms": 187.21
+      },
+      {
+        "task": "exit_360d_ratchet",
+        "stdout": "2028-01-05",
+        "exec_ms": 153.41
+      },
+      {
+        "task": "har_pre_consent_diff",
+        "stdout": "fullstory.com,segment.io",
+        "exec_ms": 153.79
+      }
+    ]
+  },
+  "two_tier_confidence_router_seed42": {
+    "routing_rule_disclosure": "Deterministic axis-routed fallback sending the 20% EXIT_AND_RENEWAL_LOCK slice (18/90 episodes) to meta-models/muse-spark-open and retaining 80% traffic (72/90 episodes across 4 axes) on local v20; see blind_uncertainty_router_v21_report.json for zero-axis-peeking runtime self-consistency routing.",
+    "tier1_model": "Inkling-2-Mini-Carveout (v20, r=48) \u2014 80% traffic (4 axes)",
+    "tier2_escalation_model": "meta-models/muse-spark-open (Baseten) \u2014 20% traffic (EXIT_AND_RENEWAL_LOCK)",
+    "v20_alone_episode_pass_rate": 0.9111,
+    "muse_alone_episode_pass_rate": 0.8889,
+    "router_episode_pass_rate": 0.9556,
+    "router_episodes_passed": "86/90",
+    "router_strict_triplet_pass_rate": 0.8667,
+    "router_triplets_passed": "26/30",
+    "muse_exit_episodes_passed": "17/18",
+    "v20_measured_b200_seconds_per_episode": 28.15,
+    "v20_3seed_wall_clock_seconds": 7600.71,
+    "base_3seed_wall_clock_seconds": 7844.43,
+    "v20_alone_episodes_passed": "82/90",
+    "v20_alone_strict_triplet_pass_rate": 0.7667,
+    "muse_alone_strict_triplet_pass_rate": 0.7,
+    "muse_exit_triplets_passed": "5/6",
+    "v20_non_exit_episodes_passed": "69/72",
+    "v20_non_exit_triplets_passed": "21/24"
+  }
+}

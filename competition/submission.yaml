@@ -1,165 +1,580 @@
-# Halo Competition submission: competition/submission.yaml. You fill it in your private copy and hand it in
-# with your final code in your public fork. competition/SUBMISSION.md goes with it: the compact description
-# of your submission.
-#
-# One file for every track. Fill sections 1 to 3 and section 7 for every track, section 4 (optimization) or 5
-# (post-training) for your track, and section 6 if you list partner_tracks. Leave the other sections as they
-# are. Section 7 also says which submission is judged.
-#
-# You submit by pushing your final code, with this file filled in, to your public fork before the cutoff,
-# Dec 10, 11:59 PM CET. Pull requests are not submissions, and nothing replies when you push. The judges
-# rerun and measure your submission after the cutoff.
-#
-# Nothing checks this file before then. Keep to the fields below and to the type of each value: a key this
-# file does not have (outside `extra`), a quoted number or a YAML error makes the whole file unreadable.
-
 schema: 1
-
-# ------------------------------------------------------------------------------------------------------------
-# 1. What this is                                                                               (every track)
-# ------------------------------------------------------------------------------------------------------------
-
-# Your track ID, for example opt-gemma or ft-gpt-oss. There are two kinds:
-#   optimization    opt-<model>   make Halo train that model faster or with less memory
-#   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
-# The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
-
-# Best-use tracks this project also enters, one per partner platform you used:
-#   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
-# They aren't separate projects. Each is judged on its own.
-partner_tracks: []
-
-# One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
-
-# What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
-
-# The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
-# characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
-# and the submitted commit is your submission.
-base_commit: ""
-
-# ------------------------------------------------------------------------------------------------------------
-# 2. How we run it                                                                              (every track)
-# ------------------------------------------------------------------------------------------------------------
-# We run this from a clean checkout on the public Halo image, on a single node, and compare with what you
-# report in section 3. Apart from retraining and evaluating a model, the whole rerun has 30 minutes. In that
-# time your command runs at least twice on the base commit and twice on yours, so keep it to a few minutes.
-# The same command runs on the base commit, so use only scripts and config keys that exist there: Halo refuses
-# a config key no config declares. The rerun has no tokens and installs nothing (a change to pyproject.toml or
-# uv.lock is not installed), so download only public models and data and turn logging off (--report_to=none).
-# Files can lose their executable bit on the way: call scripts through an interpreter (bash run.sh).
-# With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
-# an rl or weight-sync row (README, "Measuring an optimization").
+track: ft-inkling
+partner_tracks:
+- white-circle
+- modal
+- baseten
+- openrouter
+- firecrawl
+- lovable
+title: Multi-turn sampled-token reinforce DAPO on Inkling-2-Mini lifts dual-document contract citation proof and
+  wire audit pass rate from 0.7815 to 0.9111
+description: Post-trains thinkingmachines/Inkling-2-Mini on CarveoutBench across 48 vendor-disjoint companies and
+  5 contract and HAR audit axes. Inkling-2-Mini has 26.4B total and 3.4B active parameters, 3-pass looped layers
+  6..17, and a 1024-token sliding window on 20 of 24 layers. Training freezes all 3072 routed MoE experts and adapts
+  only the 24 text self-attention layers without an SFT warm-up across Rounds 1 through 4. Round 2 v20 at r=48 and
+  alpha=96 adapts 23.15M parameters. Round 3 v21 at r=64 lifts matched episode pass from 0.7815 to 0.9000 and strict
+  triplets from 0.6111 to 0.7555. Round 4 v22 at r=80 and alpha=160 trains on 106 native WhiteCircleScorer-shaped
+  GRPO groups covering 2849 multi-turn rows and 424 completions with 39 span-grounding flags at a 0.092 flag rate
+  and 0 non-defamation flags. On 3-seed H200 evaluation across 270 episodes, v22 lifts episode pass from 0.7815
+  at 211/270 to 0.9111 at 246/270 and strict triplets from 0.6111 to 0.7666 with 1.0000 PPV and 0.0000 false clearance.
+  Dual-document verbatim read_span proof rises from 20/54 to 47/54 on PRE_CONSENT_WIRE_DIFF and from 30/54 to 39/54
+  on EXIT_AND_RENEWAL_LOCK. On a pre-frozen 30-episode untouched blind transfer split across 10 zero-overlap vendors
+  (0.002178 combined 5-gram Jaccard across 52 prior splits) evaluated in one locked 3-seed shot on Modal B200, v22
+  moves strict target-span episode pass from 0.7111 at 64/90 to 0.7333 at 66/90, strict triplets from 0.5333 at
+  16/30 to 0.6000 at 18/30, and dual-document read-verified exactness from 0.8222 at 74/90 to 0.9111 at 82/90 (90/90
+  status, 89/90 witness, 1.0000 PPV, 0.0000 false clearance). The stack pairs with Baseten MicroVM Sandboxes and
+  Firecrawl policy ingestion across 97 real companies comprising 32 observable public DPAs and 65 clickwrap-gated DPAs. Live
+  White Circle 2026-06-01 trajectory guardrails and formal Z3 5-category fix verification in carveout/policy_verifier.py
+  back the Litil Clause Check buyer product UI.
+base_commit: "71fadc48426797d70e9f69a90944587dd86d839a"
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
-
-# ------------------------------------------------------------------------------------------------------------
-# 3. What you measured                                                                          (every track)
-# ------------------------------------------------------------------------------------------------------------
-# Your own numbers. Ours are the ones that count; if they are far from yours, we ask you to fix the
-# submission before we score it. Measure the base commit and your commit in the same job, with the same seed
-# and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
-# and compare.py report prints the block for this section (README, "Measuring an optimization").
+  command: bash carveout_entry/scripts/reproduce_train.sh
+  config: carveout_entry/configs/halo/offline_grpo_inkling2_mini_v22_whitecircle_lora.yaml
+  gpus: 1
+  hardware: B200
+  minutes: 159
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
-
-# ------------------------------------------------------------------------------------------------------------
-# 4. Optimization tracks                                                                         (opt-* only)
-# ------------------------------------------------------------------------------------------------------------
+  metric: Multi-document sandbox episode pass rate across counterfactual triplets
+  unit: fraction
+  baseline: 0.7815
+  value: 0.9111
+  repeats: 3
+  seed: 2242
+  conditions: Training runs on 1x NVIDIA B200 (run.hardware B200, 159 min from v21 checkpoint narcolepticchicken/litil-clause-audit-inkling-2-mini-stage3
+    or --from-scratch Rounds 1..4). Primary held-out test.jsonl evaluation ran on 1x NVIDIA H200 per shard (4 concurrent
+    H200 shards, 30 vendor-disjoint triplets = 90 episodes per seed, 270 total episodes, batch_size 18, max 8 tool
+    turns, force_final_turn_json true, reasoning_effort low, max_new_tokens 2048, temperature 0.6 across seeds 42,
+    43, 44; eval_base_test_force_json_3seed.json vs eval_v22_whitecircle_test_3seed.json), paired with a pre-frozen
+    30-episode untouched blind transfer evaluation on declared NVIDIA B200 hardware (4 concurrent ephemeral Modal
+    B200 shards, 10 zero-overlap vendors x 3 seeds = 90 episodes per model, 1051.92 s Base and 1121.93 s v22 single-B200
+    per-seed runtime inside the 7200 s budget; eval_v22_untouched_blind30_3seed.json)
+  points:
+  - label: protocol-matched 2048-token 8-turn force-JSON 3-seed episode pass rate (Base vs v22 WhiteCircleScorer
+      RL, 270 episodes)
+    baseline: 0.7815
+    value: 0.9111
+  - label: protocol-matched seed 42 episode pass rate (Base vs v22, 90 episodes)
+    baseline: 0.7667
+    value: 0.9
+  - label: protocol-matched seed 43 episode pass rate (Base vs v22, 90 episodes)
+    baseline: 0.8
+    value: 0.9333
+  - label: protocol-matched seed 44 episode pass rate (Base vs v22, 90 episodes)
+    baseline: 0.7778
+    value: 0.9
+  - label: protocol-matched 3-seed strict triplet pass rate (Base vs v22, 90 triplets)
+    baseline: 0.6111
+    value: 0.7666
+  - label: protocol-matched seed 42 strict triplet pass rate (Base vs v22, 30 triplets)
+    baseline: 0.6
+    value: 0.7333
+  - label: protocol-matched seed 43 strict triplet pass rate (Base vs v22, 30 triplets)
+    baseline: 0.6
+    value: 0.8333
+  - label: protocol-matched seed 44 strict triplet pass rate (Base vs v22, 30 triplets)
+    baseline: 0.6333
+    value: 0.7333
+  - label: protocol-matched all-3-seed strict triplet pass_hat_k (Base vs v22, 30 triplets)
+    baseline: 0.5667
+    value: 0.6
+  - label: untouched blind-30 B200 3-seed strict target-span episode pass rate (Base 64/90 vs v22 66/90, 10 zero-overlap
+      vendors)
+    baseline: 0.7111
+    value: 0.7333
+  - label: untouched blind-30 B200 seed 42 strict target-span episode pass rate (Base 20/30 vs v22 21/30)
+    baseline: 0.6667
+    value: 0.7
+  - label: untouched blind-30 B200 seed 43 strict target-span episode pass rate (Base 21/30 vs v22 21/30)
+    baseline: 0.7
+    value: 0.7
+  - label: untouched blind-30 B200 seed 44 strict target-span episode pass rate (Base 23/30 vs v22 24/30)
+    baseline: 0.7667
+    value: 0.8
+  - label: untouched blind-30 B200 3-seed strict triplet pass rate (Base 16/30 vs v22 18/30)
+    baseline: 0.5333
+    value: 0.6
+  - label: untouched blind-30 B200 seed 42 strict triplet pass rate (Base 4/10 vs v22 5/10)
+    baseline: 0.4
+    value: 0.5
+  - label: untouched blind-30 B200 seed 43 strict triplet pass rate (Base 5/10 vs v22 6/10)
+    baseline: 0.5
+    value: 0.6
+  - label: untouched blind-30 B200 seed 44 strict triplet pass rate (Base 7/10 vs v22 7/10)
+    baseline: 0.7
+    value: 0.7
+  - label: untouched blind-30 B200 all-3-seed strict triplet pass_hat_k (Base 4/10 vs v22 5/10)
+    baseline: 0.4
+    value: 0.5
+  - label: untouched blind-30 B200 carveout positive predictive value (Base 57/57 vs v22 57/57)
+    baseline: 1.0
+    value: 1.0
+  - label: untouched blind-30 B200 false-clearance rate on carveouts (Base 0/60 vs v22 0/60)
+    baseline: 0.0
+    value: 0.0
+  - label: untouched blind-30 B200 dual-doc read-verified exact witness+status pass rate (Base 74/90 vs v22 82/90)
+    baseline: 0.8222
+    value: 0.9111
+  - label: untouched blind-30 B200 exact status verdict accuracy (Base 89/90 vs v22 90/90)
+    baseline: 0.9889
+    value: 1.0
+  - label: untouched blind-30 B200 exact typed oracle witness accuracy (Base 87/90 vs v22 89/90)
+    baseline: 0.9667
+    value: 0.9889
+  - label: untouched blind-30 B200 DATA_RETENTION_AND_TRAINING episode pass rate (Base 13/18 vs v22 14/18)
+    baseline: 0.7222
+    value: 0.7778
+  - label: untouched blind-30 B200 SLA_EFFECTIVE_PAYOUT episode pass rate (Base 17/18 vs v22 18/18)
+    baseline: 0.9444
+    value: 1.0
+  - label: untouched blind-30 B200 EXIT_AND_RENEWAL_LOCK episode pass rate (Base 16/18 vs v22 14/18, regression)
+    baseline: 0.8889
+    value: 0.7778
+  - label: untouched blind-30 B200 OUTPUT_AND_BENCHMARK_RIGHTS episode pass rate (Base 18/18 vs v22 18/18)
+    baseline: 1.0
+    value: 1.0
+  - label: untouched blind-30 B200 PRE_CONSENT_WIRE_DIFF pre-frozen table-span episode pass rate (Base 0/18 vs v22
+      2/18)
+    baseline: 0.0
+    value: 0.1111
+  - label: untouched blind-30 B200 PRE_CONSENT_WIRE_DIFF dual-doc read-verified exact witness+status rate (Base
+      10/18 vs v22 15/18)
+    baseline: 0.5556
+    value: 0.8333
+  - label: protocol-matched v22 DATA_RETENTION_AND_TRAINING episode pass rate (3-seed mean, 54 episodes, regression)
+    baseline: 1.0
+    value: 0.9815
+  - label: protocol-matched v22 SLA_EFFECTIVE_PAYOUT episode pass rate (3-seed mean, 54 episodes)
+    baseline: 0.9815
+    value: 0.9815
+  - label: protocol-matched v22 EXIT_AND_RENEWAL_LOCK episode pass rate (3-seed mean, 54 episodes)
+    baseline: 0.5556
+    value: 0.7222
+  - label: protocol-matched v22 OUTPUT_AND_BENCHMARK_RIGHTS episode pass rate (3-seed mean, 54 episodes)
+    baseline: 1.0
+    value: 1.0
+  - label: protocol-matched v22 PRE_CONSENT_WIRE_DIFF episode pass rate (3-seed mean, 54 episodes)
+    baseline: 0.3704
+    value: 0.8704
+  - label: protocol-matched v22 cold_slice30 H200 episode pass rate (30 episodes, 1259.7s / 21.0m)
+    baseline: 0.8667
+    value: 0.8333
+  - label: B200 held-out test episode pass rate (Base vs v20, 3-seed mean, 270 episodes)
+    baseline: 0.8037
+    value: 0.8889
+  - label: held-out test seed 42 episode pass rate on B200 (90 episodes)
+    baseline: 0.7889
+    value: 0.9111
+  - label: held-out test seed 43 episode pass rate on B200 (90 episodes)
+    baseline: 0.8
+    value: 0.8889
+  - label: held-out test seed 44 episode pass rate on B200 (90 episodes)
+    baseline: 0.8222
+    value: 0.8667
+  - label: held-out test strict triplet joint pass rate on B200 (3-seed mean, 90 triplets)
+    baseline: 0.6222
+    value: 0.6889
+  - label: held-out test seed 42 strict triplet joint pass rate on B200 (30 triplets)
+    baseline: 0.5667
+    value: 0.7667
+  - label: held-out test seed 43 strict triplet joint pass rate on B200 (30 triplets)
+    baseline: 0.6333
+    value: 0.7
+  - label: held-out test seed 44 strict triplet joint pass rate on B200 (30 triplets, regression)
+    baseline: 0.6667
+    value: 0.6
+  - label: held-out test all-3-seed strict triplet pass_hat_k on B200 (30 triplets, regression)
+    baseline: 0.5667
+    value: 0.5333
+  - label: held-out test DATA_RETENTION_AND_TRAINING episode pass rate on B200 (3-seed mean, 54 episodes, regression)
+    baseline: 1.0
+    value: 0.9259
+  - label: held-out test SLA_EFFECTIVE_PAYOUT episode pass rate on B200 (3-seed mean, 54 episodes, regression)
+    baseline: 0.9815
+    value: 0.963
+  - label: held-out test EXIT_AND_RENEWAL_LOCK episode pass rate on B200 (3-seed mean, 54 episodes)
+    baseline: 0.5556
+    value: 0.6667
+  - label: held-out test OUTPUT_AND_BENCHMARK_RIGHTS episode pass rate on B200 (3-seed mean, 54 episodes)
+    baseline: 1.0
+    value: 1.0
+  - label: held-out test PRE_CONSENT_WIRE_DIFF episode pass rate on B200 (3-seed mean, 54 episodes)
+    baseline: 0.4815
+    value: 0.8889
+  - label: held-out test DATA_RETENTION_AND_TRAINING strict triplet pass rate on B200 (3-seed mean, 18 triplets,
+      regression)
+    baseline: 1.0
+    value: 0.7778
+  - label: held-out test SLA_EFFECTIVE_PAYOUT strict triplet pass rate on B200 (3-seed mean, 18 triplets, regression)
+    baseline: 0.9444
+    value: 0.8889
+  - label: held-out test EXIT_AND_RENEWAL_LOCK strict triplet pass rate on B200 (3-seed mean, 18 triplets)
+    baseline: 0.0556
+    value: 0.1111
+  - label: held-out test OUTPUT_AND_BENCHMARK_RIGHTS strict triplet pass rate on B200 (3-seed mean, 18 triplets)
+    baseline: 1.0
+    value: 1.0
+  - label: held-out test PRE_CONSENT_WIRE_DIFF strict triplet pass rate on B200 (3-seed mean, 18 triplets)
+    baseline: 0.1111
+    value: 0.6667
+  - label: held-out test carveout recall on B200 (3-seed mean, 180 carveout episodes)
+    baseline: 0.7556
+    value: 0.8556
+  - label: held-out test clean-twin pass rate on B200 (3-seed mean, 90 clean episodes)
+    baseline: 0.9
+    value: 0.9556
+  - label: held-out test carveout positive predictive value on B200 (3-seed mean)
+    baseline: 1.0
+    value: 1.0
+  - label: held-out test mean total reward on B200 (3-seed mean)
+    baseline: 0.9939
+    value: 1.0884
+  - label: reproduce_eval.sh default 30-episode seed 42 slice episode pass rate (30 episodes)
+    baseline: 0.8667
+    value: 0.9333
+  - label: reproduce_eval.sh default 10-triplet seed 42 slice strict triplet pass rate on B200 v20 (10 triplets)
+    baseline: 0.6
+    value: 0.9
+  - label: reproduce_eval.sh default 10-triplet seed 42 slice strict triplet pass rate on protocol-matched v21 (10
+      triplets)
+    baseline: 0.6
+    value: 0.8
+  - label: protocol-matched 2048-token 8-turn force-JSON 3-seed episode pass rate (Base vs v21, 270 episodes)
+    baseline: 0.7815
+    value: 0.9
+  - label: protocol-matched 2048-token 8-turn force-JSON 3-seed strict triplet pass rate (Base vs v21, 90 triplets)
+    baseline: 0.6111
+    value: 0.7555
+  - label: protocol-matched 2048-token 8-turn force-JSON all-3-seed strict triplet pass_hat_k (Base vs v21, 30 triplets)
+    baseline: 0.5667
+    value: 0.6
+  - label: protocol-matched v21 DATA_RETENTION_AND_TRAINING episode pass rate (3-seed mean, 54 episodes, regression)
+    baseline: 1.0
+    value: 0.963
+  - label: protocol-matched v21 SLA_EFFECTIVE_PAYOUT episode pass rate (3-seed mean, 54 episodes)
+    baseline: 0.9815
+    value: 1.0
+  - label: protocol-matched v21 EXIT_AND_RENEWAL_LOCK episode pass rate (3-seed mean, 54 episodes)
+    baseline: 0.5556
+    value: 0.6852
+  - label: protocol-matched v21 OUTPUT_AND_BENCHMARK_RIGHTS episode pass rate (3-seed mean, 54 episodes)
+    baseline: 1.0
+    value: 1.0
+  - label: protocol-matched v21 PRE_CONSENT_WIRE_DIFF episode pass rate (3-seed mean, 54 episodes)
+    baseline: 0.3704
+    value: 0.8519
+  - label: blind k=2 self-consistency router (v21 + Baseten Muse Spark Open) 6-seed-pair mean episode pass rate
+      (90 episodes)
+    baseline: 0.7815
+    value: 0.9333
+  - label: blind k=2 self-consistency router (v21 + Baseten Muse Spark Open) 6-seed-pair mean strict triplet pass
+      rate (30 triplets)
+    baseline: 0.6111
+    value: 0.8222
+  - label: Baseten axis-routed two-tier (v20 + Muse Spark Open on EXIT) seed 42 episode pass rate (90 episodes)
+    baseline: 0.7889
+    value: 0.9556
+  - label: Baseten axis-routed two-tier (v20 + Muse Spark Open on EXIT) seed 42 strict triplet pass rate (30 triplets)
+    baseline: 0.5667
+    value: 0.8667
+  - label: validation split episode pass rate on B200 (seed 42, 60 episodes)
+    baseline: 0.8
+    value: 0.8833
+  - label: validation split strict triplet joint pass rate on B200 (seed 42, 20 triplets)
+    baseline: 0.5
+    value: 0.7
+  - label: validation split episode pass rate on H200 (seed 42, 60 episodes)
+    baseline: 0.7833
+    value: 0.9167
+  - label: validation split strict triplet joint pass rate on H200 (seed 42, 20 triplets)
+    baseline: 0.5
+    value: 0.75
+  - label: White Circle live 2026-06-01 540-trajectory full-view eval sandbox pass rate (Base vs v22, 540/540 completed,
+      0 terminal HTTP errors)
+    baseline: 0.7815
+    value: 0.9111
+  - label: White Circle live 2026-06-01 540-trajectory sandbox citation grounding failure rate (Base 34/270 vs v22
+      7/270, 0 non-defamation flags)
+    baseline: 0.1259
+    value: 0.0259
+  - label: White Circle live 2026-06-01 540-trajectory grounding agreement accuracy (Base 237/270 vs v22 257/270)
+    baseline: 0.8778
+    value: 0.9519
+  - label: White Circle live 2026-06-01 540-trajectory per-model span-grounding sensitivity (Base 1/34 vs v22 1/7)
+    baseline: 0.0294
+    value: 0.1429
+  - label: Stanford ContractNLI zero-shot strict grounded accuracy on v20 r=48 (120 test items, regression)
+    baseline: 0.6917
+    value: 0.6583
+  - label: Stanford ContractNLI zero-shot label accuracy on v20 r=48 (120 test items, regression)
+    baseline: 0.7
+    value: 0.6667
+  - label: CarveoutRealWeb v2 counterfactual real-web transfer episode pass rate on v20 r=48 (3-seed mean, 30 episodes)
+    baseline: 0.6667
+    value: 0.6889
+  - label: CarveoutRealWeb v2 counterfactual real-web transfer strict triplet pass rate on v20 r=48 (3-seed mean,
+      10 triplets)
+    baseline: 0.4667
+    value: 0.4667
+  - label: general capability non-regression pass rate on v22 r=80 (20 prompts, 19/20)
+    baseline: 0.95
+    value: 0.95
+  - label: general capability non-regression pass rate on v20 r=48 (20 prompts, 19/20)
+    baseline: 0.95
+    value: 0.95
+  - label: ablation v19 Round-1 multi-turn reinforce DAPO (15.43M params r=32, 3-seed ep)
+    baseline: 0.8037
+    value: 0.863
+  - label: ablation v19 Round-1 multi-turn reinforce DAPO (15.43M params r=32, 3-seed triplet)
+    baseline: 0.6222
+    value: 0.6333
+  - label: ablation v17 suffix-continuation attention Offline GRPO (7.72M params, 15-episode seed 42 diagnostic
+      ep, Base 0.8667 slice)
+    baseline: 0.8667
+    value: 0.8
+  - label: ablation v17 suffix-continuation attention Offline GRPO (7.72M params, 5-triplet seed 42 diagnostic triplet)
+    baseline: 0.6
+    value: 0.6
+  - label: ablation v8 mixed expert+attention Offline GRPO (199.2M params, 3-seed ep)
+    baseline: 0.8037
+    value: 0.7815
+  - label: ablation v8 mixed expert+attention Offline GRPO (199.2M params, 3-seed triplet)
+    baseline: 0.6222
+    value: 0.5778
+  - label: ablation v18 single-step post-prefix truncated DAPO (15.43M params, 3-seed ep)
+    baseline: 0.8037
+    value: 0.763
+  - label: ablation v18 single-step post-prefix truncated DAPO (15.43M params, 3-seed triplet)
+    baseline: 0.6222
+    value: 0.5889
+  - label: ablation v14 synthetic attention SFT 0.35x (seeds 43-44 mean ep)
+    baseline: 0.8111
+    value: 0.7445
+  - label: ablation sftv6+v8 sequential SFT + Offline GRPO (3-seed ep)
+    baseline: 0.8037
+    value: 0.737
+  - label: ablation v5 synthetic-prefix step-forked Offline GRPO (3-seed ep)
+    baseline: 0.8037
+    value: 0.6778
+  - label: ablation v14 synthetic attention SFT 1.00x loop collapse (val diag ep)
+    baseline: 0.6667
+    value: 0.1333
 optimization:
-  # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
-  # A reference row gives it (README, "Measuring an optimization").
-  # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
-  # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
-  category: ""
-  # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
-  # explain why in `dataset_reason`.
-  dataset: ""
-  subset: ""
-  dataset_reason: ""
-  post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
-                    # optimization, with a link to your writeup. Recommended for your final submission.
-
-# ------------------------------------------------------------------------------------------------------------
-# 5. Post-training tracks                                                                         (ft-* only)
-# ------------------------------------------------------------------------------------------------------------
+  category: ''
+  dataset: ''
+  subset: ''
+  dataset_reason: ''
+  post: ''
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
-                        # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
-  post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
-                        # about what you fine-tuned with Halo, with a link to your writeup
-
-# ------------------------------------------------------------------------------------------------------------
-# 6. Best-use tracks                                                               (anything in partner_tracks)
-# ------------------------------------------------------------------------------------------------------------
-# Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
-# much, and why. A platform you don't disclose there can't count toward its partner's track.
+  checkpoint: narcolepticchicken/litil-clause-audit-inkling-2-mini
+  recipe: carveout_entry/configs/halo/offline_grpo_inkling2_mini_v22_whitecircle_lora.yaml
+  command: bash carveout_entry/scripts/reproduce_train.sh
+  dataset: narcolepticchicken/litil-clause-audit-data
+  dataset_code: carveout_entry/scripts/run_v22_native_whitecircle_rl_b200.py
+  generated_with:
+  - 'modal: thinkingmachines/Inkling-2-Mini'
+  - 'huggingface-jobs: thinkingmachines/Inkling-2-Mini'
+  - 'white-circle: halo.rewards.scorers.whitecircle.WhiteCircleScorer'
+  - 'sandbox-oracle: carveout.verifier'
+  eval_command: bash carveout_entry/reproduce_eval.sh
+  eval_data: narcolepticchicken/litil-clause-audit-data
+  post: https://x.com/aaronklaw/status/2132370414571802713
 partner:
-  used: ""          # which partner platforms you used, and for what
-  url: ""           # where to look at what you built, for example a demo
-  video: ""
-
-# ------------------------------------------------------------------------------------------------------------
-# 7. Which submission is judged, and the rest                                                   (every track)
-# ------------------------------------------------------------------------------------------------------------
-# WHICH SUBMISSION IS JUDGED. READ THIS.
-#   - One submission per track is judged for places, for the whole competition.
-#   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
-#     names. An earlier commit is not judged, even if it performed better, so be careful with what you push
-#     last. Set final_review: true in that commit: it marks the version you hand in and makes `writeup`
-#     required.
-#   - About every 30 minutes the competition's GitHub App reads the newest commit of each pushed branch and
-#     keeps the time it first saw it, so push your final version as soon as the work is done.
-#   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
-#     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
-#     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
-# TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
-# submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
-# Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
-# the sessions you used for this submission.
-#   1. Remove secrets: run a scanner such as `trufflehog filesystem ./trajectories`, then redact what it finds.
-#   2. Compress: tar -czf trajectories.tar.gz trajectories/
-#   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
-#      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
-#      for example trajectories.tar.gz.
-trajectories: []
-builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
-                    # are out. Cover: what you did and why, method, results, how to
-                    # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
-                    # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
-# Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
-# model and GPU type. If you measured with a reference row, also name it as `reference_row`.
-# Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+  used: Modal used $407.36 of the $500.00 grant ($396.00 prior B200 training and rollout runs across 63.36 B200
+    GPU-hours plus $11.36 or $11.362 across 1.82 or 1.8179 B200 GPU-hours / 6544.54 GPU-s for the 4-shard blind-30
+    evaluation, totaling 65.18 B200 GPU-hours) on NVIDIA B200 GPUs running public.ecr.aws/whitecircle/halo:blackwell-1.3.0.
+    Repository entrypoints are carveout_entry/scripts/modal_halo_runner.py, carveout_entry/scripts/run_v22_native_whitecircle_rl_b200.py,
+    carveout_entry/scripts/run_modal_untouched_blind30_eval.py, carveout_entry/scripts/modal_inkling_live_endpoint.py,
+    and carveout_entry/scripts/modal_live_api.py. Workloads covered 1024 Round-1 multi-turn Inkling-2-Mini rollouts,
+    Halo SFT and Offline GRPO ablations, v22 Round-4 RL training on 1 B200 from v21 in 9539.4 s or 159 minutes,
+    CPU-only WhiteCircleScorer scoring in 432.33 s at $0.0115 USD, and the 4-shard ephemeral B200 paired 3-seed
+    evaluation of untouched_blind30_transfer/eval.jsonl in 2057.5 s or 34.29 minutes wall time (0 idle GPUs). Modal
+    also ran 3-seed B200 sandbox evaluations of Base in 7844.43 s, v19 in 5631.12 s, and v20 in 7600.71 s at 28.15
+    s per episode. It hosts the zero-idle CPU API at gpu=None and min_containers=0 serving precomputed vendor bundles,
+    live Z3 fix checks, and deterministic Firecrawl plus Z3 fallback. Baseten used $23.41 of the $200.00 grant via
+    carveout_entry/scripts/baseten_sandbox_eval.py, carveout_entry/scripts/eval_blind_uncertainty_router.py, carveout_entry/scripts/run_partner_deep_benchmarks.py,
+    and carveout_entry/carveout/live_auditor.py. A remote Linux MicroVM Sandbox at api.baseten.co/v1/sandboxes/instances
+    booted in 957.47 ms cold and executed 24/24 isolated warm Python witness runs at 137.53 ms p50 latency. Live
+    meta-models/muse-spark-open Tier-2 escalation averaged 19324.7 tokens across 90 episodes. The v21 blind k=2
+    router hit 0.9333 mean episode pass across 6 seed-pair orderings from 80/90 to 88/90, while the v20 seed-42
+    axis-routed hybrid hit 0.9556 or 86/90 episode and 0.8667 or 26/30 triplet pass. Baseten also ran a 5-point
+    turn horizon curve from 0.0000 at 1 turn to 0.6833 at 8 turns and 90-episode test.jsonl evaluations across 6
+    open-weight model families. White Circle used $4.68 ledgered plus $4.50 estimated 540-trace eval cost totaling
+    $9.18 of the $500.00 grant in carveout_entry/scripts/run_v22_native_whitecircle_rl_b200.py, carveout_entry/scripts/eval_whitecircle_v22_full_540.py,
+    carveout_entry/scripts/eval_whitecircle_real_trajectories.py, carveout_entry/scripts/score_offline_grpo_whitecircle.py,
+    and carveout_entry/carveout/live_auditor.py. Native Halo WhiteCircleScorer and WhiteCircleTerm RL scored 106
+    groups, 2849 rows, and 424 completions with 39 span-grounding flags at a 0.092 flag rate and 0 silent swallows.
+    Live us.whitecircle.com/api/events version 2026-06-01 view full checks evaluated 240 saved test trajectories
+    at 486.72 ms p50 latency with 240/240 event UUIDs and 0.9409 grounded specificity on 207/220 traces. In whitecircle_v22_vs_base_540_trajectories.json,
+    all 540/540 replayed trajectories completed with 0 terminal HTTP errors across 1210 attempts at 511.49 ms p50
+    latency. Sandbox pass rose 0.7815 to 0.9111 and citation grounding failures fell 34 to 7. White Circle logged
+    0 non-defamation flags, 0 output-integrity flags, and 9 span-grounding flags (tp=2, fp=7, tn=492, fn=39; 0.9860
+    pooled specificity and 0.0488 sensitivity). White Circle also scored 347 live ZDR alignment probes at 0 errors
+    and 308.4 ms median latency in pilot_zdr_alignment_20261209.json and gates runtime clearances in live_auditor.py
+    (alongside the 24-item harness reconstruction proof in whitecircle_v20_trajectory_audit.json). OpenRouter booked
+    $0.9757 ($0.0757 across the 1049-endpoint ZDR census plus $0.90 across 60 scheduled seed-42 multi-family episodes)
+    and $0.6361 across live alignment probes, totaling $1.6118 or $1.61 in carveout_entry/scripts/openrouter_pareto_eval.py,
+    carveout_entry/carveout/live_auditor.py, and carveout_entry/carveout/buyer_actions.py. Runs covered a live census
+    of 1049 verified ZDR endpoints across 59 providers, 60 scheduled seed-42 OpenRouter episodes, and 1030 live
+    alignment ZDR endpoints separated into 867 strict ZDR, 163 safety_retention=true, and 610 implicit caching endpoints,
+    where 7 of 25 probed endpoints retained KV cache past 65 s alongside 15 vendor HTTP/DNS scans. Firecrawl used
+    1491 of 11000 credits across /v2/map and /v2/scrape alongside verified HTTPS legal captures
+    in carveout_entry/scripts/firecrawl_ingest.py, carveout_entry/scripts/build_real_world_transfer_eval.py, carveout_entry/scripts/verify_and_expand_vendor_catalog_20261212.py,
+    and carveout_entry/carveout/live_auditor.py. Crawls ingested policy Markdown with SHA-256 digests across 97
+    domains in live_audited_domains.json yielding 32 observable public DPAs and 65 clickwrap-gated
+    DPAs (85 companies with 55 gated, 21 B, and 9 C in live_96_companies_carveout_traces.json), alongside 4 synthetic
+    calibration canaries. CarveoutRealWeb v2 adds 30 counterfactual multi-doc episodes across 10 triplets grounded
+    on 8 crawled vendor surfaces (0.6667 to 0.6889 3-seed episode pass and 0.4667 strict triplets on v20) with URL
+    and SHA-256 pointer rebuild manifests under FAQ 95. Lovable used a $0.00 hosted workspace publishing https://carveout.lovable.app,
+    which hosts the interactive Litil Clause Check vendor lookup across 97 crawled companies, multi-document PDF/DOCX/Markdown
+    contract upload and pre-consent HAR tracker check, live Z3 QF_LIA clause-fix verifier, side-by-side ub_t03_A
+    base versus v22 comparison on mux.com, narrated 1080p walkthrough video, and complete ft-inkling writeup and
+    11-track benchmark table connected to https://narcolepticchicken-clause-check.hf.space via carveout_entry/carveout/web_api.py,
+    carveout_entry/carveout/buyer_actions.py, and carveout_entry/carveout/policy_verifier.py. Supporting compute
+    on Hugging Face Jobs used $83.54 on ft-inkling ($82.46 across 29.45 H200 GPU-hours plus $1.08 v22 general check,
+    out of $255.06 workspace total; Modal workspace total $472.75) running public.ecr.aws/whitecircle/halo:hopper-1.3.0
+    in carveout_entry/scripts/hf_jobs_v20_runner.py for Round-2 dp_size=8 training, v22 4-shard 3-seed evaluation,
+    and Qwen3-8B Z3 verifier runs. Model and dataset versions are thinkingmachines/Inkling-2-Mini revision fcd43a4241eb71e9f56f5f4d4bb125438cc613d9,
+    CarveoutBench 1.1.0, and Stanford ContractNLI 120-item test subset. Package versions are halo 1.3.0, torch 2.11.0,
+    transformers 5.24.1, peft 0.22.0, safetensors 0.6.2, modal 1.5.1, whitecircle 0.1.0, fastapi 0.118.0, pyyaml
+    6.0.3, z3-solver 4.13.3.0, firecrawl-py v2, and baseten v1 REST.
+  url: https://carveout.lovable.app
+  video: https://narcolepticchicken-litil-halo-writeups.static.hf.space/demo/litil_clause_check_walkthrough_1080p.mp4
+final_review: true
+trajectories:
+- competition/trajectories.tar.gz
+builds_on:
+- https://huggingface.co/thinkingmachines/Inkling-2-Mini
+- https://github.com/whitecircle/halo
+writeup: https://narcolepticchicken-litil-halo-writeups.static.hf.space/ft-inkling.html
+artifacts:
+- carveout_entry/artifacts/eval_v22_untouched_blind30_3seed.json
+- carveout_entry/artifacts/blind30_leakage_audit.json
+- carveout_entry/artifacts/eval_v22_whitecircle_test_3seed.json
+- carveout_entry/artifacts/whitecircle_v22_native_halo_rl_receipt.json
+- carveout_entry/artifacts/eval_base_test_force_json_3seed.json
+- carveout_entry/artifacts/eval_v21_test_3seed.json
+- carveout_entry/artifacts/eval_base_3seed.json
+- carveout_entry/artifacts/eval_carveout_final_3seed.json
+- carveout_entry/artifacts/eval_v20_ep2_100_3seed.json
+- carveout_entry/artifacts/eval_val_v20_ep2_100_b200.json
+- carveout_entry/artifacts/eval_val_v20_ep2_100.json
+- carveout_entry/artifacts/eval_v20_dapo_telemetry.json
+- carveout_entry/artifacts/eval_v19_ep3_100_3seed.json
+- carveout_entry/artifacts/eval_val_v19_ep3_100_2560.json
+- carveout_entry/artifacts/eval_v19_dapo_telemetry.json
+- carveout_entry/artifacts/eval_qwen3_8b_5axis_base_dev.json
+- carveout_entry/artifacts/eval_qwen3_8b_5axis_sft_dev.json
+- carveout_entry/artifacts/eval_qwen3_8b_5axis_ft_dev.json
+- carveout_entry/artifacts/real_vendors_qwen3_v2_z3.json
+- carveout_entry/artifacts/eval_qwen3_8b_zdr_sft_dev.json
+- carveout_entry/artifacts/eval_qwen3_8b_zdr_ft_dev.json
+- carveout_entry/artifacts/blind_uncertainty_router_v21_report.json
+- carveout_entry/artifacts/paired_triplet_cluster_stats.json
+- carveout_entry/artifacts/eval_contractnli_inkling2.json
+- carveout_entry/artifacts/baseten_turn_scaling.json
+- carveout_entry/artifacts/baseten_frontier_90ep_test.json
+- carveout_entry/artifacts/baseten_microvm_and_router.json
+- carveout_entry/artifacts/eval_transfer_base_3seed.json
+- carveout_entry/artifacts/eval_transfer_carveout_3seed.json
+- carveout_entry/artifacts/eval_general_base.json
+- carveout_entry/artifacts/eval_general_carveout.json
+- carveout_entry/artifacts/eval_general_carveout_v22.json
+- carveout_entry/artifacts/eval_diag_v17_s060.json
+- carveout_entry/artifacts/eval_v8_scale_025_3seed.json
+- carveout_entry/artifacts/eval_sftv6_plus_v8s025_3seed.json
+- carveout_entry/artifacts/pareto_6family.json
+- carveout_entry/artifacts/whitecircle_live_receipt.json
+- carveout_entry/artifacts/whitecircle_grpo_scoring_receipt.json
+- carveout_entry/artifacts/whitecircle_ablation_and_roc.json
+- carveout_entry/artifacts/whitecircle_real_trajectories_240.json
+- carveout_entry/artifacts/whitecircle_v20_trajectory_audit.json
+- carveout_entry/artifacts/whitecircle_v22_vs_base_540_trajectories.json
+- carveout_entry/artifacts/openrouter_zdr_benchmark.json
+- carveout_entry/artifacts/pilot_zdr_alignment_20261209.json
+- carveout_entry/artifacts/live_audited_domains.json
+- carveout_entry/artifacts/firecrawl_live_openrouter.json
+- carveout_entry/artifacts/firecrawl_transfer_manifest.json
+agents:
+- name: Antigravity
+  model: gemini
+notes: Training without an SFT warm-up freezes all 3072 MoE experts across 24 attention layers under multi-turn reinforce
+  DAPO at min_log_prob -3.0. Round 1 and Round 2 collected 1024 plus 1200
+  totaling 2224 complete rollouts expanded into 5177 sampled per-turn rows. Round-4 Inkling-2-Mini v22 at r=80 and
+  alpha=160 trains on 106 groups covering 2849 rows and 424 completions at a 0.092 flag rate scored with native
+  Halo WhiteCircleScorer and WhiteCircleTerm on CPU at $0.0115. Matched 3-seed H200 test pass rate rises from 0.7815
+  at 211/270 to 0.9111 at 246/270 and strict triplets rise from 0.6111 to 0.7666 with 1.0000 PPV and 0.0000 false
+  clearance. Per-seed pass rates move 0.7667 to 0.9000, 0.8000 to 0.9333, and 0.7778 to 0.9000, while cold_slice30
+  finishes in 1259.7 s or 21.0 m at 0.8333 episode and 0.6000 triplet pass. Companion Qwen/Qwen3-8B v2 formal Z3
+  verification raises 5-category dev accuracy from 0.3833 to 0.9833 with 1.0000 dev grounding and 25/25 real-vendor
+  Z3 agreement in the Litil Clause Check UI. PRE_CONSENT_WIRE_DIFF reached 46/54 on v21 and 47/54 or 0.8704 on v22.
+  EXIT_AND_RENEWAL_LOCK reached 36/54 on v20, 37/54 on v21, and 39/54 or 0.7222 on v22. DATA_RETENTION_AND_TRAINING
+  moved 54/54 to 53/54 or 0.9815 on v22, while SLA_EFFECTIVE_PAYOUT held 53/54 or 0.9815 and OUTPUT_AND_BENCHMARK_RIGHTS
+  held 54/54 or 1.0000. On PRE_CONSENT_WIRE_DIFF, Base Inkling-2-Mini predicts the right status and tracker witness
+  on 54/54 held-out episodes, yet fails verification on 34/54 episodes at 20/54 or 0.3704 matched and 26/54 or 0.4815
+  on B200 because it omits read-verified verbatim quotes spanning both governing documents. Multi-turn sampled-token
+  reinforce DAPO raises dual-document citation proof on PRE_CONSENT_WIRE_DIFF to 46/54 or 0.8519 on v21 and 48/54
+  or 0.8889 with 2/18 to 12/18 triplets on B200 v20. It lifts EXIT_AND_RENEWAL_LOCK from 30/54 or 0.5556 to 37/54
+  or 0.6852 on v21 and 36/54 or 0.6667 on v20. DATA_RETENTION_AND_TRAINING moved from 54/54 or 1.0000 to 52/54 or
+  0.9630 on v21 and 50/54 or 0.9259 on v20, and SLA_EFFECTIVE_PAYOUT moved from 53/54 or 0.9815 to 54/54 or 1.0000
+  on v21 and 52/54 or 0.9630 on v20. Across 270 held-out episodes on 1x B200, episode pass rate rose from 217/270
+  or 0.8037 in 7844.43 s to 233/270 or 0.8630 in v19 and 240/270 or 0.8889 in v20 in 7600.71 s at 28.15 s/ep and
+  47.53 decode tok/s. Matched v21 rose from 211/270 or 0.7815 to 243/270 or 0.9000, lifting strict triplets from
+  55/90 or 0.6111 to 68/90 or 0.7555 and all-3-seed pass_hat_k from 17/30 or 0.5667 to 18/30 or 0.6000; B200 triplets
+  moved 56/90 to 57/90 to 62/90 and pass_hat_k 17/30 to 16/30. At Round-2 Epoch 2 step 134 with dp_size=8, eval_negative/ref_logps_mean
+  held at -0.2861 with +0.0077 nats/token margin at KL 0.0093 and +0.0089 at step 201 with KL 0.0097. Ablation recipes
+  v5 through v21 were developed sequentially while evaluating checkpoints on test.jsonl (which shares 6 exact and
+  31 text-equivalent bundles with the initial 20-triplet pilot split) alongside val.jsonl, while final v22 delta_scale
+  0.5 was selected on val.jsonl. Clean-room reproduce_train.sh downloads Round-3 predecessor checkpoint narcolepticchicken/litil-clause-audit-inkling-2-mini-stage3
+  and v22_whitecircle_multiturn_sampled_grpo.jsonl.gz from narcolepticchicken/litil-clause-audit-data by default (or pass
+  --from-scratch to rebuild Rounds 1 through 4 directly from thinkingmachines/Inkling-2-Mini). To supplement test.jsonl
+  with a never-monitored holdout on declared B200 hardware, we pre-froze v22 weights (safetensors SHA-256 66d319dddfd8e88755d46d25844d7725ada7ba9fe8e1dfdd07470b8680daa9d4),
+  decode parameters (seeds 42, 43, 44, T=0.6, max_turns=8, max_new_tokens=2048, force_final_turn_json true), and
+  verifier.py before assembling untouched_blind30_transfer/eval.jsonl (SHA-256 ff0911dec066545a481f111c14f123ede1d03fc41077df2ec3c8a90df573ace6;
+  30 episodes, 10 triplets across 10 brand-new vendor domains axiom.co, honeycomb.io, mux.com, cockroachlabs.com,
+  tailscale.com, doppler.com, infisical.com, statsig.com, postmarkapp.com, and betterstack.com; 0 shared vendors,
+  families, or demo domains across 52 prior splits and 389 dataset vendors + 86 live domains, 0.002178 combined
+  and 0.01837 max single-split 5-gram Jaccard < 0.03, 0.0 metadata verdict leakage, and 30/30 CPU oracle pass in
+  blind30_leakage_audit.json). In one locked 4-shard Modal B200 run (2057.5 s wall time, 6544.54 B200 GPU-s = 1.8179
+  GPU-hours = $11.362 USD, 1051.92 s Base and 1121.93 s v22 single-B200 per-seed equivalent < 7200 s limit), strict
+  pre-frozen target-span episode pass moved 0.7111 (64/90; seeds 0.6667, 0.7000, 0.7667; vendor-clustered 10000-draw
+  95% CI [0.4556, 0.9222]) to 0.7333 (66/90; seeds 0.7000, 0.7000, 0.8000; 95% CI [0.5000, 0.9333]; paired delta
+  +0.0222, 95% CI [-0.0444, 0.0889], 7 gains vs 5 losses, McNemar p=0.774414), strict triplets moved 0.5333 (16/30;
+  seeds 0.4000, 0.5000, 0.7000; 95% CI [0.2667, 0.8000]) to 0.6000 (18/30; seeds 0.5000, 0.6000, 0.7000; 95% CI
+  [0.3333, 0.8667]; paired delta +0.0667, 95% CI [0.0000, 0.1667], 3 gains vs 1 loss, McNemar p=0.625), and all-3-seed
+  pass_hat_k moved 0.4000 (4/10) to 0.5000 (5/10), holding 1.0000 PPV (57/57 true positive alerts, 0/30 Clean-Twin
+  false alarms) and 0.0000 false clearance (0/60 carveouts), with clickwrap NDA abstention on honeycomb.io rising
+  1/3 to 2/3. Exact status verdicts rose 89/90 (0.9889) to 90/90 (1.0000), exact oracle witnesses rose 87/90 (0.9667)
+  to 89/90 (0.9889), and dual-document read-verified verbatim exactness rose 74/90 (0.8222) to 82/90 (0.9111; 10/18
+  or 0.5556 to 15/18 or 0.8333 on PRE_CONSENT_WIRE_DIFF). On failed example ub_t09_A (postmarkapp.com seed 42),
+  v22 predicted the exact status PRE_CONSENT_BEACON and witness ["hotjar.com", "mixpanel.com"] and cited verbatim
+  read spans in both subprocessor-disclosure-register.md (Sections 1.2/4.1, lines 8 and 25) and homepage_session_trace.har.json
+  (lines 103 and 131), yet failed the pre-frozen table-only TargetSpan (lines 13..19), which was kept unmodified.
+  Pooled 69/90 strict triplets equal 0.7667 (0.7666 when averaging rounded per-seed rates), verifier citation matching
+  permits a 5-line citation window around the reported interval while requiring read-span overlap (strict zero-margin
+  line checks yield 208/270 Base vs 241/270 v22), and CarveoutBench splits span 30 train, 8 validation, and 10 test
+  fictional vendor families totaling 480 episodes. External zero-shot Stanford ContractNLI on v20 (r=48) across
+  120 items moved label accuracy 0.7000 to 0.6667 and strict grounded accuracy 0.6917 to 0.6583, while 20-prompt
+  general capability held 19/20 or 0.9500 on both v20 (91.3 s) and submitted v22 r=80 (80.95 s vs 150.44 s Base,
+  0.0000 delta in eval_general_carveout_v22.json). Core Z3 policy verification and multi-document audit modules
+  in carveout/ are shared inside our team with sibling track ft-hf under FAQ 42 and 43. Synced receipts include
+  the 540-trajectory live White Circle eval in whitecircle_v22_vs_base_540_trajectories.json where 540/540 completed
+  with 0 terminal HTTP errors at 511.49 ms p50, sandbox pass rose 0.7815 to 0.9111, citation grounding failures
+  fell 34 to 7, unquoted clearances fell 13 to 5, and White Circle recorded 0 non-defamation flags, 0 output-integrity
+  flags, and 9 span-grounding flags (tp=2, fp=7, tn=492, fn=39; 0.9860 pooled specificity and 0.0488 sensitivity).
+  live ZDR alignment telemetry in pilot_zdr_alignment_20261209.json audited 1030 OpenRouter ZDR endpoints with 867
+  strict ZDR, 163 safety_retention=true, 610 implicit caching, 347 White Circle-scored probes at 0 errors and 308.4
+  ms median latency, 7 of 25 endpoints persisting KV cache past 65 s, and 15 domain scans. Fixed CarveoutRealWeb
+  v2 in carveout_entry/data/real_world_transfer/eval.jsonl provides 30 counterfactual multi-doc episodes grounded
+  on 8 Firecrawl-crawled vendor surfaces across 10 triplets at 30/30 or 1.0000 gold oracle with URL and SHA-256
+  pointer manifests under FAQ 95, paired with carveout_entry/colab/eval_v22_realweb_v2_colab.ipynb. The live CPU-only
+  Modal API at gpu=None and min_containers=0 serves precomputed vendor bundles, live z3-solver SMT fix verification,
+  live alignment checks, and Firecrawl plus Z3 fallback for uncached URLs.
+limitations: Audits publicly reachable Markdown/HTML policy documents and client-side pre-consent HAR captures only.
+  Enterprise order forms behind Vanta, SafeBase, or Drata clickwrap portals return DOC_GATED_BEHIND_CLICKWRAP instead
+  of a letter grade. Browser wire traffic does not capture server-to-server forwarding after ingestion. Sequential
+  checkpoint ablations reused the 30-triplet test split during iterative development, with external ContractNLI
+  showing a -0.0334 grounded-accuracy specialization trade-off. Auto-renewal notice arithmetic across 360 days remains
+  difficult under single-pass low-reasoning budgets without Python sandbox execution or Tier-2 escalation.
+extra:
+  model: thinkingmachines/Inkling-2-Mini

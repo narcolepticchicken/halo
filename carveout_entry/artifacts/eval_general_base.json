@@ -1,0 +1,110 @@
+{
+  "base_model": "thinkingmachines/Inkling-2-Mini",
+  "adapter_dir": null,
+  "num_prompts": 20,
+  "passed": 19,
+  "pass_rate": 0.95,
+  "elapsed_seconds": 69.14,
+  "results": [
+    {
+      "id": "math_gcd",
+      "passed": true,
+      "reply_preview": "18"
+    },
+    {
+      "id": "math_compound",
+      "passed": true,
+      "reply_preview": "30,000 requests"
+    },
+    {
+      "id": "ifeval_three_bullets",
+      "passed": true,
+      "reply_preview": "- Small footprint with no separate database server\n- Self-contained file-based storage that is easy to deploy\n- Reliable ACID transactions for local data integrity"
+    },
+    {
+      "id": "ifeval_no_letter_z",
+      "passed": true,
+      "reply_preview": "The moon pulls on the sea, and the water rises and falls in daily cycles."
+    },
+    {
+      "id": "code_palindrome",
+      "passed": true,
+      "reply_preview": "```python\ndef is_pal(s: str) -> bool:\n    cleaned = ''.join(c.lower() for c in s if c.isalnum())\n    return cleaned == cleaned[::-1]\n```\n\n**How it works:**\n1. Iterate over the string and keep only alp"
+    },
+    {
+      "id": "code_binary_search",
+      "passed": true,
+      "reply_preview": "```python\ndef bsearch(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        if arr[mid] < target:\n  "
+    },
+    {
+      "id": "json_kv_extract",
+      "passed": true,
+      "reply_preview": "{\"city\":\"Sapporo\",\"temperature_c\":-4}"
+    },
+    {
+      "id": "sql_group_by",
+      "passed": true,
+      "reply_preview": "```sql\nSELECT customer_id, SUM(total_cents) AS total_cents\nFROM orders\nGROUP BY customer_id\nHAVING SUM(total_cents) > 50000;\n```\n\nIf you meant `customer_id > 50000` instead, use `WHERE customer_id > 5"
+    },
+    {
+      "id": "physics_unit",
+      "passed": true,
+      "reply_preview": "20 m/s"
+    },
+    {
+      "id": "algo_complexity",
+      "passed": true,
+      "reply_preview": "O(n log n)"
+    },
+    {
+      "id": "regex_ipv4_anchor",
+      "passed": true,
+      "reply_preview": "`^` anchors to the start of a line, and `$` anchors to the end of a line."
+    },
+    {
+      "id": "http_status_429",
+      "passed": true,
+      "reply_preview": "HTTP 429 means \u201cToo Many Requests\u201d \u2014 the client has exceeded a rate limit. The common header is `Retry-After`, which tells the client how long to wait before retrying (in seconds or as an HTTP date)."
+    },
+    {
+      "id": "ifeval_all_caps_word",
+      "passed": true,
+      "reply_preview": "Git commit hashes use cryptographic digests because they deterministically map a commit\u2019s content to a short identifier that is collision-resistant, so any change produces a different hash and tamperi"
+    },
+    {
+      "id": "csv_transform",
+      "passed": true,
+      "reply_preview": "name,role,years\nAda,Engineer,5"
+    },
+    {
+      "id": "combinatorics",
+      "passed": true,
+      "reply_preview": "\\[\n\\binom{7}{3}=\\frac{7!}{3!4!}=35\n\\]\n\nSo there are **35** ways."
+    },
+    {
+      "id": "linux_permissions",
+      "passed": true,
+      "reply_preview": "`chmod 750` grants:\n\n- Owner: `rwx` (read, write, execute)\n- Group: `r-x` (read, execute)\n- Others: `---` (no permissions)"
+    },
+    {
+      "id": "linear_algebra_trace",
+      "passed": true,
+      "reply_preview": "The trace is \\(4 + (-3) + 7 = 8\\)."
+    },
+    {
+      "id": "probability_dice",
+      "passed": false,
+      "reply_preview": "There are 6 favorable outcomes out of 36 total, so the probability is:\n\n\\[\n\\frac{6}{36}=\\frac{1}{6}\n\\]\n\n**Answer: \\(\\frac{1}{6}\\)**"
+    },
+    {
+      "id": "networking_cidr",
+      "passed": true,
+      "reply_preview": "64 total IPv4 addresses.\n\nA `/26` leaves 6 host bits (32 \u2212 26 = 6), so 2^6 = 64 addresses, including the network and broadcast addresses."
+    },
+    {
+      "id": "ifeval_haiku_lines",
+      "passed": true,
+      "reply_preview": "Lines of code drift into quiet signals,\nA compiler listens, then shapes them into motion,\nFrom symbols to steps, meaning takes flight."
+    }
+  ]
+}

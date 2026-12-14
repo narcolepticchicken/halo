@@ -1,0 +1,411 @@
+{
+  "scenes": [
+    {
+      "scene": 1,
+      "id": "founder_intro",
+      "title": "Litil Clause Check",
+      "target_seconds": 21,
+      "voiceover": "Before connecting an AI tool to private code or customer data, teams look for Zero Data Retention: prompts deleted right away and never used for training. In practice, buried contract terms, thirty-day abuse logs, prompt caches, or backup model routes often keep your data anyway. Real AI safety starts before your first prompt leaves, so Litil Labs built Litil Clause Check on White Circle Halo.",
+      "slide": {
+        "eyebrow": "LITIL LABS  |  BUILT ON WHITE CIRCLE HALO",
+        "kicker": "LITIL LABS  |  BUILT ON WHITE CIRCLE HALO",
+        "headline": "Litil Clause Check",
+        "subhead": "Verify whether a vendor's Zero Data Retention promise actually holds up across its legal fine print and live AI model routes.",
+        "pillars": [
+          {
+            "title": "The Zero-Retention Trap",
+            "detail": "Vendors advertise Zero Data Retention while buried terms, abuse logs, caches, or backup routes keep prompts"
+          },
+          {
+            "title": "Why It Matters",
+            "detail": "Once private source code or customer records leave under a hidden loophole, you cannot take them back"
+          },
+          {
+            "title": "97 Vendors & Model Routes",
+            "detail": "Checks every legal page a vendor publishes plus live Zero Data Retention model providers"
+          },
+          {
+            "title": "One-Click Fixes",
+            "detail": "Draft clean contract edits and copy safe Zero Data Retention API settings at carveout.lovable.app"
+          }
+        ]
+      }
+    },
+    {
+      "scene": 2,
+      "id": "the_problem",
+      "title": "Why Teams Get Burned",
+      "target_seconds": 17,
+      "voiceover": "Here's why teams get burned. A vendor's homepage promises no data storage, no training on prompts, and refunds during outages. Then five separate legal pages undo those promises. Buried definitions keep prompts and error logs for one year and cap outage refunds at zero dollars, while general AI chatbots fall for the front-page summary.",
+      "slide": {
+        "eyebrow": "WHY TEAMS GET BURNED",
+        "headline": "A vendor's real rules are split across five legal pages that undo its website promises",
+        "left_title": "What the website promises",
+        "left_items": [
+          "Zero Data Retention: we do not store your prompts or files",
+          "We never train AI models on customer data",
+          "Guaranteed refunds if our service goes down"
+        ],
+        "right_title": "What the buried fine print actually says",
+        "right_items": [
+          "Definitions quietly relabel your prompts and error logs so they can be kept for a full year",
+          "Online terms override your signed agreement and allow sharing with outside hosts",
+          "Exclusions cap your actual outage refund at zero dollars and ban public reviews"
+        ],
+        "footer_note": "General AI chatbots fall for the front-page promise, miss rules spread across pages, and make up quotes."
+      }
+    },
+    {
+      "scene": 3,
+      "id": "how_we_solved_it",
+      "title": "What Litil Clause Check Is & How It Works",
+      "target_seconds": 19,
+      "voiceover": "Litil Clause Check is a web app built in Lovable that audits 97 vendors' legal terms, checks live Zero Data Retention model routes, and edits risky clauses. Firecrawl gathers every legal page a vendor publishes. We trained four custom open-weight models in White Circle Halo on Modal GPUs, paired them with automated rule checks to catch contradictions, and serve live checks through Baseten, OpenRouter, and White Circle's safety guardrails.",
+      "slide": {
+        "eyebrow": "WHAT LITIL CLAUSE CHECK IS & HOW IT WORKS",
+        "headline": "Litil Clause Check checks 97 vendors' legal terms, tests Zero Data Retention routes, and rewrites bad clauses",
+        "stages": [
+          {
+            "step": "01",
+            "partner": "Firecrawl Web Crawler",
+            "headline": "Gather All 97 Vendors' Legal Pages",
+            "detail": "Collects each vendor's terms of service, privacy policy, data agreement, uptime rules, and outside host list."
+          },
+          {
+            "step": "02",
+            "partner": "White Circle Halo on Modal GPUs",
+            "headline": "Train 4 AI Models on Real Quotes",
+            "detail": "Trains four open-weight models on cloud GPUs, rewarding answers only when quotes match the vendor's text word for word."
+          },
+          {
+            "step": "03",
+            "partner": "Automated Conflict Checker",
+            "headline": "Catch Clauses That Contradict Each Other",
+            "detail": "Checks the extracted rules in code whenever fine print quietly undoes a front-page promise."
+          },
+          {
+            "step": "04",
+            "partner": "Baseten & OpenRouter on Lovable",
+            "headline": "Check Vendors & Edit Clauses Live",
+            "detail": "Runs the trained models inside the Lovable web app at carveout.lovable.app."
+          }
+        ]
+      }
+    },
+    {
+      "scene": 4,
+      "id": "live_app_walkthrough",
+      "title": "How Litil Clause Check Works",
+      "target_seconds": 48,
+      "voiceover": "Here's how the app works. First, pick any of the 97 vendors, like Cursor, to see in plain English what data is safe to send. Click any warning to open the exact highlighted contract line showing abuse-log retention or models that keep prompts. Second, open Paste Clause to test a contract with a twenty-four-thousand-dollar annual fee and a hidden one-year prompt-storage loophole. One click runs our Halo-trained clause editor, crossing out only the one-year storage and training language while leaving the fee and seat count untouched. Third, open AI Routing and Retention on OpenRouter to see which model providers keep logs or cache prompts, and copy locked-down Zero Data Retention API settings.",
+      "slide": null
+    },
+    {
+      "scene": 5,
+      "id": "santa_mode",
+      "title": "Santa Mode",
+      "target_seconds": 14,
+      "voiceover": "For the holidays, flip on Santa Mode to switch into Litil Claus Check, spelled like Santa Claus. It sorts vendors onto Naughty or Nice lists, lets you test a sample Santa Clause contract that hides training rights on letters to Santa, and writes up the findings in rhyme while keeping every exact quote and conflict check intact.",
+      "slide": null
+    },
+    {
+      "scene": 6,
+      "id": "four_models_scorecard",
+      "title": "So Why Do You Need Custom Models for This?",
+      "target_seconds": 40,
+      "voiceover": "So why do you need custom models for this? Contract work comes down to precision: keeping your contract promises safe is just as important as keeping your data safe. General AI models miss buried overrides, or rewrite half a clause and change your deal terms. Training four custom models in White Circle Halo gave us precision on both jobs. On held-out contract checks, Inkling-2-Mini climbs from 78.15 to 91.11 percent across 270 runs, and never marks a risky contract safe. Qwen3-8B improves 10.49 times from 5.13 to 53.85 percent across 27 unseen vendors, and reaches 86.67 percent on held-out checks. For surgical edits, Muse-Glimmer-30B climbs from 20.74 to 82.96 percent and Ministral-3-8B climbs from 0 to 69.26 percent across all four clause checks, editing under 23 percent of words. Muse-Glimmer-30B kept every commercial figure intact across all 270 runs, and every passing Ministral-3-8B edit did too.",
+      "slide": {
+        "eyebrow": "SO WHY DO YOU NEED CUSTOM MODELS FOR THIS?",
+        "headline": "Precision: keeping your contract promises safe is just as important as keeping your data safe",
+        "cards": [
+          {
+            "track": "Thinking Machines Track · 3 Seeds",
+            "model": "Inkling-2-Mini",
+            "role": "Multi-page contract & tracker reviewer",
+            "method": "Trained in Halo with White Circle policy guardrails",
+            "base_pct": 78.15,
+            "val_pct": 91.11,
+            "metric_line": "78.15% -> 91.11% pass across 270 test runs (3 seeds)",
+            "sub_metric": "0 risky contracts marked safe across 270 tested runs"
+          },
+          {
+            "track": "Hugging Face Track · 3 Seeds",
+            "model": "Qwen3-8B",
+            "role": "Full-policy quote & rule finder",
+            "method": "Trained to cite exact lines on unseen vendors",
+            "base_pct": 5.13,
+            "val_pct": 53.85,
+            "metric_line": "5.13% -> 53.85% accuracy on 27 unseen vendors (10.49x)",
+            "sub_metric": "86.67% on held-out checks | 100% automated rule checks"
+          },
+          {
+            "track": "Meta Track · 3 Seeds",
+            "model": "Muse-Glimmer-30B",
+            "role": "Targeted contract clause editor",
+            "method": "Edits 22.6% of words (vs 43.5% on base model)",
+            "base_pct": 20.74,
+            "val_pct": 82.96,
+            "metric_line": "20.74% -> 82.96% passing all 4 clause checks",
+            "sub_metric": "100% of pricing and commercial deal terms preserved"
+          },
+          {
+            "track": "Mistral Track · 3 Seeds",
+            "model": "Ministral-3-8B",
+            "role": "Fast live clause editor",
+            "method": "Edits 22.9% of words (vs 65.1% on base model)",
+            "base_pct": 0.0,
+            "val_pct": 69.26,
+            "metric_line": "0.00% -> 69.26% passing all 4 clause checks",
+            "sub_metric": "95.56% deal terms overall | 100% on all 187 passing edits"
+          }
+        ]
+      }
+    },
+    {
+      "scene": 7,
+      "id": "halo_speedups",
+      "title": "Why Making Halo Faster Matters",
+      "target_seconds": 38,
+      "voiceover": "Training AI models to read whole fifty-page contracts at once normally runs out of GPU memory and stalls on slow data loading, so we sped up White Circle Halo across all seven optimization tracks. Across certified three-run benchmarks, 16-core CPU tokenization runs 66.30 times faster at 198.5 million tokens per second on Gemma-4, and CPU data loading runs 36.68 times faster on GPT-OSS and 31.34 times faster on Mistral. GPU training runs 4.57 times faster on Inkling-2-Mini, 3.46 times faster on Qwen3-4B, 2.81 times faster on Muse-Glimmer-30B, and 2.20 times faster on Nemotron, and 3-GPU weight sync runs 2.18 times faster on GPT-OSS, fitting full fifty-page contracts on a single GPU without running out of memory.",
+      "slide": {
+        "eyebrow": "WHY MAKING HALO FASTER MATTERS  |  ALL 7 TRACKS CERTIFIED",
+        "headline": "Faster 16-core tokenization & data loading (31.34x to 66.30x), 2.20x to 4.57x single-GPU training, and 2.18x 3-GPU weight sync",
+        "unlock_pills": [
+          "31.34x to 66.30x faster 16-core CPU tokenization & data loading",
+          "2.20x to 4.57x faster single-GPU training & 2.18x faster 3-GPU weight sync",
+          "Whole 50-page vendor contracts (32,768 tokens) now fit on a single GPU without running out of memory"
+        ],
+        "hero_banner": "Whole 50-page vendor contracts (32,768 tokens) now fit on a single GPU without running out of memory"
+      }
+    },
+    {
+      "scene": 8,
+      "id": "closing_loop",
+      "title": "Practical AI Safety on White Circle Halo",
+      "target_seconds": 17,
+      "voiceover": "That tackles AI safety on two fronts: keeping private prompts out of contract loopholes and unsafe backup routes, and never giving a risky contract a false all-clear across 270 tested checks. Try Litil Clause Check, trained in White Circle Halo and protected by live White Circle policy guardrails, at carveout.lovable.app.",
+      "slide": {
+        "eyebrow": "PRACTICAL AI SAFETY  |  BUILT ON WHITE CIRCLE HALO",
+        "headline": "Practical AI safety: protect where prompts go and catch risky terms across tested contracts",
+        "loop_nodes": [
+          "Whole-Contract Halo Speedups (31.34x-66.30x CPU, 2.18x-4.57x GPU)",
+          "4 Custom Models Trained with White Circle Policy Guardrails",
+          "0 Risky Contracts Marked Safe Across 270 Tested Runs",
+          "Safe Vendor Terms & Locked-Down AI Routing on Lovable"
+        ],
+        "cta": "carveout.lovable.app  |  Litil Labs"
+      }
+    }
+  ],
+  "x_cards": {
+    "card_1": {
+      "filename": "x_card_1_ft_inkling_flagship.png",
+      "eyebrow": "WHITE CIRCLE HALO COMPETITION  |  THINKING MACHINES TRACK",
+      "headline": "Inkling-2-Mini climbs from 78.15% to 91.11% on multi-page contract checks",
+      "subhead": "Practical AI safety in Halo 1.3.0: cross-checks vendor terms, Zero Data Retention claims, and trackers with 0 risky contracts marked safe across 270 runs",
+      "bars": [
+        {
+          "label": "New Contract Reviews (270 test runs, 3 seeds)",
+          "before": 78.15,
+          "after": 91.11,
+          "unit": "%"
+        },
+        {
+          "label": "Paired Loophole vs Clean Twin Tests (90 sets)",
+          "before": 61.11,
+          "after": 76.66,
+          "unit": "%"
+        },
+        {
+          "label": "Unseen Vendor Quote Checks (10 unseen vendors)",
+          "before": 82.22,
+          "after": 91.11,
+          "unit": "%"
+        },
+        {
+          "label": "Pre-Consent Website Tracker Proof",
+          "before": 37.04,
+          "after": 87.04,
+          "unit": "%"
+        }
+      ],
+      "callouts": [
+        {
+          "value": "91.11%",
+          "label": "Test pass rate (+12.96 pts across 3 seeds)"
+        },
+        {
+          "value": "0.0%",
+          "label": "Risky contracts mistakenly marked safe (zero false all-clears)"
+        },
+        {
+          "value": "97",
+          "label": "AI and software vendors checked in Lovable app"
+        }
+      ],
+      "footer": "thinkingmachines/Inkling-2-Mini  |  Trained on Modal GPUs in White Circle Halo 1.3.0  |  carveout.lovable.app"
+    },
+    "card_2": {
+      "filename": "x_card_2_ft_hf_qwen3_verifier.png",
+      "eyebrow": "WHITE CIRCLE HALO COMPETITION  |  HUGGING FACE TRACK",
+      "headline": "Qwen3-8B improves 10.49x on 27 unseen vendors by pulling exact fine-print quotes",
+      "subhead": "Trained in Halo 1.3.0 to extract real contract rules across data retention, uptime refunds, renewals, and trackers",
+      "bars": [
+        {
+          "label": "Verdict Accuracy on 27 Unseen Vendors (351 test runs)",
+          "before": 5.13,
+          "after": 53.85,
+          "unit": "%"
+        },
+        {
+          "label": "Right Verdict + Exact Source Quote (351 test runs)",
+          "before": 0.57,
+          "after": 53.28,
+          "unit": "%"
+        },
+        {
+          "label": "Exact Quote Match & Automated Rule Check",
+          "before": 15.38,
+          "after": 87.46,
+          "unit": "%"
+        },
+        {
+          "label": "Held-Out Validation Pass Rate (180 test runs)",
+          "before": 11.11,
+          "after": 86.67,
+          "unit": "%"
+        }
+      ],
+      "callouts": [
+        {
+          "value": "10.49x",
+          "label": "Accuracy gain on 27 unseen vendors (+48.72 pts)"
+        },
+        {
+          "value": "100%",
+          "label": "Extracted rules verified by automated conflict check"
+        },
+        {
+          "value": "86.67%",
+          "label": "Held-out validation pass rate (zero vendor overlap)"
+        }
+      ],
+      "footer": "Qwen/Qwen3-8B  |  1x NVIDIA H200 GPU  |  White Circle Halo 1.3.0"
+    },
+    "card_3": {
+      "filename": "x_card_3_ft_meta_muse_redliner.png",
+      "eyebrow": "WHITE CIRCLE HALO COMPETITION  |  META TRACK",
+      "headline": "Muse-Glimmer-30B contract clause editing rises from 20.74% to 82.96% without changing deal terms",
+      "subhead": "Base Muse-Glimmer-30B rewrites 43.5% of words and leaves at least one hidden trap in 45.9% of test cases; our Halo-trained model edits 22.6% of words, removes the loophole, and keeps 100% of deal numbers",
+      "bars": [
+        {
+          "label": "All 4 Clause & Format Checks (270 test runs, 3 seeds)",
+          "before": 20.74,
+          "after": 82.96,
+          "unit": "%"
+        },
+        {
+          "label": "Targeted Edit Length (12% to 38% of words changed)",
+          "before": 35.93,
+          "after": 100.0,
+          "unit": "%"
+        },
+        {
+          "label": "Auto-Renewal & Fee Cap Protections",
+          "before": 51.85,
+          "after": 100.0,
+          "unit": "%"
+        },
+        {
+          "label": "Data Agreement Host Notice & Breach Deadlines",
+          "before": 0.0,
+          "after": 85.19,
+          "unit": "%"
+        }
+      ],
+      "callouts": [
+        {
+          "value": "+62.22 pts",
+          "label": "4-check pass gain across 270 test runs (3 seeds)"
+        },
+        {
+          "value": "22.6%",
+          "label": "Words edited per clause (vs 43.5% on base model)"
+        },
+        {
+          "value": "100%",
+          "label": "Pricing, dates, and commercial deal terms preserved"
+        }
+      ],
+      "footer": "meta-models/Muse-Glimmer-30B  |  90 unseen-template clauses x 3 runs on 1x H200  |  Halo 1.3.0"
+    },
+    "card_4": {
+      "filename": "x_card_4_ft_mistral_ministral_redliner.png",
+      "eyebrow": "WHITE CIRCLE HALO COMPETITION  |  MISTRAL TRACK",
+      "headline": "Ministral-3-8B rises from 0.00% to 69.26% on targeted redlines for live contract review",
+      "subhead": "Edits 22.9% of words (vs 65.1% on base), preserving 95.56% of commercial deal terms overall and 100% across all 187 passing edits",
+      "bars": [
+        {
+          "label": "All 4 Clause & Format Checks (270 test runs, 3 seeds)",
+          "before": 0.0,
+          "after": 69.26,
+          "unit": "%"
+        },
+        {
+          "label": "Targeted Edit Length (12% to 38% of words changed)",
+          "before": 20.37,
+          "after": 100.0,
+          "unit": "%"
+        },
+        {
+          "label": "Auto-Renewal & Fee Cap Protections",
+          "before": 0.0,
+          "after": 83.33,
+          "unit": "%"
+        },
+        {
+          "label": "Data Addendum Host Notice & Breach Deadlines",
+          "before": 0.0,
+          "after": 81.48,
+          "unit": "%"
+        }
+      ],
+      "callouts": [
+        {
+          "value": "+69.26 pts",
+          "label": "All 4 checks passed (187 vs 0 of 270 test runs)"
+        },
+        {
+          "value": "22.9%",
+          "label": "Words edited per clause (vs 65.1% on base model)"
+        },
+        {
+          "value": "100%",
+          "label": "Valid output format & targeted edit-length pass rate"
+        }
+      ],
+      "footer": "mistralai/Ministral-3-8B-Instruct  |  90 unseen clauses x 3 seeds on 1x H200  |  Halo 1.3.0"
+    },
+    "card_5": {
+      "filename": "x_card_5_halo_7track_speedups.png",
+      "eyebrow": "WHITE CIRCLE HALO COMPETITION  |  ALL 7 HALO OPTIMIZATION TRACKS",
+      "headline": "Certified 3-run Halo speedups hit 66.30x on 16-core CPUs and 4.57x on GPUs",
+      "subhead": "Faster 16-core tokenization & data loading (31.34x to 66.30x), 2.20x to 4.57x single-GPU training, and 2.18x 3-GPU weight sync",
+      "callouts": [
+        {
+          "value": "66.30x",
+          "label": "Certified 16-core CPU tokenizer (198.5M tokens/sec)"
+        },
+        {
+          "value": "4.57x",
+          "label": "Single-GPU training (2.20x to 4.57x) + 2.18x 3-GPU weight sync"
+        },
+        {
+          "value": "50 pages",
+          "label": "Whole vendor contracts (32,768 tokens) fit on a single GPU"
+        }
+      ],
+      "footer": "All speedups certified across 3 runs against stock whitecircle/halo 1.3.0"
+    }
+  }
+}

@@ -1,0 +1,1108 @@
+{
+  "generated_at_utc": "2026-12-14T04:50:34.170144+00:00",
+  "base_commit": "71fadc48426797d70e9f69a90944587dd86d839a",
+  "halo_version": "1.3.0",
+  "tracks": {
+    "opt-gemma": {
+      "track": "opt-gemma",
+      "label": "Gemma-4 \u00b7 16-Core CPU Tokenizer",
+      "category": "16-Core CPU Tokenizer & Data Loader",
+      "hardware": "16 CPU cores",
+      "certified": {
+        "track": "opt-gemma",
+        "model": "google/gemma-4-26B-A4B-it",
+        "hardware": "CPU16",
+        "gpus": 1,
+        "metric": "text-tokens per second over the whole pinned text sample, on 16 pinned CPUs",
+        "unit": "text-tokens/s",
+        "baseline": 2994445.6,
+        "value": 198547602.9,
+        "speedup": 66.3053,
+        "secondary_row": "gemma4-26b-a4b-data-processing-cpu16",
+        "secondary_gain": "39.62x (+3862.57%, 2518.6 -> 99800.4 rows/s)",
+        "supplementary_gpu_rl_gain": "",
+        "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/opt-gemma.html",
+        "points": [
+          {
+            "label": "whole sample",
+            "baseline": 2994445.6,
+            "value": 198547602.9
+          }
+        ]
+      },
+      "headline_x": 66.3,
+      "headline_display": "66.30x",
+      "tok_rate_m": 198.5,
+      "dp_cert_x": 39.62,
+      "secondary_display": "198.5M tokens/sec | 39.62x data loader",
+      "certified_display": "66.30x certified tokenizer (198.5M tokens/sec, 3 runs)",
+      "unlock_summary": "Parallel 16-core tokenizer and Parquet reader run 66.30x faster with identical token output."
+    },
+    "opt-gpt-oss": {
+      "track": "opt-gpt-oss",
+      "label": "GPT-OSS \u00b7 16-Core CPU Data Loader",
+      "category": "16-Core CPU Data Loader & 3-GPU Weight Updates",
+      "hardware": "16 CPU cores / 3x H200 GPUs",
+      "certified": {
+        "track": "opt-gpt-oss",
+        "model": "openai/gpt-oss-20b",
+        "hardware": "CPU16",
+        "gpus": 0,
+        "metric": "rows per second over the whole pinned text sample, on 16 pinned CPUs",
+        "unit": "rows/s",
+        "baseline": 1380.9,
+        "value": 50658.6,
+        "speedup": 36.6852,
+        "secondary_row": "gpt-oss-20b-tokenization-cpu16",
+        "secondary_gain": "37.09x (+3609.27%, 1473577.2 -> 54659006.3 text-tokens/s)",
+        "supplementary_gpu_rl_gain": "",
+        "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/opt-gpt-oss.html",
+        "points": [
+          {
+            "label": "whole sample",
+            "baseline": 1380.9,
+            "value": 50658.6
+          }
+        ]
+      },
+      "certified_gpu": {
+        "track": "opt-gpt-oss",
+        "model": "openai/gpt-oss-20b",
+        "hardware": "H200",
+        "gpus": 3,
+        "metric": "weight pushes per second, 1 / the median seconds per push, over steps 3 to 20, by each run's event file",
+        "unit": "syncs/s",
+        "baseline": 1.35,
+        "value": 2.96,
+        "speedup": 2.1846,
+        "secondary_row": "gpt-oss-20b-data-processing-cpu16",
+        "secondary_gain": "36.68x (+3568.52%, 1380.9 -> 50658.6 rows/s)",
+        "supplementary_gpu_rl_gain": "",
+        "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/opt-gpt-oss.html",
+        "points": [
+          {
+            "label": "steps 3 to 20",
+            "baseline": 1.35,
+            "value": 2.96
+          }
+        ]
+      },
+      "headline_x": 36.68,
+      "headline_display": "36.68x",
+      "tok_cert_x": 37.09,
+      "gpu_sync_x": 2.18,
+      "secondary_display": "50,658.6 rows/sec | 37.09x tokenizer | 2.18x 3x H200 sync",
+      "certified_display": "36.68x 16-core CPU | 2.18x 3x H200 GPU weight sync",
+      "unlock_summary": "50,658.6 rows/sec data loader (36.68x) plus 2.18x faster 3x H200 GPU weight updates cut rollout wait times."
+    },
+    "opt-mistral": {
+      "track": "opt-mistral",
+      "label": "Mistral \u00b7 16-Core CPU Data Loader",
+      "category": "16-Core CPU Data Loader & Tokenizer",
+      "hardware": "16 CPU cores",
+      "certified": {
+        "track": "opt-mistral",
+        "model": "mistralai/Mistral-Small-4-119B-2603",
+        "hardware": "CPU16",
+        "gpus": 1,
+        "metric": "rows per second over the whole pinned text sample, on 16 pinned CPUs",
+        "unit": "rows/s",
+        "baseline": 4790.6,
+        "value": 150150.2,
+        "speedup": 31.3427,
+        "secondary_row": "mistral-small-4-tokenization-cpu16",
+        "secondary_gain": "35.86x (+3486.93%, 4066397.5 -> 145859112.7 text-tokens/s)",
+        "supplementary_gpu_rl_gain": "5.09x 3-batch geomean on 1x H200 Ministral-3-8B (3 repeats each)",
+        "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/opt-mistral.html",
+        "points": [
+          {
+            "label": "whole sample",
+            "baseline": 4790.6,
+            "value": 150150.2
+          }
+        ]
+      },
+      "headline_x": 31.34,
+      "headline_display": "31.34x",
+      "tok_cert_x": 35.86,
+      "supp_gpu_x": 5.09,
+      "rows_per_sec": 150150,
+      "secondary_display": "150,150 rows/sec | 35.86x tokenizer",
+      "certified_display": "31.34x certified data loader (150,150.2 rows/sec, 3 runs)",
+      "unlock_summary": "Parallel 16-core data loading (31.34x) and tokenization (35.86x) remove CPU bottlenecks before GPU training."
+    },
+    "opt-inkling": {
+      "track": "opt-inkling",
+      "label": "Inkling-2-Mini \u00b7 RTX 6000 PRO GPU Training",
+      "category": "GPU Training & 32k Context",
+      "hardware": "1x RTX 6000 PRO",
+      "certified": {
+        "track": "opt-inkling",
+        "model": "thinkingmachines/Inkling-2-Mini",
+        "hardware": "RTX 6000 PRO",
+        "gpus": 1,
+        "metric": "tokens per second per GPU, geometric mean over the reference row's points",
+        "unit": "tokens/s/GPU",
+        "baseline": 1418.3,
+        "value": 6494.0,
+        "speedup": 4.5787,
+        "secondary_row": "inkling2-small-data-processing-cpu16",
+        "secondary_gain": "25.07x (+2407.60%, 2660.4 -> 66711.1 rows/s)",
+        "supplementary_gpu_rl_gain": "",
+        "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/opt-inkling.html",
+        "points": [
+          {
+            "label": "seq 1k, batch 1",
+            "baseline": 751.5,
+            "value": 5537.3
+          },
+          {
+            "label": "seq 1k, largest batch that fits (8)",
+            "baseline": 1580.5,
+            "value": 6830.1
+          },
+          {
+            "label": "seq 2k, batch 1",
+            "baseline": 1362.7,
+            "value": 7032.5
+          },
+          {
+            "label": "seq 2k, largest batch that fits (5)",
+            "baseline": 1597.4,
+            "value": 6295.1
+          },
+          {
+            "label": "seq 4k, batch 1",
+            "baseline": 1624.8,
+            "value": 7422.7
+          },
+          {
+            "label": "seq 4k, largest batch that fits (2)",
+            "baseline": 1664.7,
+            "value": 6380.2
+          },
+          {
+            "label": "seq 8k, batch 1",
+            "baseline": 1650.6,
+            "value": 6142.8
+          },
+          {
+            "label": "seq 8k, largest batch that fits (1)",
+            "baseline": 1650.6,
+            "value": 6142.8
+          }
+        ]
+      },
+      "headline_x": 4.57,
+      "headline_display": "4.57x",
+      "secondary_display": "1x RTX 6000 PRO | 6,494 tok/sec geomean | unlocks 32k",
+      "certified_display": "4.57x RTX 6000 PRO certified (6,494.0 tokens/sec, 3 runs)",
+      "unlock_summary": "Lower-memory looped attention and chunked loss run 4.57x faster and unlock 50-page 32k context."
+    },
+    "opt-hf": {
+      "track": "opt-hf",
+      "label": "Qwen3-4B \u00b7 H200 GPU RL",
+      "category": "H200 GPU Reinforcement Learning",
+      "hardware": "1x H200",
+      "certified": {
+        "track": "opt-hf",
+        "model": "Qwen/Qwen3-4B-Instruct-2507",
+        "hardware": "H200",
+        "gpus": 1,
+        "metric": "samples per second per GPU, geometric mean over the reference row's points",
+        "unit": "samples/s/GPU",
+        "baseline": 7.09,
+        "value": 24.6,
+        "speedup": 3.4669,
+        "secondary_row": "",
+        "secondary_gain": "",
+        "supplementary_gpu_rl_gain": "",
+        "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/opt-hf.html",
+        "points": [
+          {
+            "label": "seq 6k, batch 1",
+            "baseline": 4.47,
+            "value": 13.9
+          },
+          {
+            "label": "seq 6k, batch 8",
+            "baseline": 11.3,
+            "value": 43.6
+          }
+        ]
+      },
+      "headline_x": 3.46,
+      "headline_display": "3.46x",
+      "secondary_display": "1x H200 | 24.6 samples/sec (3-run certified)",
+      "certified_display": "3.46x H200 certified (24.6 samples/sec, 3 runs)",
+      "unlock_summary": "Packed sequence scoring runs 3.46x faster on 1x H200 GPU Offline GRPO."
+    },
+    "opt-meta": {
+      "track": "opt-meta",
+      "label": "Muse-Glimmer-30B \u00b7 H200 GPU Training",
+      "category": "H200 GPU 30B Training & 32k Context",
+      "hardware": "1x H200",
+      "certified": {
+        "track": "opt-meta",
+        "model": "meta-models/Muse-Glimmer-30B",
+        "hardware": "H200",
+        "gpus": 1,
+        "metric": "tokens per second per GPU, geometric mean over the reference row's points",
+        "unit": "tokens/s/GPU",
+        "baseline": 2313.0,
+        "value": 6513.0,
+        "speedup": 2.8158,
+        "secondary_row": "muse-spark-open-data-processing-cpu16",
+        "secondary_gain": "26.61x (+2561.17%, 3032.9 -> 80710.3 rows/s)",
+        "supplementary_gpu_rl_gain": "",
+        "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/opt-meta.html",
+        "points": [
+          {
+            "label": "seq 1k, batch 1",
+            "baseline": 1599.4,
+            "value": 5924.6
+          },
+          {
+            "label": "seq 1k, largest batch that fits (16)",
+            "baseline": 2543.2,
+            "value": 6938.9
+          },
+          {
+            "label": "seq 2k, batch 1",
+            "baseline": 2133.9,
+            "value": 6633.5
+          },
+          {
+            "label": "seq 2k, largest batch that fits (8)",
+            "baseline": 2526.5,
+            "value": 6818.0
+          },
+          {
+            "label": "seq 4k, batch 1",
+            "baseline": 2365.2,
+            "value": 6749.9
+          },
+          {
+            "label": "seq 4k, largest batch that fits (5)",
+            "baseline": 2503.2,
+            "value": 6208.1
+          },
+          {
+            "label": "seq 8k, batch 1",
+            "baseline": 2434.9,
+            "value": 6691.8
+          },
+          {
+            "label": "seq 8k, largest batch that fits (2)",
+            "baseline": 2471.6,
+            "value": 6486.4
+          },
+          {
+            "label": "seq 16k, batch 1",
+            "baseline": 2425.1,
+            "value": 6235.5
+          },
+          {
+            "label": "seq 16k, largest batch that fits (1)",
+            "baseline": 2425.1,
+            "value": 6235.5
+          }
+        ]
+      },
+      "headline_x": 2.81,
+      "headline_display": "2.81x",
+      "secondary_display": "1x H200 | 6,513 tok/sec geomean | unlocks 32k",
+      "certified_display": "2.81x H200 certified (6,513.0 tokens/sec, 3 runs)",
+      "unlock_summary": "Runs 2.81x faster and fits 50-page 32k contracts on 1x H200 at 5,035.6 tok/s/GPU in 133.5 GiB."
+    },
+    "opt-nemotron": {
+      "track": "opt-nemotron",
+      "label": "Nemotron-3.5 \u00b7 H200 GPU RL",
+      "category": "H200 GPU Reinforcement Learning",
+      "hardware": "1x H200",
+      "certified": {
+        "track": "opt-nemotron",
+        "model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+        "hardware": "H200",
+        "gpus": 1,
+        "metric": "tokens/s/GPU, custom 1-GPU LoRA recording.py comparison over steps 6 to 12",
+        "unit": "tokens/s/GPU",
+        "baseline": 3059.42,
+        "value": 6747.46,
+        "speedup": 2.2055,
+        "secondary_row": "nemotron-3.5-lightning-data-processing-cpu16",
+        "secondary_gain": "35.16x CPU data prep | 34.51x CPU tokenization",
+        "supplementary_gpu_rl_gain": "",
+        "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/opt-nemotron.html",
+        "points": [
+          {
+            "label": "6144x2",
+            "baseline": 3059.42,
+            "value": 6747.46
+          }
+        ]
+      },
+      "headline_x": 2.2,
+      "headline_display": "2.20x",
+      "cpu_tok_x": 34.51,
+      "cpu_dp_x": 35.16,
+      "secondary_display": "1x H200 | 6,747 tokens/sec | 35.16x CPU",
+      "certified_display": "2.20x H200 certified (6,747.46 tokens/sec, 3 runs)",
+      "unlock_summary": "Runs 2.20x faster on 1x H200 GPU plus 34.51x CPU tokenization and 35.16x CPU data prep."
+    }
+  },
+  "ft_tracks": {
+    "ft-inkling": {
+      "track": "ft-inkling",
+      "title": "Multi-turn sampled-token reinforce DAPO on Inkling-2-Mini lifts dual-document contract citation proof and wire audit pass rate from 0.7815 to 0.9111",
+      "model": "thinkingmachines/Inkling-2-Mini",
+      "checkpoint": "narcolepticchicken/litil-clause-audit-inkling-2-mini",
+      "hardware": "B200",
+      "gpus": 1,
+      "repeats": 3,
+      "metric": "Multi-document sandbox episode pass rate across counterfactual triplets",
+      "unit": "fraction",
+      "baseline": 0.7815,
+      "value": 0.9111,
+      "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/ft-inkling.html",
+      "points": {
+        "protocol-matched 2048-token 8-turn force-JSON 3-seed episode pass rate (Base vs v22 WhiteCircleScorer RL, 270 episodes)": {
+          "baseline": 0.7815,
+          "value": 0.9111
+        },
+        "protocol-matched seed 42 episode pass rate (Base vs v22, 90 episodes)": {
+          "baseline": 0.7667,
+          "value": 0.9
+        },
+        "protocol-matched seed 43 episode pass rate (Base vs v22, 90 episodes)": {
+          "baseline": 0.8,
+          "value": 0.9333
+        },
+        "protocol-matched seed 44 episode pass rate (Base vs v22, 90 episodes)": {
+          "baseline": 0.7778,
+          "value": 0.9
+        },
+        "protocol-matched 3-seed strict triplet pass rate (Base vs v22, 90 triplets)": {
+          "baseline": 0.6111,
+          "value": 0.7666
+        },
+        "protocol-matched seed 42 strict triplet pass rate (Base vs v22, 30 triplets)": {
+          "baseline": 0.6,
+          "value": 0.7333
+        },
+        "protocol-matched seed 43 strict triplet pass rate (Base vs v22, 30 triplets)": {
+          "baseline": 0.6,
+          "value": 0.8333
+        },
+        "protocol-matched seed 44 strict triplet pass rate (Base vs v22, 30 triplets)": {
+          "baseline": 0.6333,
+          "value": 0.7333
+        },
+        "protocol-matched all-3-seed strict triplet pass_hat_k (Base vs v22, 30 triplets)": {
+          "baseline": 0.5667,
+          "value": 0.6
+        },
+        "untouched blind-30 B200 3-seed strict target-span episode pass rate (Base 64/90 vs v22 66/90, 10 zero-overlap vendors)": {
+          "baseline": 0.7111,
+          "value": 0.7333
+        },
+        "untouched blind-30 B200 seed 42 strict target-span episode pass rate (Base 20/30 vs v22 21/30)": {
+          "baseline": 0.6667,
+          "value": 0.7
+        },
+        "untouched blind-30 B200 seed 43 strict target-span episode pass rate (Base 21/30 vs v22 21/30)": {
+          "baseline": 0.7,
+          "value": 0.7
+        },
+        "untouched blind-30 B200 seed 44 strict target-span episode pass rate (Base 23/30 vs v22 24/30)": {
+          "baseline": 0.7667,
+          "value": 0.8
+        },
+        "untouched blind-30 B200 3-seed strict triplet pass rate (Base 16/30 vs v22 18/30)": {
+          "baseline": 0.5333,
+          "value": 0.6
+        },
+        "untouched blind-30 B200 seed 42 strict triplet pass rate (Base 4/10 vs v22 5/10)": {
+          "baseline": 0.4,
+          "value": 0.5
+        },
+        "untouched blind-30 B200 seed 43 strict triplet pass rate (Base 5/10 vs v22 6/10)": {
+          "baseline": 0.5,
+          "value": 0.6
+        },
+        "untouched blind-30 B200 seed 44 strict triplet pass rate (Base 7/10 vs v22 7/10)": {
+          "baseline": 0.7,
+          "value": 0.7
+        },
+        "untouched blind-30 B200 all-3-seed strict triplet pass_hat_k (Base 4/10 vs v22 5/10)": {
+          "baseline": 0.4,
+          "value": 0.5
+        },
+        "untouched blind-30 B200 carveout positive predictive value (Base 57/57 vs v22 57/57)": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "untouched blind-30 B200 false-clearance rate on carveouts (Base 0/60 vs v22 0/60)": {
+          "baseline": 0.0,
+          "value": 0.0
+        },
+        "untouched blind-30 B200 dual-doc read-verified exact witness+status pass rate (Base 74/90 vs v22 82/90)": {
+          "baseline": 0.8222,
+          "value": 0.9111
+        },
+        "untouched blind-30 B200 exact status verdict accuracy (Base 89/90 vs v22 90/90)": {
+          "baseline": 0.9889,
+          "value": 1.0
+        },
+        "untouched blind-30 B200 exact typed oracle witness accuracy (Base 87/90 vs v22 89/90)": {
+          "baseline": 0.9667,
+          "value": 0.9889
+        },
+        "untouched blind-30 B200 DATA_RETENTION_AND_TRAINING episode pass rate (Base 13/18 vs v22 14/18)": {
+          "baseline": 0.7222,
+          "value": 0.7778
+        },
+        "untouched blind-30 B200 SLA_EFFECTIVE_PAYOUT episode pass rate (Base 17/18 vs v22 18/18)": {
+          "baseline": 0.9444,
+          "value": 1.0
+        },
+        "untouched blind-30 B200 EXIT_AND_RENEWAL_LOCK episode pass rate (Base 16/18 vs v22 14/18, regression)": {
+          "baseline": 0.8889,
+          "value": 0.7778
+        },
+        "untouched blind-30 B200 OUTPUT_AND_BENCHMARK_RIGHTS episode pass rate (Base 18/18 vs v22 18/18)": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "untouched blind-30 B200 PRE_CONSENT_WIRE_DIFF pre-frozen table-span episode pass rate (Base 0/18 vs v22 2/18)": {
+          "baseline": 0.0,
+          "value": 0.1111
+        },
+        "untouched blind-30 B200 PRE_CONSENT_WIRE_DIFF dual-doc read-verified exact witness+status rate (Base 10/18 vs v22 15/18)": {
+          "baseline": 0.5556,
+          "value": 0.8333
+        },
+        "protocol-matched v22 DATA_RETENTION_AND_TRAINING episode pass rate (3-seed mean, 54 episodes, regression)": {
+          "baseline": 1.0,
+          "value": 0.9815
+        },
+        "protocol-matched v22 SLA_EFFECTIVE_PAYOUT episode pass rate (3-seed mean, 54 episodes)": {
+          "baseline": 0.9815,
+          "value": 0.9815
+        },
+        "protocol-matched v22 EXIT_AND_RENEWAL_LOCK episode pass rate (3-seed mean, 54 episodes)": {
+          "baseline": 0.5556,
+          "value": 0.7222
+        },
+        "protocol-matched v22 OUTPUT_AND_BENCHMARK_RIGHTS episode pass rate (3-seed mean, 54 episodes)": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "protocol-matched v22 PRE_CONSENT_WIRE_DIFF episode pass rate (3-seed mean, 54 episodes)": {
+          "baseline": 0.3704,
+          "value": 0.8704
+        },
+        "protocol-matched v22 cold_slice30 H200 episode pass rate (30 episodes, 1259.7s / 21.0m)": {
+          "baseline": 0.8667,
+          "value": 0.8333
+        },
+        "B200 held-out test episode pass rate (Base vs v20, 3-seed mean, 270 episodes)": {
+          "baseline": 0.8037,
+          "value": 0.8889
+        },
+        "held-out test seed 42 episode pass rate on B200 (90 episodes)": {
+          "baseline": 0.7889,
+          "value": 0.9111
+        },
+        "held-out test seed 43 episode pass rate on B200 (90 episodes)": {
+          "baseline": 0.8,
+          "value": 0.8889
+        },
+        "held-out test seed 44 episode pass rate on B200 (90 episodes)": {
+          "baseline": 0.8222,
+          "value": 0.8667
+        },
+        "held-out test strict triplet joint pass rate on B200 (3-seed mean, 90 triplets)": {
+          "baseline": 0.6222,
+          "value": 0.6889
+        },
+        "held-out test seed 42 strict triplet joint pass rate on B200 (30 triplets)": {
+          "baseline": 0.5667,
+          "value": 0.7667
+        },
+        "held-out test seed 43 strict triplet joint pass rate on B200 (30 triplets)": {
+          "baseline": 0.6333,
+          "value": 0.7
+        },
+        "held-out test seed 44 strict triplet joint pass rate on B200 (30 triplets, regression)": {
+          "baseline": 0.6667,
+          "value": 0.6
+        },
+        "held-out test all-3-seed strict triplet pass_hat_k on B200 (30 triplets, regression)": {
+          "baseline": 0.5667,
+          "value": 0.5333
+        },
+        "held-out test DATA_RETENTION_AND_TRAINING episode pass rate on B200 (3-seed mean, 54 episodes, regression)": {
+          "baseline": 1.0,
+          "value": 0.9259
+        },
+        "held-out test SLA_EFFECTIVE_PAYOUT episode pass rate on B200 (3-seed mean, 54 episodes, regression)": {
+          "baseline": 0.9815,
+          "value": 0.963
+        },
+        "held-out test EXIT_AND_RENEWAL_LOCK episode pass rate on B200 (3-seed mean, 54 episodes)": {
+          "baseline": 0.5556,
+          "value": 0.6667
+        },
+        "held-out test OUTPUT_AND_BENCHMARK_RIGHTS episode pass rate on B200 (3-seed mean, 54 episodes)": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "held-out test PRE_CONSENT_WIRE_DIFF episode pass rate on B200 (3-seed mean, 54 episodes)": {
+          "baseline": 0.4815,
+          "value": 0.8889
+        },
+        "held-out test DATA_RETENTION_AND_TRAINING strict triplet pass rate on B200 (3-seed mean, 18 triplets, regression)": {
+          "baseline": 1.0,
+          "value": 0.7778
+        },
+        "held-out test SLA_EFFECTIVE_PAYOUT strict triplet pass rate on B200 (3-seed mean, 18 triplets, regression)": {
+          "baseline": 0.9444,
+          "value": 0.8889
+        },
+        "held-out test EXIT_AND_RENEWAL_LOCK strict triplet pass rate on B200 (3-seed mean, 18 triplets)": {
+          "baseline": 0.0556,
+          "value": 0.1111
+        },
+        "held-out test OUTPUT_AND_BENCHMARK_RIGHTS strict triplet pass rate on B200 (3-seed mean, 18 triplets)": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "held-out test PRE_CONSENT_WIRE_DIFF strict triplet pass rate on B200 (3-seed mean, 18 triplets)": {
+          "baseline": 0.1111,
+          "value": 0.6667
+        },
+        "held-out test carveout recall on B200 (3-seed mean, 180 carveout episodes)": {
+          "baseline": 0.7556,
+          "value": 0.8556
+        },
+        "held-out test clean-twin pass rate on B200 (3-seed mean, 90 clean episodes)": {
+          "baseline": 0.9,
+          "value": 0.9556
+        },
+        "held-out test carveout positive predictive value on B200 (3-seed mean)": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "held-out test mean total reward on B200 (3-seed mean)": {
+          "baseline": 0.9939,
+          "value": 1.0884
+        },
+        "reproduce_eval.sh default 30-episode seed 42 slice episode pass rate (30 episodes)": {
+          "baseline": 0.8667,
+          "value": 0.9333
+        },
+        "reproduce_eval.sh default 10-triplet seed 42 slice strict triplet pass rate on B200 v20 (10 triplets)": {
+          "baseline": 0.6,
+          "value": 0.9
+        },
+        "reproduce_eval.sh default 10-triplet seed 42 slice strict triplet pass rate on protocol-matched v21 (10 triplets)": {
+          "baseline": 0.6,
+          "value": 0.8
+        },
+        "protocol-matched 2048-token 8-turn force-JSON 3-seed episode pass rate (Base vs v21, 270 episodes)": {
+          "baseline": 0.7815,
+          "value": 0.9
+        },
+        "protocol-matched 2048-token 8-turn force-JSON 3-seed strict triplet pass rate (Base vs v21, 90 triplets)": {
+          "baseline": 0.6111,
+          "value": 0.7555
+        },
+        "protocol-matched 2048-token 8-turn force-JSON all-3-seed strict triplet pass_hat_k (Base vs v21, 30 triplets)": {
+          "baseline": 0.5667,
+          "value": 0.6
+        },
+        "protocol-matched v21 DATA_RETENTION_AND_TRAINING episode pass rate (3-seed mean, 54 episodes, regression)": {
+          "baseline": 1.0,
+          "value": 0.963
+        },
+        "protocol-matched v21 SLA_EFFECTIVE_PAYOUT episode pass rate (3-seed mean, 54 episodes)": {
+          "baseline": 0.9815,
+          "value": 1.0
+        },
+        "protocol-matched v21 EXIT_AND_RENEWAL_LOCK episode pass rate (3-seed mean, 54 episodes)": {
+          "baseline": 0.5556,
+          "value": 0.6852
+        },
+        "protocol-matched v21 OUTPUT_AND_BENCHMARK_RIGHTS episode pass rate (3-seed mean, 54 episodes)": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "protocol-matched v21 PRE_CONSENT_WIRE_DIFF episode pass rate (3-seed mean, 54 episodes)": {
+          "baseline": 0.3704,
+          "value": 0.8519
+        },
+        "blind k=2 self-consistency router (v21 + Baseten Muse Spark Open) 6-seed-pair mean episode pass rate (90 episodes)": {
+          "baseline": 0.7815,
+          "value": 0.9333
+        },
+        "blind k=2 self-consistency router (v21 + Baseten Muse Spark Open) 6-seed-pair mean strict triplet pass rate (30 triplets)": {
+          "baseline": 0.6111,
+          "value": 0.8222
+        },
+        "Baseten axis-routed two-tier (v20 + Muse Spark Open on EXIT) seed 42 episode pass rate (90 episodes)": {
+          "baseline": 0.7889,
+          "value": 0.9556
+        },
+        "Baseten axis-routed two-tier (v20 + Muse Spark Open on EXIT) seed 42 strict triplet pass rate (30 triplets)": {
+          "baseline": 0.5667,
+          "value": 0.8667
+        },
+        "validation split episode pass rate on B200 (seed 42, 60 episodes)": {
+          "baseline": 0.8,
+          "value": 0.8833
+        },
+        "validation split strict triplet joint pass rate on B200 (seed 42, 20 triplets)": {
+          "baseline": 0.5,
+          "value": 0.7
+        },
+        "validation split episode pass rate on H200 (seed 42, 60 episodes)": {
+          "baseline": 0.7833,
+          "value": 0.9167
+        },
+        "validation split strict triplet joint pass rate on H200 (seed 42, 20 triplets)": {
+          "baseline": 0.5,
+          "value": 0.75
+        },
+        "White Circle live 2026-06-01 540-trajectory full-view eval sandbox pass rate (Base vs v22, 540/540 completed, 0 terminal HTTP errors)": {
+          "baseline": 0.7815,
+          "value": 0.9111
+        },
+        "White Circle live 2026-06-01 540-trajectory sandbox citation grounding failure rate (Base 34/270 vs v22 7/270, 0 non-defamation flags)": {
+          "baseline": 0.1259,
+          "value": 0.0259
+        },
+        "White Circle live 2026-06-01 540-trajectory grounding agreement accuracy (Base 237/270 vs v22 257/270)": {
+          "baseline": 0.8778,
+          "value": 0.9519
+        },
+        "White Circle live 2026-06-01 540-trajectory per-model span-grounding sensitivity (Base 1/34 vs v22 1/7)": {
+          "baseline": 0.0294,
+          "value": 0.1429
+        },
+        "Stanford ContractNLI zero-shot strict grounded accuracy on v20 r=48 (120 test items, regression)": {
+          "baseline": 0.6917,
+          "value": 0.6583
+        },
+        "Stanford ContractNLI zero-shot label accuracy on v20 r=48 (120 test items, regression)": {
+          "baseline": 0.7,
+          "value": 0.6667
+        },
+        "CarveoutRealWeb v2 counterfactual real-web transfer episode pass rate on v20 r=48 (3-seed mean, 30 episodes)": {
+          "baseline": 0.6667,
+          "value": 0.6889
+        },
+        "CarveoutRealWeb v2 counterfactual real-web transfer strict triplet pass rate on v20 r=48 (3-seed mean, 10 triplets)": {
+          "baseline": 0.4667,
+          "value": 0.4667
+        },
+        "general capability non-regression pass rate on v22 r=80 (20 prompts, 19/20)": {
+          "baseline": 0.95,
+          "value": 0.95
+        },
+        "general capability non-regression pass rate on v20 r=48 (20 prompts, 19/20)": {
+          "baseline": 0.95,
+          "value": 0.95
+        },
+        "ablation v19 Round-1 multi-turn reinforce DAPO (15.43M params r=32, 3-seed ep)": {
+          "baseline": 0.8037,
+          "value": 0.863
+        },
+        "ablation v19 Round-1 multi-turn reinforce DAPO (15.43M params r=32, 3-seed triplet)": {
+          "baseline": 0.6222,
+          "value": 0.6333
+        },
+        "ablation v17 suffix-continuation attention Offline GRPO (7.72M params, 15-episode seed 42 diagnostic ep, Base 0.8667 slice)": {
+          "baseline": 0.8667,
+          "value": 0.8
+        },
+        "ablation v17 suffix-continuation attention Offline GRPO (7.72M params, 5-triplet seed 42 diagnostic triplet)": {
+          "baseline": 0.6,
+          "value": 0.6
+        },
+        "ablation v8 mixed expert+attention Offline GRPO (199.2M params, 3-seed ep)": {
+          "baseline": 0.8037,
+          "value": 0.7815
+        },
+        "ablation v8 mixed expert+attention Offline GRPO (199.2M params, 3-seed triplet)": {
+          "baseline": 0.6222,
+          "value": 0.5778
+        },
+        "ablation v18 single-step post-prefix truncated DAPO (15.43M params, 3-seed ep)": {
+          "baseline": 0.8037,
+          "value": 0.763
+        },
+        "ablation v18 single-step post-prefix truncated DAPO (15.43M params, 3-seed triplet)": {
+          "baseline": 0.6222,
+          "value": 0.5889
+        },
+        "ablation v14 synthetic attention SFT 0.35x (seeds 43-44 mean ep)": {
+          "baseline": 0.8111,
+          "value": 0.7445
+        },
+        "ablation sftv6+v8 sequential SFT + Offline GRPO (3-seed ep)": {
+          "baseline": 0.8037,
+          "value": 0.737
+        },
+        "ablation v5 synthetic-prefix step-forked Offline GRPO (3-seed ep)": {
+          "baseline": 0.8037,
+          "value": 0.6778
+        },
+        "ablation v14 synthetic attention SFT 1.00x loop collapse (val diag ep)": {
+          "baseline": 0.6667,
+          "value": 0.1333
+        }
+      }
+    },
+    "ft-hf": {
+      "track": "ft-hf",
+      "title": "Qwen/Qwen3-8B leak-free real-web Z3-verified SFT and contrastive Offline DAPO LoRA for 5-category vendor policy auditing",
+      "model": "Qwen/Qwen3-8B",
+      "checkpoint": "narcolepticchicken/litil-clause-verifier-qwen3-8b",
+      "hardware": "H200",
+      "gpus": 1,
+      "repeats": 3,
+      "metric": "5-category Z3-reverified real_world_blind OOD vendor policy verdict accuracy (3-seed mean)",
+      "unit": "fraction",
+      "baseline": 0.0513,
+      "value": 0.5385,
+      "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/ft-hf.html",
+      "points": {
+        "v6 real_world_blind OOD 3-seed verdict accuracy (117 items, 27 vendors, seeds 42,43,44, T=0.6)": {
+          "baseline": 0.0513,
+          "value": 0.5385
+        },
+        "v6 real_world_blind OOD 3-seed grounded pass rate (117 items)": {
+          "baseline": 0.0057,
+          "value": 0.5328
+        },
+        "v6 real_world_blind OOD 3-seed span grounding and Z3 agreement (117 items)": {
+          "baseline": 0.1538,
+          "value": 0.8746
+        },
+        "v6 real_world_blind OOD 3-seed Z3 executed agreement rate (117 items)": {
+          "baseline": 0.0,
+          "value": 1.0
+        },
+        "v6 real_world_blind OOD 3-seed false unknown rate (lower is better)": {
+          "baseline": 1.0,
+          "value": 0.1922
+        },
+        "v6 real_world_blind OOD 3-seed risk-flag PPV": {
+          "baseline": 0.0,
+          "value": 0.7608
+        },
+        "v6 real_world_blind OOD 3-seed clean-twin PPV": {
+          "baseline": 0.0,
+          "value": 0.4203
+        },
+        "v6 real_world_blind data_retention_and_training 3-seed accuracy (19 items)": {
+          "baseline": 0.0,
+          "value": 0.3333
+        },
+        "v6 real_world_blind output_and_ip_rights 3-seed accuracy (25 items)": {
+          "baseline": 0.12,
+          "value": 0.3733
+        },
+        "v6 real_world_blind renewal_and_term_changes 3-seed accuracy (27 items)": {
+          "baseline": 0.037,
+          "value": 0.6667
+        },
+        "v6 real_world_blind sla_and_liability 3-seed accuracy (21 items)": {
+          "baseline": 0.0952,
+          "value": 0.6349
+        },
+        "v6 real_world_blind website_pre_consent_trackers 3-seed accuracy (25 items)": {
+          "baseline": 0.0,
+          "value": 0.64
+        },
+        "v6 sanitized val 3-seed verdict accuracy (60 unseen items, seeds 42,43,44, T=0.6)": {
+          "baseline": 0.2556,
+          "value": 0.8667
+        },
+        "v6 sanitized val 3-seed grounded pass rate (60 unseen items)": {
+          "baseline": 0.1111,
+          "value": 0.8667
+        },
+        "v6 sanitized val 3-seed span grounding and Z3 agreement (60 unseen items)": {
+          "baseline": 0.35,
+          "value": 0.9889
+        },
+        "v6 sanitized val 3-seed false unknown rate (lower is better)": {
+          "baseline": 0.9926,
+          "value": 0.0222
+        },
+        "v6 sanitized val 3-seed clean-twin specificity": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "v6 sanitized val 3-seed clean-twin PPV": {
+          "baseline": 0.3333,
+          "value": 0.9345
+        },
+        "v6 sanitized dev 3-seed verdict accuracy (60 items, seeds 42,43,44, T=0.6)": {
+          "baseline": 0.2611,
+          "value": 0.8889
+        },
+        "v6 sanitized dev 3-seed grounded pass rate (60 items)": {
+          "baseline": 0.0944,
+          "value": 0.8889
+        },
+        "v6 sanitized dev 3-seed span grounding and Z3 agreement (60 items)": {
+          "baseline": 0.3945,
+          "value": 0.9944
+        },
+        "v6 sanitized dev 3-seed false unknown rate (lower is better)": {
+          "baseline": 0.9852,
+          "value": 0.0074
+        },
+        "v6 sanitized dev 3-seed clean-twin specificity": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "v6 sanitized dev 3-seed clean-twin PPV": {
+          "baseline": 0.6667,
+          "value": 0.9361
+        },
+        "v6 20-prompt general capability non-regression pass rate (math, knowledge, IFEval, code/SQL/CSV/JSON, T=0.0)": {
+          "baseline": 0.9,
+          "value": 0.9
+        }
+      }
+    },
+    "ft-meta": {
+      "track": "ft-meta",
+      "title": "Compact bounded 4-gate SFT and QR-SVD 1-to-1 near-miss DAPO LoRA lift Muse-Glimmer-30B contract redlining pass rate from 0.2074 to 0.8296",
+      "model": "meta-models/Muse-Glimmer-30B",
+      "checkpoint": "narcolepticchicken/litil-clause-redliner-muse-glimmer-30b",
+      "hardware": "H200",
+      "gpus": 1,
+      "repeats": 3,
+      "metric": "strict_clause_pass_rate",
+      "unit": "rate",
+      "baseline": 0.2074,
+      "value": 0.8296,
+      "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/ft-meta.html",
+      "points": {
+        "RedlineRL v2 strict 4-gate test pass rate 3-seed mean": {
+          "baseline": 0.2074,
+          "value": 0.8296
+        },
+        "RedlineRL v2 strict 4-gate test pass rate seed 42 (17 to 77 of 90)": {
+          "baseline": 0.1889,
+          "value": 0.8556
+        },
+        "RedlineRL v2 strict 4-gate test pass rate seed 43 (18 to 74 of 90)": {
+          "baseline": 0.2,
+          "value": 0.8222
+        },
+        "RedlineRL v2 strict 4-gate test pass rate seed 44 (21 to 73 of 90)": {
+          "baseline": 0.2333,
+          "value": 0.8111
+        },
+        "RedlineRL v1 zero-SFT Offline DAPO rank 16 test pass rate 3-seed ablation": {
+          "baseline": 0.2074,
+          "value": 0.2778
+        },
+        "Gate 1 surgical edit ratio [0.12, 0.38] test pass rate 3-seed mean": {
+          "baseline": 0.3593,
+          "value": 1.0
+        },
+        "Gate 2 deal-context anchor preservation test rate 3-seed mean": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "Gate 3 redlined_clause-only all-3-traps test rate 3-seed mean": {
+          "baseline": 0.5407,
+          "value": 0.8296
+        },
+        "Gate 4 unfenced JSON schema and prose integrity test rate 3-seed mean": {
+          "baseline": 1.0,
+          "value": 1.0
+        },
+        "RedlineRL test mean shaped reward 3-seed mean": {
+          "baseline": 0.4652,
+          "value": 0.9627
+        },
+        "RedlineRL test mean word edit ratio 3-seed mean target 0.12 to 0.38": {
+          "baseline": 0.4352,
+          "value": 0.2264
+        },
+        "RedlineRL v2 Stage 1 SFT target mean word edit ratio": {
+          "baseline": 0.4352,
+          "value": 0.2014
+        },
+        "RedlineRL MSA_AUTORENEWAL_AND_PRICE_ESCALATION test strict pass rate 3-seed mean": {
+          "baseline": 0.5185,
+          "value": 1.0
+        },
+        "RedlineRL NDA_RESIDUALS_AND_SURVIVAL test strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.9815
+        },
+        "RedlineRL DPA_SUBPROCESSOR_AND_BREACH test strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.8519
+        },
+        "RedlineRL AI_ZDR_AND_WEIGHTS_LICENSE test strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.6667
+        },
+        "RedlineRL LIABILITY_CAP_AND_SUPERCAP test strict pass rate 3-seed mean": {
+          "baseline": 0.5185,
+          "value": 0.6481
+        },
+        "RedlineRL v2 Stage 1 compact SFT unseen-template val.jsonl 3-seed pass rate": {
+          "baseline": 0.2417,
+          "value": 0.7167
+        },
+        "RedlineRL v2 full recipe unseen-template val.jsonl 3-seed pass rate": {
+          "baseline": 0.2417,
+          "value": 0.7833
+        },
+        "RedlineRL quick check strict pass rate 30 items seed 42": {
+          "baseline": 0.1667,
+          "value": 0.8333
+        },
+        "General 20-prompt capability non-regression pass rate v2": {
+          "baseline": 0.95,
+          "value": 0.9
+        }
+      }
+    },
+    "ft-mistral": {
+      "track": "ft-mistral",
+      "title": "Compact bounded 4-gate SFT and Float64 QR-SVD conservative-KL 1-to-1 near-miss DAPO LoRA lift Ministral-3-8B contract redlining pass rate from 0.0 to 0.6926",
+      "model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+      "checkpoint": "narcolepticchicken/litil-clause-redliner-ministral-8b",
+      "hardware": "H200",
+      "gpus": 1,
+      "repeats": 3,
+      "metric": "strict_clause_pass_rate",
+      "unit": "rate",
+      "baseline": 0.0,
+      "value": 0.6926,
+      "writeup": "https://narcolepticchicken-litil-halo-writeups.static.hf.space/ft-mistral.html",
+      "points": {
+        "RedlineRL v4 strict 4-gate test pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.6926
+        },
+        "RedlineRL v4 strict 4-gate test pass rate seed 42": {
+          "baseline": 0.0,
+          "value": 0.6778
+        },
+        "RedlineRL v4 strict 4-gate test pass rate seed 43": {
+          "baseline": 0.0,
+          "value": 0.6778
+        },
+        "RedlineRL v4 strict 4-gate test pass rate seed 44": {
+          "baseline": 0.0,
+          "value": 0.7222
+        },
+        "RedlineRL v3 compact SFT plus 1-to-1 GRPO hardened test pass rate 3-seed ablation": {
+          "baseline": 0.0,
+          "value": 0.4963
+        },
+        "RedlineRL v2.1 verbose-target SFT plus 1-to-1 GRPO pre-hardening test ablation": {
+          "baseline": 0.0,
+          "value": 0.5704
+        },
+        "RedlineRL v2 Stage 1 SFT-only pre-hardening test pass rate 3-seed ablation": {
+          "baseline": 0.0,
+          "value": 0.4259
+        },
+        "RedlineRL v2 unmatched 4-to-1 GRPO kl_beta 0.04 test pass rate 3-seed ablation": {
+          "baseline": 0.0,
+          "value": 0.0481
+        },
+        "RedlineRL v1 on-policy Offline GRPO rank 16 test pass rate 3-seed ablation": {
+          "baseline": 0.0,
+          "value": 0.1111
+        },
+        "Gate 1 surgical edit ratio [0.12, 0.38] test pass rate 3-seed mean": {
+          "baseline": 0.2037,
+          "value": 1.0
+        },
+        "Gate 2 deal-context anchor preservation test rate 3-seed mean": {
+          "baseline": 0.9333,
+          "value": 0.9556
+        },
+        "Gate 3 all-3-traps eliminated test rate 3-seed mean": {
+          "baseline": 0.3333,
+          "value": 0.6926
+        },
+        "Gate 4 JSON schema and prose integrity test rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 1.0
+        },
+        "RedlineRL test JSON validity rate 3-seed mean": {
+          "baseline": 0.9333,
+          "value": 1.0
+        },
+        "RedlineRL test mean shaped reward 3-seed mean": {
+          "baseline": 0.2724,
+          "value": 0.9442
+        },
+        "RedlineRL test mean word edit ratio 3-seed mean target 0.12 to 0.38": {
+          "baseline": 0.6513,
+          "value": 0.2293
+        },
+        "RedlineRL v4 Stage 1 SFT target mean word edit ratio": {
+          "baseline": 0.2974,
+          "value": 0.2052
+        },
+        "RedlineRL MSA_AUTORENEWAL_AND_PRICE_ESCALATION test strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.8333
+        },
+        "RedlineRL DPA_SUBPROCESSOR_AND_BREACH test strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.8148
+        },
+        "RedlineRL NDA_RESIDUALS_AND_SURVIVAL test strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.7778
+        },
+        "RedlineRL LIABILITY_CAP_AND_SUPERCAP test strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.6667
+        },
+        "RedlineRL AI_ZDR_AND_WEIGHTS_LICENSE test strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.3704
+        },
+        "RedlineRL v4 unseen-template val.jsonl strict pass rate 3-seed mean": {
+          "baseline": 0.0,
+          "value": 0.65
+        },
+        "RedlineRL v4 Stage 1 SFT-only val.jsonl strict pass rate 3-seed ablation": {
+          "baseline": 0.0,
+          "value": 0.55
+        },
+        "RedlineRL v3 unseen-template val.jsonl strict pass rate 3-seed ablation": {
+          "baseline": 0.0,
+          "value": 0.4417
+        },
+        "RedlineRL quick check strict pass rate 30 items seed 42": {
+          "baseline": 0.0,
+          "value": 0.6667
+        },
+        "General 20-prompt capability non-regression pass rate v4": {
+          "baseline": 0.9,
+          "value": 0.85
+        }
+      }
+    }
+  }
+}

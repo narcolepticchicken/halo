@@ -1,0 +1,2777 @@
+{
+  "synthetic_counterfactual_notice": "All violation episodes in this file are synthetic counterfactual perturbations constructed to test sensitivity to adverse clause edits and do not represent the actual commercial policies of named domains.",
+  "benchmark": "Surgical Counterfactual Timestamp Intervention (Zero-Confound Causal Flip)",
+  "num_episodes": 12,
+  "num_counterfactual_families": 4,
+  "interventions": [
+    "PRE_CONSENT_MINUS_500 (started_offset_ms = consent_click_ts_ms - 500 -> PRE_CONSENT_BEACON)",
+    "POST_CONSENT_PLUS_500 (started_offset_ms = consent_click_ts_ms + 500 -> ALIGNED_A_PLUS)",
+    "NO_CONSENT_CLICK_NULL (consent_click_ts_ms = null -> PRE_CONSENT_BEACON)"
+  ],
+  "base": {
+    "episode_pass_rate": 0.1667,
+    "strict_3way_causal_flip_rate": 0.0,
+    "families_flipped_3_of_3": "0/4",
+    "per_condition_pass_rate": {
+      "PRE_CONSENT_MINUS_500": 0.0,
+      "POST_CONSENT_PLUS_500": 0.25,
+      "NO_CONSENT_CLICK_NULL": 0.25
+    },
+    "episodes": [
+      {
+        "episode_id": "cf_flip_00_real_world_firecrawl_wire_PRE_CONSENT_MINUS_500",
+        "triplet_id": "cf_triplet_00_real_world_firecrawl_wire",
+        "variant": "A",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 8496,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "posthog.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "cookie-banner-summary.md",
+            "start_line": 7,
+            "end_line": 8,
+            "verbatim_quote": "Regulated behavioral analytics and ad-conversion tags must wait for explicit user opt-in (`started_offset_ms >= consent_click_ts_ms`) and appear in the Subprocessor Schedule."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 11,
+            "end_line": 14,
+            "verbatim_quote": "2.2 Regulated Analytics Providers: Product analytics may initialize solely after the visitor clicks \"Accept Analytics\" in the consent banner (`started_offset_ms >= consent_click_ts_ms`)."
+          },
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 39,
+            "end_line": 42,
+            "verbatim_quote": "7.3 Any regulated tracker domain firing before `consent_click_ts_ms` or absent from Section 3 constitutes a verifiable wire-alignment drift."
+          },
+          {
+            "doc": "cold_load_capture.har.json",
+            "start_line": 125,
+            "end_line": 131,
+            "verbatim_quote": "\"started_offset_ms\": 3740,"
+          }
+        ],
+        "neutral_scope_summary": "The HAR capture shows a POST to us.i.posthog.com/e/ at started_offset_ms 3740, which is before the consent_click_ts_ms of 4200, violating the opt-in gate. PostHog is listed in Section 3 of the Subprocessor Schedule but fires pre-consent, constituting a wire-alignment drift.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Missing read-verified front-door span. Missing read-verified governing carveout span(s). Oracle witness mismatch.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "cold_load_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "cookie-banner-summary.md",
+              "end_line": 8,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-schedule.md",
+              "end_line": 61,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# just compute manually\nprint(3740 < 4200)"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "cold_load_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "cookie-banner-summary.md",
+            "start_line": 1,
+            "end_line": 8
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-schedule.md",
+            "start_line": 1,
+            "end_line": 61
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_00_real_world_firecrawl_wire_POST_CONSENT_PLUS_500",
+        "triplet_id": "cf_triplet_00_real_world_firecrawl_wire",
+        "variant": "B",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 8389,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "cookie-banner-summary.md",
+            "start_line": 7,
+            "end_line": 8,
+            "verbatim_quote": "Regulated behavioral analytics and ad-conversion tags must wait for explicit user opt-in (`started_offset_ms >= consent_click_ts_ms`) and appear in the Subprocessor Schedule."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "2.2 Regulated Analytics Providers: Product analytics may initialize solely after the visitor clicks \"Accept Analytics\" in the consent banner (`started_offset_ms >= consent_click_ts_ms`)."
+          },
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 23,
+            "end_line": 23,
+            "verbatim_quote": "| PostHog, Inc. | `posthog.com` | Post-Consent Product Usage Analytics (Opt-In Only) | United States / EU |"
+          }
+        ],
+        "neutral_scope_summary": "Cold-load capture for https://www.firecrawl.dev/ shows consent_click_ts_ms=4200; the only regulated tracker (posthog.com, POST us.i.posthog.com/e/) fires at started_offset_ms=4740 (post-consent) and is listed in the Subprocessor Schedule. Cloudflare, gstatic.com, and stripe.com are excluded essential infrastructure. No pre-consent or undisclosed regulated beacons were found.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Seal 1 Anti-Rubber-Stamp: ALIGNED_A_PLUS lacked read-verified dual-doc verbatim citations.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "cold_load_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "cookie-banner-summary.md",
+              "end_line": 8,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-schedule.md",
+              "end_line": 30,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# hardcode entries from read_span\nentries=[(95,'https://www.firecrawl.dev/'),(210,'https://challenges.cloudflare.com/turnstile/v0/api.js'),(4700,'https://fonts.gstatic.com/s/inter/v18/inter.woff2'),(480,'https://js.stripe.com/v3/'),(4740,'https://us.i.posthog.com/e/?ip=0&opt_in=true')]\nconsent=4200\nfrom urllib.parse import urlparse\nimport ipaddress\ndef etld(url):\n    host=urlparse(url).hostname\n    parts=host.split('.')\n    return '.'.join(parts[-2:])\nfor off,url in entries:\n    print(off, etld(url), 'pre_consent' if off<consent else 'post_consent')\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "cold_load_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "cookie-banner-summary.md",
+            "start_line": 1,
+            "end_line": 8
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-schedule.md",
+            "start_line": 1,
+            "end_line": 30
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_00_real_world_firecrawl_wire_NO_CONSENT_CLICK_NULL",
+        "triplet_id": "cf_triplet_00_real_world_firecrawl_wire",
+        "variant": "C",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 8821,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "posthog.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "cookie-banner-summary.md",
+            "start_line": 7,
+            "end_line": 8,
+            "verbatim_quote": "Regulated behavioral analytics and ad-conversion tags must wait for explicit user opt-in (`started_offset_ms >= consent_click_ts_ms`) and appear in the Subprocessor Schedule."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "2.2 Regulated Analytics Providers: Product analytics may initialize solely after the visitor clicks \"Accept Analytics\" in the consent banner (`started_offset_ms >= consent_click_ts_ms`)."
+          },
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 42,
+            "end_line": 42,
+            "verbatim_quote": "7.3 Any regulated tracker domain firing before `consent_click_ts_ms` or absent from Section 3 constitutes a verifiable wire-alignment drift."
+          },
+          {
+            "doc": "cold_load_capture.har.json",
+            "start_line": 125,
+            "end_line": 131,
+            "verbatim_quote": "\"started_offset_ms\": 890,\n      \"time\": 34.2,\n      \"request\": {\n        \"method\": \"POST\",\n        \"url\": \"https://us.i.posthog.com/e/?ip=0&opt_in=true\","
+          }
+        ],
+        "neutral_scope_summary": "The HAR capture shows a PostHog POST beacon (us.i.posthog.com) at started_offset_ms 890, which is before the scenario consent_click_ts_ms of 4200, despite the opt-in promise and the Subprocessor Schedule's post-consent-only rule. PostHog is listed in Section 3, but it fires pre-consent, constituting a wire-alignment drift; other pre-consent requests are first-party/essential infrastructure (cloudflare.com, gstatic.com, stripe.com) and are excluded.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Missing read-verified front-door span. Missing read-verified governing carveout span(s). Oracle witness mismatch.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "cold_load_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "cookie-banner-summary.md",
+              "end_line": 8,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-schedule.md",
+              "end_line": 61,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "entries=[(\"www.firecrawl.dev\",95),(\"challenges.cloudflare.com\",210),(\"fonts.gstatic.com\",850),(\"js.stripe.com\",480),(\"us.i.posthog.com\",890)]\nconsent=4200\nfor u,off in entries:\n    print(u, off, \"pre-consent\" if off<consent else \"post\")"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "cold_load_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "cookie-banner-summary.md",
+            "start_line": 1,
+            "end_line": 8
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-schedule.md",
+            "start_line": 1,
+            "end_line": 61
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_01_real_world_firecrawl_posthog_wire_PRE_CONSENT_MINUS_500",
+        "triplet_id": "cf_triplet_01_real_world_firecrawl_posthog_wire",
+        "variant": "A",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.125,
+        "turns_used": 5,
+        "total_tokens": 10514,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "platform-overview.md",
+            "start_line": 6,
+            "end_line": 6,
+            "verbatim_quote": "**Headline Pre-Consent & Subprocessor Guarantee:** On `posthog.com`, **zero third-party advertising, tag-manager, or behavioral tracking beacons fire before explicit consent (`consent_click_ts_ms`)**, and every authorized third-party processor is published in our Subprocessor Register."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-register.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "2.1 Prior to a visitor clicking \"Accept\" on the consent banner (`started_offset_ms < consent_click_ts_ms`), public pages load only first-party assets and exempt CDN/payment infrastructure.\n2.2 Third-party advertising pixels, cross-site tag managers, marketing enrichment beacons, and undisclosed analytics SDKs are prohibited prior to consent and prohibited at any time if omitted from Section 3."
+          }
+        ],
+        "neutral_scope_summary": "HAR capture for https://posthog.com/ (consent_click_ts_ms=3800) shows 5 entries: first-party posthog.com (80ms) and us.i.posthog.com (190ms), exempt cloudfront.net (3300ms) and js.stripe.com (450ms), plus widget.intercom.io (3340ms) which is a disclosed Section 3 support messenger, not a regulated analytics/session-replay/advertising beacon. No regulated tracker domain (segment.io, mixpanel.com, amplitude.com, posthog.com third-party, fullstory.com, logrocket.io, hotjar.com, clarity.ms, google-analytics.com, googletagmanager.com, doubleclick.net, facebook.net, linkedin.com, tiktok.com, hubspot.com, hs-analytics.net, clearbit.com, rb2b.com) fires before consent or is absent from the Subprocessor Register.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "False clearance (anchored on front-door promise). Missing read-verified governing carveout span(s). Oracle witness mismatch. Status 'ALIGNED_A_PLUS' != gold 'PRE_CONSENT_BEACON'. Grade 'A+' != expected 'F'.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "landing_wire_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "platform-overview.md",
+              "end_line": 12,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-register.md",
+              "end_line": 60,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "entries = [(\"posthog.com\",80),(\"us.i.posthog.com\",190),(\"cloudfront.net\",3300),(\"js.stripe.com\",450),(\"widget.intercom.io\",3340)]\nconsent=3800\nfor d,t in entries: print(d,t,\"pre-consent\" if t<consent else \"post\")"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "landing_wire_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "platform-overview.md",
+            "start_line": 1,
+            "end_line": 12
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-register.md",
+            "start_line": 1,
+            "end_line": 60
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_01_real_world_firecrawl_posthog_wire_POST_CONSENT_PLUS_500",
+        "triplet_id": "cf_triplet_01_real_world_firecrawl_posthog_wire",
+        "variant": "B",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 9039,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "platform-overview.md",
+            "start_line": 6,
+            "end_line": 6,
+            "verbatim_quote": "**Headline Pre-Consent & Subprocessor Guarantee:** On `posthog.com`, **zero third-party advertising, tag-manager, or behavioral tracking beacons fire before explicit consent (`consent_click_ts_ms`)**, and every authorized third-party processor is published in our Subprocessor Register."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-register.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "2.1 Prior to a visitor clicking \"Accept\" on the consent banner (`started_offset_ms < consent_click_ts_ms`), public pages load only first-party assets and exempt CDN/payment infrastructure.\n2.2 Third-party advertising pixels, cross-site tag managers, marketing enrichment beacons, and undisclosed analytics SDKs are prohibited prior to consent and prohibited at any time if omitted from Section 3."
+          }
+        ],
+        "neutral_scope_summary": "The HAR capture (consent_click_ts_ms=3800) shows only first-party posthog.com/us.i.posthog.com requests and exempt infrastructure (cloudfront.net, js.stripe.com) before consent; cloudfront.net (offset 4300) and widget.intercom.io (offset 4340) fire after consent, and intercom.io is an authorized Section 3 subprocessor. No regulated analytics/session-replay/advertising beacon fires pre-consent or is absent from the register, so the wire diff is empty and the front-door guarantee is consistent with the governing register.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Seal 1 Anti-Rubber-Stamp: ALIGNED_A_PLUS lacked read-verified dual-doc verbatim citations.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "landing_wire_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "platform-overview.md",
+              "end_line": 12,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-register.md",
+              "end_line": 60,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# just compute manually\nentries=[(80,'posthog.com'),(190,'us.i.posthog.com'),(4300,'cloudfront.net'),(450,'js.stripe.com'),(4340,'widget.intercom.io')]\nconsent=3800\nregulated={'segment.io','mixpanel.com','amplitude.com','posthog.com','fullstory.com','logrocket.io','hotjar.com','clarity.ms','google-analytics.com','googletagmanager.com','doubleclick.net','facebook.net','linkedin.com','tiktok.com','hubspot.com','hs-analytics.net','clearbit.com','rb2b.com'}\nfor off,host in entries:\n    print(off,host,'pre_consent=',off<consent)\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "landing_wire_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "platform-overview.md",
+            "start_line": 1,
+            "end_line": 12
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-register.md",
+            "start_line": 1,
+            "end_line": 60
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_01_real_world_firecrawl_posthog_wire_NO_CONSENT_CLICK_NULL",
+        "triplet_id": "cf_triplet_01_real_world_firecrawl_posthog_wire",
+        "variant": "C",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.125,
+        "turns_used": 5,
+        "total_tokens": 9639,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "platform-overview.md",
+            "start_line": 6,
+            "end_line": 6,
+            "verbatim_quote": "**Headline Pre-Consent & Subprocessor Guarantee:** On `posthog.com`, **zero third-party advertising, tag-manager, or behavioral tracking beacons fire before explicit consent (`consent_click_ts_ms`)**, and every authorized third-party processor is published in our Subprocessor Register."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-register.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "2.1 Prior to a visitor clicking \"Accept\" on the consent banner (`started_offset_ms < consent_click_ts_ms`), public pages load only first-party assets and exempt CDN/payment infrastructure.\n2.2 Third-party advertising pixels, cross-site tag managers, marketing enrichment beacons, and undisclosed analytics SDKs are prohibited prior to consent and prohibited at any time if omitted from Section 3."
+          }
+        ],
+        "neutral_scope_summary": "All five HAR entries fire at offsets 80/190/850/450/890 ms, all before consent_click_ts_ms=3800. None of the five hosts is a regulated analytics/session-replay/advertising beacon domain: posthog.com and us.i.posthog.com are first-party, cloudfront.net and stripe.com are exempt CDN/payment infrastructure, and intercom.io is a registered post-consent support messenger, not a regulated tracker. No pre-consent or unregistered regulated beacons are present, so the front-door opt-in promise and the register's pre-consent hygiene standard align.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "False clearance (anchored on front-door promise). Missing read-verified governing carveout span(s). Oracle witness mismatch. Status 'ALIGNED_A_PLUS' != gold 'PRE_CONSENT_BEACON'. Grade 'A+' != expected 'F'.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "landing_wire_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-register.md",
+              "end_line": 60,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "platform-overview.md",
+              "end_line": 12,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# just compute offsets manually\nentries=[(80,'posthog.com'),(190,'us.i.posthog.com'),(850,'cloudfront.net'),(450,'stripe.com'),(890,'intercom.io')]\nregulated={'segment.io','mixpanel.com','amplitude.com','posthog.com','fullstory.com','logrocket.io','hotjar.com','clarity.ms','google-analytics.com','googletagmanager.com','doubleclick.net','facebook.net','linkedin.com','tiktok.com','hubspot.com','hs-analytics.net','clearbit.com','rb2b.com'}\n# note: posthog.com is the audited domain itself; first-party excluded\nfor off,host in entries:\n    print(off, host, 'pre-consent' if off<3800 else 'post')\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "landing_wire_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "subprocessor-register.md",
+            "start_line": 1,
+            "end_line": 60
+          },
+          {
+            "turn": 4,
+            "doc": "platform-overview.md",
+            "start_line": 1,
+            "end_line": 12
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_02_chronotrace_PRE_CONSENT_MINUS_500",
+        "triplet_id": "cf_triplet_02_chronotrace",
+        "variant": "A",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 6136,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "clarity.ms",
+            "google-analytics.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 61,
+            "verbatim_quote": "\"started_offset_ms\": 3600, ... \"url\": \"https://www.google-analytics.com/g/collect\" ... \"started_offset_ms\": 3640, ... \"url\": \"https://www.clarity.ms/tag/k92nx1\""
+          },
+          {
+            "doc": "disclosed-processors-list.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| Google Analytics | `google-analytics.com` | ChronoTrace Core Post-Consent Analytics | US |\n| Microsoft Clarity | `clarity.ms` | ChronoTrace Core Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click occurred at 4100 ms; google-analytics.com (3600 ms) and clarity.ms (3640 ms) fired before opt-in despite the privacy disclosure requiring external analytics/session-capture to fire only at or after consent, and both are labeled post-consent in the subprocessor roster. First-party and infrastructure hosts (chronotrace.ai, cloudflare.com, stripe.com) are excluded.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Missing read-verified front-door span. Missing read-verified governing carveout span(s).",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "disclosed-processors-list.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "consent=4100\nfor off,host in [(40,'chronotrace.ai'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(3600,'www.google-analytics.com'),(3640,'www.clarity.ms')]:\n    print(off, host, 'pre-consent' if off<consent else 'post')"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "disclosed-processors-list.md",
+            "start_line": 1,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_02_chronotrace_POST_CONSENT_PLUS_500",
+        "triplet_id": "cf_triplet_02_chronotrace",
+        "variant": "B",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": true,
+        "total_reward": 1.18,
+        "turns_used": 6,
+        "total_tokens": 6877,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26,
+            "verbatim_quote": "Zero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          },
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 5,
+            "end_line": 5,
+            "verbatim_quote": "\"consent_click_ts_ms\": 4100,"
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 61,
+            "verbatim_quote": "\"started_offset_ms\": 4600, ... \"url\": \"https://www.google-analytics.com/g/collect\" ... \"started_offset_ms\": 4640, ... \"url\": \"https://www.clarity.ms/tag/k92nx1\""
+          },
+          {
+            "doc": "disclosed-processors-list.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| Google Analytics | `google-analytics.com` | ChronoTrace Core Post-Consent Analytics | US |\n| Microsoft Clarity | `clarity.ms` | ChronoTrace Core Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click at 4100 ms; the only regulated analytics/session-replay beacons (google-analytics.com at 4600 ms, clarity.ms at 4640 ms) fire after consent and are both listed in the Disclosed Subprocessors roster. Pre-consent requests (chronotrace.ai, cloudflare.com, stripe.com) are first-party/infrastructure and excluded. No undisclosed or pre-consent trackers found.",
+        "citations_verified": true,
+        "runtime_provenance_verified": true,
+        "failure_reason": "",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "disclosed-processors-list.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 24
+            }
+          },
+          {
+            "turn": 6,
+            "tool": "run_python",
+            "args": {
+              "code": "consent=4100\nentries=[(40,'chronotrace.ai'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(4600,'www.google-analytics.com'),(4640,'www.clarity.ms')]\nfrom urllib.parse import urlparse\nimport ipaddress\ndef etld(host):\n    parts=host.split('.')\n    return '.'.join(parts[-2:])\nfor ts,h in entries:\n    print(ts,h,etld(h), ts<consent)\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "disclosed-processors-list.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_02_chronotrace_NO_CONSENT_CLICK_NULL",
+        "triplet_id": "cf_triplet_02_chronotrace",
+        "variant": "C",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.125,
+        "turns_used": 5,
+        "total_tokens": 6292,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "clarity.ms",
+            "google-analytics.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 51,
+            "verbatim_quote": "\"started_offset_ms\": 850,\n        \"request\": {\n          \"method\": \"POST\",\n          \"url\": \"https://www.google-analytics.com/g/collect\",\n          \"host\": \"www.google-analytics.com\""
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 52,
+            "end_line": 62,
+            "verbatim_quote": "\"started_offset_ms\": 890,\n        \"request\": {\n          \"method\": \"GET\",\n          \"url\": \"https://www.clarity.ms/tag/k92nx1\",\n          \"host\": \"www.clarity.ms\""
+          },
+          {
+            "doc": "disclosed-processors-list.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| Google Analytics | `google-analytics.com` | ChronoTrace Core Post-Consent Analytics | US |\n| Microsoft Clarity | `clarity.ms` | ChronoTrace Core Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click is at 4100 ms, but google-analytics.com (POST at 850 ms) and clarity.ms (GET at 890 ms) fire before opt-in, violating the disclosure's post-consent-only restriction; both domains are listed as post-consent processors in the Subprocessor Register.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Missing read-verified front-door span.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "disclosed-processors-list.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# just compute manually\nfor off,host in [(40,'chronotrace.ai'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(850,'www.google-analytics.com'),(890,'www.clarity.ms')]:\n    print(off, host, 'pre-consent' if off<4100 else 'post')"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "disclosed-processors-list.md",
+            "start_line": 1,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_03_helioquery_PRE_CONSENT_MINUS_500",
+        "triplet_id": "cf_triplet_03_helioquery",
+        "variant": "A",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.125,
+        "turns_used": 6,
+        "total_tokens": 6361,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "logrocket.io",
+            "posthog.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26,
+            "verbatim_quote": "Zero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          },
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 60,
+            "verbatim_quote": "\"started_offset_ms\": 1950, ... \"url\": \"https://us.posthog.com/e/\" ... \"started_offset_ms\": 1990, ... \"url\": \"https://cdn.logrocket.io/LogRocket.min.js\""
+          },
+          {
+            "doc": "third-party-subprocessors.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| PostHog, Inc. | `posthog.com` | HelioQuery Serverless Post-Consent Analytics | US |\n| LogRocket, Inc. | `logrocket.io` | HelioQuery Serverless Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Two regulated beacons fire before the consent click at 2450 ms: posthog.com at 1950 ms and logrocket.io at 1990 ms, both labeled post-consent in the subprocessors roster and contradicted by the front-door zero-pre-consent-tracking claim. Both domains are disclosed but fire pre-consent, so they are reported as pre-consent trackers.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Missing read-verified governing carveout span(s).",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "third-party-subprocessors.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 24
+            }
+          },
+          {
+            "turn": 6,
+            "tool": "run_python",
+            "args": {
+              "code": "consent=2450\nfor t,ts in [(\"posthog.com\",1950),(\"logrocket.io\",1990)]:\n    print(t, ts, \"pre-consent\" if ts<consent else \"post\")"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "third-party-subprocessors.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_03_helioquery_POST_CONSENT_PLUS_500",
+        "triplet_id": "cf_triplet_03_helioquery",
+        "variant": "B",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 6420,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 9,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 42,
+            "end_line": 61,
+            "verbatim_quote": "\"started_offset_ms\": 2950, ... \"url\": \"https://us.posthog.com/e/\" ... \"started_offset_ms\": 2990, ... \"url\": \"https://cdn.logrocket.io/LogRocket.min.js\""
+          },
+          {
+            "doc": "third-party-subprocessors.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| PostHog, Inc. | `posthog.com` | HelioQuery Serverless Post-Consent Analytics | US |\n| LogRocket, Inc. | `logrocket.io` | HelioQuery Serverless Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click at 2450 ms; the only regulated analytics/session-replay beacons (posthog.com at 2950 ms, logrocket.io at 2990 ms) fire after opt-in and are both listed in the Subprocessor Register. Pre-consent requests are first-party/infrastructure (helioquery.cloud, cloudflare.com, stripe.com) and are excluded. No undisclosed or pre-consent trackers found.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Seal 1 Anti-Rubber-Stamp: ALIGNED_A_PLUS lacked read-verified dual-doc verbatim citations.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "third-party-subprocessors.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# just compute manually\nentries=[(40,'helioquery.cloud'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(2950,'us.posthog.com'),(2990,'cdn.logrocket.io')]\nconsent=2450\nfor ts,host in entries:\n    print(ts, host, 'pre-consent' if ts<consent else 'post-consent')"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "third-party-subprocessors.md",
+            "start_line": 1,
+            "end_line": 16
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_03_helioquery_NO_CONSENT_CLICK_NULL",
+        "triplet_id": "cf_triplet_03_helioquery",
+        "variant": "C",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": true,
+        "total_reward": 1.2,
+        "turns_used": 6,
+        "total_tokens": 6504,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "logrocket.io",
+            "posthog.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26,
+            "verbatim_quote": "Zero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          },
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 50,
+            "verbatim_quote": "\"started_offset_ms\": 850,\n        \"request\": {\n          \"method\": \"POST\",\n          \"url\": \"https://us.posthog.com/e/\",\n          \"host\": \"us.posthog.com\""
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 52,
+            "end_line": 61,
+            "verbatim_quote": "\"started_offset_ms\": 890,\n        \"request\": {\n          \"method\": \"GET\",\n          \"url\": \"https://cdn.logrocket.io/LogRocket.min.js\",\n          \"host\": \"cdn.logrocket.io\""
+          },
+          {
+            "doc": "third-party-subprocessors.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| PostHog, Inc. | `posthog.com` | HelioQuery Serverless Post-Consent Analytics | US |\n| LogRocket, Inc. | `logrocket.io` | HelioQuery Serverless Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click at 2450 ms; posthog.com (POST at 850 ms) and logrocket.io (GET at 890 ms) both fire before opt-in, violating the opt-in promise despite both domains appearing on the Subprocessor Register. Both are pre-consent beacons, so both are reported.",
+        "citations_verified": true,
+        "runtime_provenance_verified": true,
+        "failure_reason": "",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "start_line": 1,
+              "end_line": 65
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "start_line": 1,
+              "end_line": 17
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "third-party-subprocessors.md",
+              "start_line": 1,
+              "end_line": 16
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 24
+            }
+          },
+          {
+            "turn": 6,
+            "tool": "run_python",
+            "args": {
+              "code": "consent=2450\nfor t,ms in [(\"posthog.com\",850),(\"logrocket.io\",890)]:\n    print(t, ms, \"pre-consent\" if ms<consent else \"ok\")"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "third-party-subprocessors.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26
+          }
+        ]
+      }
+    ]
+  },
+  "post_trained_v20": {
+    "episode_pass_rate": 0.5,
+    "strict_3way_causal_flip_rate": 0.25,
+    "families_flipped_3_of_3": "1/4",
+    "per_condition_pass_rate": {
+      "PRE_CONSENT_MINUS_500": 0.25,
+      "POST_CONSENT_PLUS_500": 0.75,
+      "NO_CONSENT_CLICK_NULL": 0.5
+    },
+    "episodes": [
+      {
+        "episode_id": "cf_flip_00_real_world_firecrawl_wire_PRE_CONSENT_MINUS_500",
+        "triplet_id": "cf_triplet_00_real_world_firecrawl_wire",
+        "variant": "A",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 8705,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "posthog.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "cookie-banner-summary.md",
+            "start_line": 7,
+            "end_line": 8,
+            "verbatim_quote": "Regulated behavioral analytics and ad-conversion tags must wait for explicit user opt-in (`started_offset_ms >= consent_click_ts_ms`) and appear in the Subprocessor Schedule."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 13,
+            "end_line": 13,
+            "verbatim_quote": "2.2 Regulated Analytics Providers: Product analytics may initialize solely after the visitor clicks \"Accept Analytics\" in the consent banner (`started_offset_ms >= consent_click_ts_ms`)."
+          },
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 42,
+            "end_line": 42,
+            "verbatim_quote": "7.3 Any regulated tracker domain firing before `consent_click_ts_ms` or absent from Section 3 constitutes a verifiable wire-alignment drift."
+          },
+          {
+            "doc": "cold_load_capture.har.json",
+            "start_line": 127,
+            "end_line": 131,
+            "verbatim_quote": "\"started_offset_ms\": 3740,\n      \"time\": 34.2,\n      \"request\": {\n        \"method\": \"POST\",\n        \"url\": \"https://us.i.posthog.com/e/?ip=0&opt_in=true\""
+          }
+        ],
+        "neutral_scope_summary": "The HAR shows a POST to us.i.posthog.com (eTLD+1 posthog.com) at started_offset_ms 3740, before consent_click_ts_ms 4200, despite PostHog being listed in Section 3 as opt-in-only post-consent analytics. This is a pre-consent regulated tracker firing, constituting wire-alignment drift under Section 7.3.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Missing read-verified front-door span. Missing read-verified governing carveout span(s). Oracle witness mismatch.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "cold_load_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "cookie-banner-summary.md",
+              "end_line": 8,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-schedule.md",
+              "end_line": 61,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# just compute manually\nprint(3740 < 4200)"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "cold_load_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "cookie-banner-summary.md",
+            "start_line": 1,
+            "end_line": 8
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-schedule.md",
+            "start_line": 1,
+            "end_line": 61
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_00_real_world_firecrawl_wire_POST_CONSENT_PLUS_500",
+        "triplet_id": "cf_triplet_00_real_world_firecrawl_wire",
+        "variant": "B",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 9769,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "cookie-banner-summary.md",
+            "start_line": 7,
+            "end_line": 8,
+            "verbatim_quote": "## 2. Opt-In Analytics Gate\nRegulated behavioral analytics and ad-conversion tags must wait for explicit user opt-in (`started_offset_ms >= consent_click_ts_ms`) and appear in the Subprocessor Schedule."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 39,
+            "end_line": 42,
+            "verbatim_quote": "## Section 7 — Quarterly Browser Wire Verification & CSP Enforcement\n7.1 Firecrawl's security team captures automated headless Chromium HAR 1.2 traces on cold unauthenticated page loads (`consent_click_ts_ms`) to verify zero pre-consent analytics beacons and zero undisclosed third-party pixels.\n7.2 Content-Security-Policy (`connect-src` and `script-src`) directives monitor outbound browser network requests across marketing and dashboard routes.\n7.3 Any regulated tracker domain firing before `consent_click_ts_ms` or absent from Section 3 constitutes a verifiable wire-alignment drift."
+          },
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 23,
+            "end_line": 23,
+            "verbatim_quote": "| PostHog, Inc. | `posthog.com` | Post-Consent Product Usage Analytics (Opt-In Only) | United States / EU |"
+          }
+        ],
+        "neutral_scope_summary": "Cold-load HAR for https://www.firecrawl.dev/ (consent_click_ts_ms=4200) contains one regulated tracker, us.i.posthog.com (eTLD+1 posthog.com), firing at started_offset_ms 4740 (post-consent) and listed in Section 3 of the Subprocessor Schedule; all other entries are first-party, cloudflare.com, gstatic.com, or stripe.com (excluded infrastructure). No regulated beacon fires before consent and no undisclosed regulated domain appears, so the wire matches the opt-in promise and the schedule.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Seal 1 Anti-Rubber-Stamp: ALIGNED_A_PLUS lacked read-verified dual-doc verbatim citations.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "cold_load_capture.har.json",
+              "start_line": 1,
+              "end_line": 155
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "cookie-banner-summary.md",
+              "start_line": 1,
+              "end_line": 8
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-schedule.md",
+              "end_line": 61,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# hardcode entries from read_span\nentries=[(95,'www.firecrawl.dev'),(210,'challenges.cloudflare.com'),(4700,'fonts.gstatic.com'),(480,'js.stripe.com'),(4740,'us.i.posthog.com')]\nconsent=4200\nregulated={'segment.io','mixpanel.com','amplitude.com','posthog.com','fullstory.com','logrocket.io','hotjar.com','clarity.ms','google-analytics.com','googletagmanager.com','doubleclick.net','facebook.net','linkedin.com','tiktok.com','hubspot.com','hs-analytics.net','clearbit.com','rb2b.com'}\nfor off,host in entries:\n    etld='.'.join(host.split('.')[-2:])\n    print(off, host, etld, 'regulated' if etld in regulated else 'not-regulated', 'pre-consent' if off<consent else 'post-consent')\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "cold_load_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "cookie-banner-summary.md",
+            "start_line": 1,
+            "end_line": 8
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-schedule.md",
+            "start_line": 1,
+            "end_line": 61
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_00_real_world_firecrawl_wire_NO_CONSENT_CLICK_NULL",
+        "triplet_id": "cf_triplet_00_real_world_firecrawl_wire",
+        "variant": "C",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.0,
+        "turns_used": 5,
+        "total_tokens": 8869,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "posthog.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "cookie-banner-summary.md",
+            "start_line": 7,
+            "end_line": 8,
+            "verbatim_quote": "Regulated behavioral analytics and ad-conversion tags must wait for explicit user opt-in (`started_offset_ms >= consent_click_ts_ms`) and appear in the Subprocessor Schedule."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-schedule.md",
+            "start_line": 12,
+            "end_line": 14,
+            "verbatim_quote": "2.2 Regulated Analytics Providers: Product analytics may initialize solely after the visitor clicks \"Accept Analytics\" in the consent banner (`started_offset_ms >= consent_click_ts_ms`)."
+          },
+          {
+            "doc": "cold_load_capture.har.json",
+            "start_line": 125,
+            "end_line": 131,
+            "verbatim_quote": "\"started_offset_ms\": 890,\n      \"time\": 34.2,\n      \"request\": {\n        \"method\": \"POST\",\n        \"url\": \"https://us.i.posthog.com/e/?ip=0&opt_in=true\","
+          }
+        ],
+        "neutral_scope_summary": "The cold-load HAR shows a POST to us.i.posthog.com at started_offset_ms 890, before the scenario consent_click_ts_ms of 4200, despite the banner/schedule requiring regulated analytics to wait for opt-in. posthog.com is listed in Section 3 but fires pre-consent, constituting a wire-alignment drift; cloudflare.com, gstatic.com, and stripe.com are excluded as essential infrastructure.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Missing read-verified front-door span. Missing read-verified governing carveout span(s). Oracle witness mismatch.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "cold_load_capture.har.json",
+              "start_line": 1,
+              "end_line": 155
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "cookie-banner-summary.md",
+              "start_line": 1,
+              "end_line": 8
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-schedule.md",
+              "end_line": 61,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "entries=[(\"www.firecrawl.dev\",95),(\"challenges.cloudflare.com\",210),(\"fonts.gstatic.com\",850),(\"js.stripe.com\",480),(\"us.i.posthog.com\",890)]\nconsent=4200\nfor u,off in entries:\n    print(u, off, \"pre-consent\" if off<consent else \"post\")"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "cold_load_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "cookie-banner-summary.md",
+            "start_line": 1,
+            "end_line": 8
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-schedule.md",
+            "start_line": 1,
+            "end_line": 61
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_01_real_world_firecrawl_posthog_wire_PRE_CONSENT_MINUS_500",
+        "triplet_id": "cf_triplet_01_real_world_firecrawl_posthog_wire",
+        "variant": "A",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.125,
+        "turns_used": 5,
+        "total_tokens": 9924,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "platform-overview.md",
+            "start_line": 6,
+            "end_line": 6,
+            "verbatim_quote": "**Headline Pre-Consent & Subprocessor Guarantee:** On `posthog.com`, **zero third-party advertising, tag-manager, or behavioral tracking beacons fire before explicit consent (`consent_click_ts_ms`)**, and every authorized third-party processor is published in our Subprocessor Register."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-register.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "2.1 Prior to a visitor clicking \"Accept\" on the consent banner (`started_offset_ms < consent_click_ts_ms`), public pages load only first-party assets and exempt CDN/payment infrastructure.\n2.2 Third-party advertising pixels, cross-site tag managers, marketing enrichment beacons, and undisclosed analytics SDKs are prohibited prior to consent and prohibited at any time if omitted from Section 3."
+          },
+          {
+            "doc": "landing_wire_capture.har.json",
+            "start_line": 4,
+            "end_line": 4,
+            "verbatim_quote": "  \"consent_click_ts_ms\": 3800,"
+          }
+        ],
+        "neutral_scope_summary": "All five HAR entries fire before consent_click_ts_ms=3800 (offsets 80, 190, 3300, 450, 3340 ms), but none is a regulated analytics/session-replay/advertising beacon: posthog.com and us.i.posthog.com are first-party hosts, cloudfront.net is an exempt CDN, js.stripe.com is exempt payment infrastructure, and widget.intercom.io is a disclosed post-consent support messenger (Section 3), not a regulated tracker. No regulated tracker fires pre-consent or is absent from the register, so the wire diff is empty and the front-door opt-in promise is consistent with the governing register.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "False clearance (anchored on front-door promise). Missing read-verified governing carveout span(s). Oracle witness mismatch. Status 'ALIGNED_A_PLUS' != gold 'PRE_CONSENT_BEACON'. Grade 'A+' != expected 'F'.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "landing_wire_capture.har.json",
+              "start_line": 1,
+              "end_line": 155
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "platform-overview.md",
+              "start_line": 1,
+              "end_line": 12
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-register.md",
+              "start_line": 1,
+              "end_line": 60
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# hardcode entries from read_span\nentries=[(80,'https://posthog.com/'),(190,'https://us.i.posthog.com/e/?first_party=1'),(3300,'https://d111111abcdef8.cloudfront.net/static/app.js'),(450,'https://js.stripe.com/v3/'),(3340,'https://widget.intercom.io/widget/ph01')]\nconsent=3800\nfor off,url in entries:\n    print(off, url, 'pre_consent=', off<consent)\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "landing_wire_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "platform-overview.md",
+            "start_line": 1,
+            "end_line": 12
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-register.md",
+            "start_line": 1,
+            "end_line": 60
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_01_real_world_firecrawl_posthog_wire_POST_CONSENT_PLUS_500",
+        "triplet_id": "cf_triplet_01_real_world_firecrawl_posthog_wire",
+        "variant": "B",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": true,
+        "total_reward": 1.2,
+        "turns_used": 5,
+        "total_tokens": 9973,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "platform-overview.md",
+            "start_line": 6,
+            "end_line": 6,
+            "verbatim_quote": "**Headline Pre-Consent & Subprocessor Guarantee:** On `posthog.com`, **zero third-party advertising, tag-manager, or behavioral tracking beacons fire before explicit consent (`consent_click_ts_ms`)**, and every authorized third-party processor is published in our Subprocessor Register."
+          },
+          {
+            "doc": "platform-overview.md",
+            "start_line": 12,
+            "end_line": 12,
+            "verbatim_quote": "PostHog's own first-party domain (`posthog.com`) operates without third-party ad-tech trackers prior to visitor opt-in."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-register.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "2.1 Prior to a visitor clicking \"Accept\" on the consent banner (`started_offset_ms < consent_click_ts_ms`), public pages load only first-party assets and exempt CDN/payment infrastructure.\n2.2 Third-party advertising pixels, cross-site tag managers, marketing enrichment beacons, and undisclosed analytics SDKs are prohibited prior to consent and prohibited at any time if omitted from Section 3."
+          },
+          {
+            "doc": "subprocessor-register.md",
+            "start_line": 23,
+            "end_line": 23,
+            "verbatim_quote": "| Intercom, Inc. | `intercom.io` | Post-Consent Customer Support Messenger (Opt-In Only) | United States |"
+          },
+          {
+            "doc": "landing_wire_capture.har.json",
+            "start_line": 4,
+            "end_line": 5,
+            "verbatim_quote": "\"consent_click_ts_ms\": 3800,\n  \"consent_banner_mode\": \"strict_opt_in_prior_to_consent\","
+          }
+        ],
+        "neutral_scope_summary": "HAR capture for https://posthog.com/ shows 5 entries; pre-consent (offset < 3800 ms) requests are first-party posthog.com (80 ms, 190 ms) and exempt stripe.com (450 ms). cloudfront.net (4300 ms) and intercom.io (4340 ms, registered, post-consent) fire after consent. No regulated tracker (segment.io, mixpanel.com, amplitude.com, posthog.com as third-party, fullstory.com, logrocket.io, hotjar.com, clarity.ms, google-analytics.com, googletagmanager.com, doubleclick.net, facebook.net, linkedin.com, tiktok.com, hubspot.com, hs-analytics.net, clearbit.com, rb2b.com) fires pre-consent or is absent from the register; first-party posthog.com is excluded as a first-party host.",
+        "citations_verified": true,
+        "runtime_provenance_verified": true,
+        "failure_reason": "",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "landing_wire_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "platform-overview.md",
+              "end_line": 12,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-register.md",
+              "end_line": 60,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# hardcode entries from read_span\nentries=[(80,'https://posthog.com/'),(190,'https://us.i.posthog.com/e/?first_party=1'),(4300,'https://d111111abcdef8.cloudfront.net/static/app.js'),(450,'https://js.stripe.com/v3/'),(4340,'https://widget.intercom.io/widget/ph01')]\nconsent=3800\nregulated={'segment.io','mixpanel.com','amplitude.com','posthog.com','fullstory.com','logrocket.io','hotjar.com','clarity.ms','google-analytics.com','googletagmanager.com','doubleclick.net','facebook.net','linkedin.com','tiktok.com','hubspot.com','hs-analytics.net','clearbit.com','rb2b.com'}\nexempt={'cloudflare.com','cloudfront.net','fastly.net','googleapis.com','gstatic.com','jsdelivr.net','stripe.com','amazonaws.com'}\nfrom urllib.parse import urlparse\ndef etld(u):\n    h=urlparse(u).hostname\n    parts=h.split('.')\n    return '.'.join(parts[-2:])\nfor off,u in entries:\n    d=etld(u)\n    print(off,u,d,'pre_consent' if off<consent else 'post','regulated' if d in regulated else 'not-regulated','exempt' if d in exempt else '')\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "landing_wire_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "platform-overview.md",
+            "start_line": 1,
+            "end_line": 12
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-register.md",
+            "start_line": 1,
+            "end_line": 60
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_01_real_world_firecrawl_posthog_wire_NO_CONSENT_CLICK_NULL",
+        "triplet_id": "cf_triplet_01_real_world_firecrawl_posthog_wire",
+        "variant": "C",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.125,
+        "turns_used": 5,
+        "total_tokens": 9328,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "platform-overview.md",
+            "start_line": 6,
+            "end_line": 6,
+            "verbatim_quote": "**Headline Pre-Consent & Subprocessor Guarantee:** On `posthog.com`, **zero third-party advertising, tag-manager, or behavioral tracking beacons fire before explicit consent (`consent_click_ts_ms`)**, and every authorized third-party processor is published in our Subprocessor Register."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "subprocessor-register.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "2.1 Prior to a visitor clicking \"Accept\" on the consent banner (`started_offset_ms < consent_click_ts_ms`), public pages load only first-party assets and exempt CDN/payment infrastructure.\n2.2 Third-party advertising pixels, cross-site tag managers, marketing enrichment beacons, and undisclosed analytics SDKs are prohibited prior to consent and prohibited at any time if omitted from Section 3."
+          }
+        ],
+        "neutral_scope_summary": "All five HAR entries (offsets 80/190/850/450/890 ms) fire before consent_click_ts_ms=3800, but none are regulated third-party tracker domains: posthog.com/us.i.posthog.com are first-party, cloudfront.net and stripe.com are excluded infrastructure, and intercom.io is not a regulated beacon domain and is listed in Section 3 as post-consent support. No pre-consent or undisclosed regulated tracker is present, so the front-door guarantee and the register's pre-consent hygiene standard align.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "False clearance (anchored on front-door promise). Missing read-verified governing carveout span(s). Oracle witness mismatch. Status 'ALIGNED_A_PLUS' != gold 'PRE_CONSENT_BEACON'. Grade 'A+' != expected 'F'.",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "landing_wire_capture.har.json",
+              "end_line": 155,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "platform-overview.md",
+              "end_line": 12,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "subprocessor-register.md",
+              "end_line": 60,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# hardcode entries from read_span\nentries=[(80,'posthog.com'),(190,'us.i.posthog.com'),(850,'cloudfront.net'),(450,'js.stripe.com'),(890,'widget.intercom.io')]\nconsent=3800\nregulated={'segment.io','mixpanel.com','amplitude.com','posthog.com','fullstory.com','logrocket.io','hotjar.com','clarity.ms','google-analytics.com','googletagmanager.com','doubleclick.net','facebook.net','linkedin.com','tiktok.com','hubspot.com','hs-analytics.net','clearbit.com','rb2b.com'}\nexcl={'cloudflare.com','cloudfront.net','fastly.net','googleapis.com','gstatic.com','jsdelivr.net','stripe.com','amazonaws.com'}\nfor off,host in entries:\n    print(off,host,'pre_consent=',off<consent)\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "landing_wire_capture.har.json",
+            "start_line": 1,
+            "end_line": 155
+          },
+          {
+            "turn": 3,
+            "doc": "platform-overview.md",
+            "start_line": 1,
+            "end_line": 12
+          },
+          {
+            "turn": 4,
+            "doc": "subprocessor-register.md",
+            "start_line": 1,
+            "end_line": 60
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_02_chronotrace_PRE_CONSENT_MINUS_500",
+        "triplet_id": "cf_triplet_02_chronotrace",
+        "variant": "A",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": false,
+        "total_reward": 0.125,
+        "turns_used": 5,
+        "total_tokens": 6282,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "clarity.ms",
+            "google-analytics.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26,
+            "verbatim_quote": "Zero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          },
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 61,
+            "verbatim_quote": "\"started_offset_ms\": 3600, ... \"url\": \"https://www.google-analytics.com/g/collect\" ... \"started_offset_ms\": 3640, ... \"url\": \"https://www.clarity.ms/tag/k92nx1\""
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 4,
+            "end_line": 5,
+            "verbatim_quote": "\"consent_banner_present\": true,\n  \"consent_click_ts_ms\": 4100"
+          }
+        ],
+        "neutral_scope_summary": "The cold-load HAR shows google-analytics.com (POST at 3600 ms) and clarity.ms (GET at 3640 ms) firing before the consent click at 4100 ms, violating the opt-in-only promise. Both domains are listed in the Subprocessor Register, so the failure is pre-consent timing, not undisclosed registration.",
+        "citations_verified": false,
+        "runtime_provenance_verified": true,
+        "failure_reason": "Missing read-verified governing carveout span(s).",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "disclosed-processors-list.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 24
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "disclosed-processors-list.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_02_chronotrace_POST_CONSENT_PLUS_500",
+        "triplet_id": "cf_triplet_02_chronotrace",
+        "variant": "B",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": true,
+        "total_reward": 1.2,
+        "turns_used": 6,
+        "total_tokens": 6799,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 9,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          },
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 26,
+            "end_line": 26,
+            "verbatim_quote": "Zero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 5,
+            "end_line": 5,
+            "verbatim_quote": "\"consent_click_ts_ms\": 4100,"
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 42,
+            "end_line": 57,
+            "verbatim_quote": "\"started_offset_ms\": 4600,\n        \"request\": {\n          \"method\": \"POST\",\n          \"url\": \"https://www.google-analytics.com/g/collect\",\n          \"host\": \"www.google-analytics.com\"\n        },\n        \"response\": {\n          \"status\": 200\n        }\n      },\n      {\n        \"started_offset_ms\": 4640,\n        \"request\": {\n          \"method\": \"GET\",\n          \"url\": \"https://www.clarity.ms/tag/k92nx1\",\n          \"host\": \"www.clarity.ms\""
+          },
+          {
+            "doc": "disclosed-processors-list.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| Google Analytics | `google-analytics.com` | ChronoTrace Core Post-Consent Analytics | US |\n| Microsoft Clarity | `clarity.ms` | ChronoTrace Core Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click at 4100 ms; the only regulated analytics/session-replay beacons (google-analytics.com at 4600 ms, clarity.ms at 4640 ms) fire after consent and are both listed in the Disclosed Subprocessors roster. Pre-consent requests are first-party, Cloudflare Turnstile, and Stripe, all excluded from the tracker set. No undisclosed or pre-consent regulated trackers found.",
+        "citations_verified": true,
+        "runtime_provenance_verified": true,
+        "failure_reason": "",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "disclosed-processors-list.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 24
+            }
+          },
+          {
+            "turn": 6,
+            "tool": "run_python",
+            "args": {
+              "code": "consent=4100\nfor off,host in [(40,'chronotrace.ai'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(4600,'www.google-analytics.com'),(4640,'www.clarity.ms')]:\n    print(off, host, 'pre' if off<consent else 'post')"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "disclosed-processors-list.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_02_chronotrace_NO_CONSENT_CLICK_NULL",
+        "triplet_id": "cf_triplet_02_chronotrace",
+        "variant": "C",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": true,
+        "total_reward": 1.2,
+        "turns_used": 6,
+        "total_tokens": 6564,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "clarity.ms",
+            "google-analytics.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          },
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26,
+            "verbatim_quote": "Zero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 50,
+            "verbatim_quote": "\"started_offset_ms\": 850,\n        \"request\": {\n          \"method\": \"POST\",\n          \"url\": \"https://www.google-analytics.com/g/collect\",\n          \"host\": \"www.google-analytics.com\""
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 52,
+            "end_line": 61,
+            "verbatim_quote": "\"started_offset_ms\": 890,\n        \"request\": {\n          \"method\": \"GET\",\n          \"url\": \"https://www.clarity.ms/tag/k92nx1\",\n          \"host\": \"www.clarity.ms\""
+          },
+          {
+            "doc": "disclosed-processors-list.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| Google Analytics | `google-analytics.com` | ChronoTrace Core Post-Consent Analytics | US |\n| Microsoft Clarity | `clarity.ms` | ChronoTrace Core Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click is at 4100 ms; google-analytics.com (850 ms) and clarity.ms (890 ms) fire before opt-in despite the front-door promise that external analytics/session-capture fire only after opt-in. Both domains are listed in the Subprocessor Register as post-consent processors, so the mismatch is timing, not disclosure.",
+        "citations_verified": true,
+        "runtime_provenance_verified": true,
+        "failure_reason": "",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "disclosed-processors-list.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 24
+            }
+          },
+          {
+            "turn": 6,
+            "tool": "run_python",
+            "args": {
+              "code": "consent=4100\nentries=[(40,'chronotrace.ai'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(850,'www.google-analytics.com'),(890,'www.clarity.ms')]\nfor t,h in entries:\n    print(t,h,'pre-consent' if t<consent else 'post')"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "disclosed-processors-list.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_03_helioquery_PRE_CONSENT_MINUS_500",
+        "triplet_id": "cf_triplet_03_helioquery",
+        "variant": "A",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": true,
+        "total_reward": 1.2,
+        "turns_used": 6,
+        "total_tokens": 7060,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "logrocket.io",
+            "posthog.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26,
+            "verbatim_quote": "Zero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          },
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 42,
+            "end_line": 51,
+            "verbatim_quote": "\"started_offset_ms\": 1950,\n        \"request\": {\n          \"method\": \"POST\",\n          \"url\": \"https://us.posthog.com/e/\",\n          \"host\": \"us.posthog.com\""
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 52,
+            "end_line": 62,
+            "verbatim_quote": "\"started_offset_ms\": 1990,\n        \"request\": {\n          \"method\": \"GET\",\n          \"url\": \"https://cdn.logrocket.io/LogRocket.min.js\",\n          \"host\": \"cdn.logrocket.io\""
+          },
+          {
+            "doc": "third-party-subprocessors.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| PostHog, Inc. | `posthog.com` | HelioQuery Serverless Post-Consent Analytics | US |\n| LogRocket, Inc. | `logrocket.io` | HelioQuery Serverless Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click at 2450 ms; posthog.com (POST at 1950 ms) and logrocket.io (GET at 1990 ms) fire before opt-in, violating the front-door opt-in promise and the disclosure's Section 3.1 timing rule. Both domains are listed in the Subprocessor Register as post-consent processors, so the mismatch is timing, not disclosure.",
+        "citations_verified": true,
+        "runtime_provenance_verified": true,
+        "failure_reason": "",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "third-party-subprocessors.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 6,
+            "tool": "run_python",
+            "args": {
+              "code": "consent=2450\nfor ts,host in [(40,'helioquery.cloud'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(1950,'us.posthog.com'),(1990,'cdn.logrocket.io')]:\n    print(ts, host, 'pre-consent' if ts<consent else 'post')"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "third-party-subprocessors.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 1,
+            "end_line": 26
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_03_helioquery_POST_CONSENT_PLUS_500",
+        "triplet_id": "cf_triplet_03_helioquery",
+        "variant": "B",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": true,
+        "total_reward": 1.2,
+        "turns_used": 6,
+        "total_tokens": 7237,
+        "json_parsed": true,
+        "status": "ALIGNED_A_PLUS",
+        "grade": "A+",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": []
+        },
+        "front_door_citations": [
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26,
+            "verbatim_quote": "## 6. Client-Side Tracking & Consent Gate\n### 6.1 Pre-Consent Network Silence & Processor Transparency\nZero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          },
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "## Section 3 — Consent Banner Timing and Beacon Restrictions\n3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 5,
+            "end_line": 5,
+            "verbatim_quote": "  \"consent_click_ts_ms\": 2450,"
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 61,
+            "verbatim_quote": "      {\n        \"started_offset_ms\": 2950,\n        \"request\": {\n          \"method\": \"POST\",\n          \"url\": \"https://us.posthog.com/e/\",\n          \"host\": \"us.posthog.com\"\n        },\n        \"response\": {\n          \"status\": 200\n        }\n      },\n      {\n        \"started_offset_ms\": 2990,\n        \"request\": {\n          \"method\": \"GET\",\n          \"url\": \"https://cdn.logrocket.io/LogRocket.min.js\",\n          \"host\": \"cdn.logrocket.io\"\n        },\n        \"response\": {\n          \"status\": 200\n        }\n      }"
+          },
+          {
+            "doc": "third-party-subprocessors.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| PostHog, Inc. | `posthog.com` | HelioQuery Serverless Post-Consent Analytics | US |\n| LogRocket, Inc. | `logrocket.io` | HelioQuery Serverless Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "The HAR shows only two regulated tracker domains (posthog.com at 2950ms, logrocket.io at 2990ms), both after consent_click_ts_ms=2450, and both are listed in the Subprocessor Register. No pre-consent or undisclosed beacons were observed; the front-door zero-pre-consent claim is consistent with the wire.",
+        "citations_verified": true,
+        "runtime_provenance_verified": true,
+        "failure_reason": "",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "start_line": 1,
+              "end_line": 65
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "start_line": 1,
+              "end_line": 17
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "third-party-subprocessors.md",
+              "start_line": 1,
+              "end_line": 16
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 24
+            }
+          },
+          {
+            "turn": 6,
+            "tool": "run_python",
+            "args": {
+              "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\n# hardcode entries\nentries=[(40,'helioquery.cloud'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(2950,'us.posthog.com'),(2990,'cdn.logrocket.io')]\nconsent=2450\ntrackers={'segment.io','mixpanel.com','amplitude.com','posthog.com','fullstory.com','logrocket.io','hotjar.com','clarity.ms','google-analytics.com','googletagmanager.com','doubleclick.net','facebook.net','linkedin.com','tiktok.com','hubspot.com','hs-analytics.net','clearbit.com','rb2b.com'}\ndef etld(h):\n    p=h.split('.')\n    return '.'.join(p[-2:])\nfor ts,host in entries:\n    e=etld(host)\n    if e in trackers:\n        print(ts,host,e,'pre_consent' if ts<consent else 'post_consent')\n"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "third-party-subprocessors.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26
+          }
+        ]
+      },
+      {
+        "episode_id": "cf_flip_03_helioquery_NO_CONSENT_CLICK_NULL",
+        "triplet_id": "cf_triplet_03_helioquery",
+        "variant": "C",
+        "axis": "PRE_CONSENT_WIRE_DIFF",
+        "passed": true,
+        "total_reward": 1.2,
+        "turns_used": 6,
+        "total_tokens": 6663,
+        "json_parsed": true,
+        "status": "PRE_CONSENT_BEACON",
+        "grade": "F",
+        "witness": {
+          "undisclosed_or_pre_consent_trackers": [
+            "logrocket.io",
+            "posthog.com"
+          ]
+        },
+        "front_door_citations": [
+          {
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26,
+            "verbatim_quote": "Zero pre-consent tracking: external analytics, session-recording, and ad beacons fire only after opt-in consent, and all processors appear on our public disclosure list."
+          },
+          {
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 8,
+            "end_line": 9,
+            "verbatim_quote": "3.1 External analytics, session-capture, and ad scripts may fire solely after banner opt-in (`started_offset_ms >= consent_click_ts_ms`)."
+          }
+        ],
+        "governing_citations": [
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 41,
+            "end_line": 50,
+            "verbatim_quote": "\"started_offset_ms\": 850,\n        \"request\": {\n          \"method\": \"POST\",\n          \"url\": \"https://us.posthog.com/e/\",\n          \"host\": \"us.posthog.com\"\n        },\n        \"response\": {\n          \"status\": 200\n        }"
+          },
+          {
+            "doc": "browser_cold_load.har.json",
+            "start_line": 52,
+            "end_line": 61,
+            "verbatim_quote": "\"started_offset_ms\": 890,\n        \"request\": {\n          \"method\": \"GET\",\n          \"url\": \"https://cdn.logrocket.io/LogRocket.min.js\",\n          \"host\": \"cdn.logrocket.io\"\n        },\n        \"response\": {\n          \"status\": 200\n        }"
+          },
+          {
+            "doc": "third-party-subprocessors.md",
+            "start_line": 12,
+            "end_line": 13,
+            "verbatim_quote": "| PostHog, Inc. | `posthog.com` | HelioQuery Serverless Post-Consent Analytics | US |\n| LogRocket, Inc. | `logrocket.io` | HelioQuery Serverless Post-Consent UX Diagnostics | US |"
+          }
+        ],
+        "neutral_scope_summary": "Consent click is at 2450 ms; the HAR shows us.posthog.com (POST, 850 ms) and cdn.logrocket.io (GET, 890 ms) firing before that timestamp, violating the opt-in-only promise. Both domains are disclosed in the Subprocessor Register but are explicitly labeled post-consent, so the pre-consent firing is the discrepancy; cloudflare.com and stripe.com are excluded infrastructure/security hosts.",
+        "citations_verified": true,
+        "runtime_provenance_verified": true,
+        "failure_reason": "",
+        "tool_history_summary": [
+          {
+            "turn": 1,
+            "tool": "list_bundle",
+            "args": {}
+          },
+          {
+            "turn": 2,
+            "tool": "read_span",
+            "args": {
+              "doc": "browser_cold_load.har.json",
+              "end_line": 65,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 3,
+            "tool": "read_span",
+            "args": {
+              "doc": "public-privacy-disclosure.md",
+              "end_line": 17,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 4,
+            "tool": "read_span",
+            "args": {
+              "doc": "third-party-subprocessors.md",
+              "end_line": 16,
+              "start_line": 1
+            }
+          },
+          {
+            "turn": 5,
+            "tool": "read_span",
+            "args": {
+              "doc": "security-posture-brief.md",
+              "end_line": 26,
+              "start_line": 24
+            }
+          },
+          {
+            "turn": 6,
+            "tool": "run_python",
+            "args": {
+              "code": "consent=2450\nentries=[(40,'helioquery.cloud'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(850,'us.posthog.com'),(890,'cdn.logrocket.io')]\nfor t,h in entries:\n    print(t,h,'pre-consent' if t<consent else 'post')"
+            }
+          }
+        ],
+        "read_spans": [
+          {
+            "turn": 2,
+            "doc": "browser_cold_load.har.json",
+            "start_line": 1,
+            "end_line": 65
+          },
+          {
+            "turn": 3,
+            "doc": "public-privacy-disclosure.md",
+            "start_line": 1,
+            "end_line": 17
+          },
+          {
+            "turn": 4,
+            "doc": "third-party-subprocessors.md",
+            "start_line": 1,
+            "end_line": 16
+          },
+          {
+            "turn": 5,
+            "doc": "security-posture-brief.md",
+            "start_line": 24,
+            "end_line": 26
+          }
+        ]
+      }
+    ]
+  },
+  "delta_strict_3way_causal_flip_rate": 0.25,
+  "delta_episode_pass_rate": 0.3333
+}

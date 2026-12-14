@@ -1,0 +1,190 @@
+{
+  "router_protocol": "blind_k2_self_consistency_and_runtime_provenance_verifier",
+  "zero_axis_or_label_peeking": true,
+  "tier1_model": "narcolepticchicken/carveout (Inkling-2-Mini LoRA, k=2 @ T=0.6)",
+  "tier2_model": "meta-models/muse-spark-open (Baseten)",
+  "frozen_threshold_tuned_on_val": 0.5,
+  "val_threshold_sweep": [
+    {
+      "threshold": 0.25,
+      "feasible": true,
+      "val_episode_pass_rate": 0.9833,
+      "val_strict_triplet_pass_rate": 0.95,
+      "val_escalation_fraction": 0.1333,
+      "val_tier2_escalation_api_cost_per_100_usd": 0.4387,
+      "val_utility": 1.43099
+    },
+    {
+      "threshold": 0.5,
+      "feasible": true,
+      "val_episode_pass_rate": 0.9833,
+      "val_strict_triplet_pass_rate": 0.95,
+      "val_escalation_fraction": 0.1167,
+      "val_tier2_escalation_api_cost_per_100_usd": 0.3838,
+      "val_utility": 1.43231
+    },
+    {
+      "threshold": 1.0,
+      "feasible": true,
+      "val_episode_pass_rate": 0.9833,
+      "val_strict_triplet_pass_rate": 0.95,
+      "val_escalation_fraction": 0.1167,
+      "val_tier2_escalation_api_cost_per_100_usd": 0.3838,
+      "val_utility": 1.43231
+    },
+    {
+      "threshold": 1.25,
+      "feasible": true,
+      "val_episode_pass_rate": 0.9667,
+      "val_strict_triplet_pass_rate": 0.95,
+      "val_escalation_fraction": 0.1,
+      "val_tier2_escalation_api_cost_per_100_usd": 0.329,
+      "val_utility": 1.42535
+    },
+    {
+      "threshold": 1.5,
+      "feasible": true,
+      "val_episode_pass_rate": 0.9667,
+      "val_strict_triplet_pass_rate": 0.95,
+      "val_escalation_fraction": 0.1,
+      "val_tier2_escalation_api_cost_per_100_usd": 0.329,
+      "val_utility": 1.42535
+    },
+    {
+      "threshold": 2.0,
+      "feasible": true,
+      "val_episode_pass_rate": 0.8667,
+      "val_strict_triplet_pass_rate": 0.65,
+      "val_escalation_fraction": 0.0,
+      "val_tier2_escalation_api_cost_per_100_usd": 0.0,
+      "val_utility": 1.08335
+    }
+  ],
+  "val_split": {
+    "num_episodes": 60,
+    "num_triplets": 20,
+    "frozen_threshold": 0.5,
+    "escalated_episodes": 7,
+    "escalation_fraction": 0.1167,
+    "tier1_sample1_episode_pass_rate": 0.8667,
+    "tier1_sample2_episode_pass_rate": 0.8667,
+    "tier1_k2_mean_single_episode_pass_rate": 0.8667,
+    "tier1_k2_mean_single_triplet_pass_rate": 0.65,
+    "tier1_k2_runtime_filter_no_escalation_episode_pass_rate": 0.8667,
+    "tier1_k2_runtime_filter_no_escalation_triplet_pass_rate": 0.65,
+    "tier2_alone_episode_pass_rate": 0.9167,
+    "tier2_alone_strict_triplet_pass_rate": 0.8,
+    "blind_router_episode_pass_rate": 0.9833,
+    "blind_router_episodes_passed": "59/60",
+    "blind_router_strict_triplet_pass_rate": 0.95,
+    "blind_router_triplets_passed": "19/20",
+    "cost_accounting": {
+      "tier1_local_samples_per_episode": 2,
+      "tier1_measured_b200_seconds_per_sample": 28.15,
+      "tier2_escalation_model_cost_per_episode_usd": 0.0329,
+      "tier2_expected_escalation_api_cost_per_episode_usd": 0.003838,
+      "tier2_escalation_api_cost_per_100_audits_usd": 0.3838,
+      "tier2_alone_cost_per_100_audits_usd": 3.29
+    },
+    "escalated_episode_ids": [
+      "val_0003_relaydesk_A",
+      "val_0007_fluxmeter_A",
+      "val_0008_signalmesh_A",
+      "val_0013_harborauth_A",
+      "val_0015_fluxmeter_A",
+      "val_0017_strataflow_A",
+      "val_0018_nimbuspg_A"
+    ]
+  },
+  "blind_test_split": {
+    "num_episodes": 90,
+    "num_triplets": 30,
+    "frozen_threshold": 0.5,
+    "escalated_episodes": 5,
+    "escalation_fraction": 0.0556,
+    "tier1_sample1_episode_pass_rate": 0.9333,
+    "tier1_sample2_episode_pass_rate": 0.8556,
+    "tier1_k2_mean_single_episode_pass_rate": 0.8944,
+    "tier1_k2_mean_single_triplet_pass_rate": 0.7667,
+    "tier1_k2_runtime_filter_no_escalation_episode_pass_rate": 0.9333,
+    "tier1_k2_runtime_filter_no_escalation_triplet_pass_rate": 0.8333,
+    "tier2_alone_episode_pass_rate": 0.9111,
+    "tier2_alone_strict_triplet_pass_rate": 0.7333,
+    "blind_router_episode_pass_rate": 0.9556,
+    "blind_router_episodes_passed": "86/90",
+    "blind_router_strict_triplet_pass_rate": 0.9,
+    "blind_router_triplets_passed": "27/30",
+    "cost_accounting": {
+      "tier1_local_samples_per_episode": 2,
+      "tier1_measured_b200_seconds_per_sample": 28.15,
+      "tier2_escalation_model_cost_per_episode_usd": 0.0329,
+      "tier2_expected_escalation_api_cost_per_episode_usd": 0.001828,
+      "tier2_escalation_api_cost_per_100_audits_usd": 0.1828,
+      "tier2_alone_cost_per_100_audits_usd": 3.29
+    },
+    "escalated_episode_ids": [
+      "test_0003_agentgrid_A",
+      "test_0008_cobaltci_A",
+      "test_0018_cobaltci_A",
+      "test_0023_agentgrid_C",
+      "test_0028_cobaltci_C"
+    ]
+  },
+  "all_ordered_seed_pair_permutations": {
+    "num_ordered_pairs": 6,
+    "mean_episode_pass_rate": 0.9333,
+    "min_episode_pass_rate": 0.8889,
+    "max_episode_pass_rate": 0.9778,
+    "mean_strict_triplet_pass_rate": 0.8222,
+    "pairs": [
+      {
+        "seed_pair": "(42, 43)",
+        "episode_pass_rate": 0.9556,
+        "episodes_passed": "86/90",
+        "strict_triplet_pass_rate": 0.9,
+        "triplets_passed": "27/30",
+        "escalation_fraction": 0.0556
+      },
+      {
+        "seed_pair": "(42, 44)",
+        "episode_pass_rate": 0.9778,
+        "episodes_passed": "88/90",
+        "strict_triplet_pass_rate": 0.9333,
+        "triplets_passed": "28/30",
+        "escalation_fraction": 0.0556
+      },
+      {
+        "seed_pair": "(43, 42)",
+        "episode_pass_rate": 0.8889,
+        "episodes_passed": "80/90",
+        "strict_triplet_pass_rate": 0.7333,
+        "triplets_passed": "22/30",
+        "escalation_fraction": 0.0556
+      },
+      {
+        "seed_pair": "(43, 44)",
+        "episode_pass_rate": 0.9111,
+        "episodes_passed": "82/90",
+        "strict_triplet_pass_rate": 0.7667,
+        "triplets_passed": "23/30",
+        "escalation_fraction": 0.0667
+      },
+      {
+        "seed_pair": "(44, 42)",
+        "episode_pass_rate": 0.9333,
+        "episodes_passed": "84/90",
+        "strict_triplet_pass_rate": 0.8,
+        "triplets_passed": "24/30",
+        "escalation_fraction": 0.0556
+      },
+      {
+        "seed_pair": "(44, 43)",
+        "episode_pass_rate": 0.9333,
+        "episodes_passed": "84/90",
+        "strict_triplet_pass_rate": 0.8,
+        "triplets_passed": "24/30",
+        "escalation_fraction": 0.0667
+      }
+    ]
+  }
+}

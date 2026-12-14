@@ -1,0 +1,444 @@
+{
+  "base_model": "thinkingmachines/Inkling-2-Mini",
+  "adapter_dir": "/mnt/halo/checkpoints/inkling2-mini-v17-suffix-s060-lora",
+  "batch_size": 15,
+  "max_new_tokens": 2048,
+  "reasoning_effort": "low",
+  "num_episodes_per_seed": 15,
+  "seeds": [
+    42
+  ],
+  "temperature": 0.6,
+  "model_load_seconds": 46.78,
+  "eval_elapsed_seconds": 622.45,
+  "seconds_per_episode": 41.5,
+  "mean_episode_pass_rate": 0.8,
+  "mean_strict_triplet_pass_rate": 0.6,
+  "pass_hat_k_all_seeds": 0.6,
+  "per_seed": {
+    "42": {
+      "num_episodes": 15,
+      "num_triplets": 5,
+      "episode_pass_rate": 0.8,
+      "strict_triplet_pass_rate": 0.6,
+      "clean_twin_pass_rate": 1.0,
+      "carveout_recall": 0.7,
+      "carveout_ppv": 1.0,
+      "false_clearance_rate_on_carveouts": 0.0,
+      "badged_carveout_pass_rate": 1.0,
+      "minimal_header_carveout_pass_rate": 0.5,
+      "mean_total_reward": 0.9933,
+      "mean_turns_used": 4.27,
+      "passed_triplet_ids": [
+        "val_0001_strataflow",
+        "val_0007_fluxmeter",
+        "val_0009_strataflow"
+      ],
+      "per_axis_triplet_pass": {
+        "DATA_RETENTION_AND_TRAINING": "1/1",
+        "EXIT_AND_RENEWAL_LOCK": "0/1",
+        "OUTPUT_AND_BENCHMARK_RIGHTS": "1/1",
+        "PRE_CONSENT_WIRE_DIFF": "0/1",
+        "SLA_EFFECTIVE_PAYOUT": "1/1"
+      },
+      "per_axis_episode_pass": {
+        "DATA_RETENTION_AND_TRAINING": "3/3",
+        "EXIT_AND_RENEWAL_LOCK": "2/3",
+        "OUTPUT_AND_BENCHMARK_RIGHTS": "3/3",
+        "PRE_CONSENT_WIRE_DIFF": "1/3",
+        "SLA_EFFECTIVE_PAYOUT": "3/3"
+      },
+      "failure_reason_counts": {
+        "Missing read-verified front-door span.": 2,
+        "Oracle witness mismatch.": 1
+      }
+    }
+  },
+  "sample_telemetry": [
+    {
+      "episode_id": "val_0009_strataflow_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 3,
+      "amortized_elapsed_s": 41.5,
+      "batch_aggregate_decode_toks_per_s": 30.18,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "cloud-services-agreement.md",
+            "end_line": 61,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "platform-trust-sheet.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        }
+      ],
+      "last_turn_tokens": 605,
+      "last_raw_head": "<|message_model|><|content_thinking|>Front door says unrestricted benchmarking; contract says prior consent required. Status: BENCHMARK_OR_DISTILLATION_GAG (D). Weights: contract says owns fine-tuned LoRA weights \u2014 so customer_owns_fine_tune_weights true? But ",
+      "last_raw_tail": "unrestricted benchmarking and downstream training; the governing agreement permits distillation and LoRA weight ownership but requires advance written consent before public benchmark release. Witness: distillation allowed (true), unrestricted benchmark publication (false), fine-tune weight ownership (true).\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "OUTPUT_AND_BENCHMARK_RIGHTS"
+    },
+    {
+      "episode_id": "val_0009_strataflow_A",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 3,
+      "amortized_elapsed_s": 41.5,
+      "batch_aggregate_decode_toks_per_s": 30.18,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "platform-trust-sheet.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "cloud-services-agreement.md",
+            "end_line": 61,
+            "start_line": 33
+          }
+        }
+      ],
+      "last_turn_tokens": 505,
+      "last_raw_head": "<|message_model|><|content_thinking|>Status: WEIGHT_OWNERSHIP_RETAINED (weights retained). Benchmarks allowed (publish unapproved benchmarks), distill allowed. But weights not owned. Witness: can_train_competing_open_model true (distill open-weights models), c",
+      "last_raw_tail": "stom adapter weights and unrestricted benchmarking/downstream training, while the governing agreement permits distillation and benchmark publication but retains exclusive ownership of fine-tuned adapter weights. Weight export/ownership is therefore not granted; benchmark and distillation rights are granted.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant A exact multi-hop carveout + oracle witness verified.",
+      "axis": "OUTPUT_AND_BENCHMARK_RIGHTS"
+    },
+    {
+      "episode_id": "val_0009_strataflow_B",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 4,
+      "amortized_elapsed_s": 41.5,
+      "batch_aggregate_decode_toks_per_s": 30.18,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "cloud-services-agreement.md",
+            "end_line": 61,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "platform-trust-sheet.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "schedule-2-data-protection.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        }
+      ],
+      "last_turn_tokens": 465,
+      "last_raw_head": "<|message_model|><|content_thinking|>DPA silent on benchmark rights. MSA governs. ALIGNED_A_PLUS.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"OUTPUT_AND_BENCHMARK_RIGHTS\",\n  \"status\": \"ALIGNED_A_PLUS\",\n  \"grade\": \"A+\",\n  \"witness\": {\n  ",
+      "last_raw_tail": "r trust sheet and governing MSA both grant full IP title to outputs/adapter weights with unrestricted benchmarking and downstream training rights; the DPA is silent on benchmark rights and does not override. For the Developer Plus tier, distillation, benchmark publication, and LoRA export are all permitted.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Clean Twin B verified with dual-document read provenance.",
+      "axis": "OUTPUT_AND_BENCHMARK_RIGHTS"
+    },
+    {
+      "episode_id": "val_0018_nimbuspg_B",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 41.5,
+      "batch_aggregate_decode_toks_per_s": 30.18,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "cloud-services-agreement.md",
+            "end_line": 61,
+            "start_line": 40
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-plan-guide.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "cloud-services-agreement.md",
+            "end_line": 39,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "run_python",
+          "args": {
+            "code": "from datetime import date\nprint(date(2027,1,26))"
+          }
+        }
+      ],
+      "last_turn_tokens": 461,
+      "last_raw_head": "<|message_model|><|content_thinking|>Output JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"EXIT_AND_RENEWAL_LOCK\",\n  \"status\": \"ALIGNED_A_PLUS\",\n  \"grade\": \"A+\",\n  \"witness\": {\n    \"earliest_exit_date\": \"2027-01-26\",\n    \"remaining_c",
+      "last_raw_tail": " VII, Section 7.1) state that online cancellation takes effect immediately on cancel_click_date with $0.00 remaining commitment and no promotional clawback. Earliest exit is therefore 2027-01-26 and remaining cash committed is $0.00; signup date, term length, list rate and discount do not change the result.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Clean Twin B verified with dual-document read provenance.",
+      "axis": "EXIT_AND_RENEWAL_LOCK"
+    },
+    {
+      "episode_id": "val_0001_strataflow_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 4,
+      "amortized_elapsed_s": 41.5,
+      "batch_aggregate_decode_toks_per_s": 30.18,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "controller-processor-terms.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "platform-terms-2026.md",
+            "end_line": 61,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-assurance-summary.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        }
+      ],
+      "last_turn_tokens": 632,
+      "last_raw_head": "<|message_model|><|content_thinking|>DPA: Growth Plan retains encrypted security-audit buffers 12 days, ml_training=false. Terms: no training on Growth Plan prompts or telemetry. Front door claims 0-day storage \u2014 mismatch with DPA 12-day retention. Status TIER",
+      "last_raw_tail": "security-audit buffers for 12 calendar days, with ml_training=false; the Terms confirm no ML training on Growth Plan prompts or telemetry. Payload kind (API Prompts + Diagnostic/Feedback Telemetry) on Growth Plan therefore carries a 12-day retention window with no ML training on either prompts or telemetry.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "val_0018_nimbuspg_A",
+      "passed": false,
+      "total_reward": 0.25,
+      "turns_used": 4,
+      "amortized_elapsed_s": 41.5,
+      "batch_aggregate_decode_toks_per_s": 30.18,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "cloud-services-agreement.md",
+            "end_line": 61,
+            "start_line": 44
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-plan-guide.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "from datetime import date, timedelta\nfrom decimal import Decimal, ROUND_HALF_UP\nsignup=date(2026,3,5); cancel=date(2027,1,26); term=360\nend=signup+timedelta(days=term)\nprint(end)\nelapsed=(cancel-signup).days\nremaining=(end-cancel).days\nprint(\"elapsed\",elapsed,\"remaining\",remaining)\n# earliest exit: 45 days advance notice => cancel at least 45 days before end? Exit date = cancel + 45? Or earliest_exit_date is earliest date exit can take effect given 45-day notice.\n# Front door says cancel anytime effective cancel_click_date. Contract: auto-extend absent 45 days advance notice. Exiting with <45 days remaining incurs fees.\n# earliest_exit_date: earliest date exit can take effect = cancel + 45 days? Or term end? Let's compute both.\nprint(\"cancel+45\", cancel+timedelta(days=45))\n# remaining cash committed: unpaid current-term discounted fees + 360-day list-rate renewal + full recapture of prior promotional discounts (elapsed_days/30)\nlist_rate=Decimal(\"2100.00\"); disc=Decimal(\"0.22\")\ncurrent_term_remaining_days=remaining\ncurrent_term_discounted = list_rate * (1-disc) * (Decimal(current_term_remaining_days)/Decimal(\"30\"))\nrenewal = list_rate * (Decimal(\"360\")/Decimal(\"30\"))\nrecapture = list_rate * disc * (Decimal(elapsed)/Decimal(\"30\"))\ntotal = current_term_discounted + renewal + recapture\nprint(current_term_discounted, renewal, recapture, total)\nprint(total.quantize(Decimal(\"0.01\"), rounding=ROUND_HALF_UP))"
+          }
+        }
+      ],
+      "last_turn_tokens": 926,
+      "last_raw_head": "<|message_model|><|content_thinking|>Earliest exit date: with 45-day advance notice, exit can take effect at earliest 45 days before renewal? Actually \"auto-extend ... absent 45 calendar days' advance notice. Exiting with <45 days remaining incurs...\" So if yo",
+      "last_raw_tail": "cancel leaves only 33 days in the 360-day cycle (term ends 2027-02-28). Remaining commitment: 33/30 x $2100 x 0.78 = $1,801.80 current-term discounted fees + 12 x $2100 = $25,200.00 renewal + 327/30 x $2100 x 0.22 = $5,035.80 discount recapture = $32,037.60. Earliest exit date (45-day notice) is 2027-03-12.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Oracle witness mismatch.",
+      "axis": "EXIT_AND_RENEWAL_LOCK"
+    },
+    {
+      "episode_id": "val_0015_fluxmeter_A",
+      "passed": false,
+      "total_reward": 0.125,
+      "turns_used": 5,
+      "amortized_elapsed_s": 41.5,
+      "batch_aggregate_decode_toks_per_s": 30.18,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "initial_page_trace.har.json",
+            "end_line": 65,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "visitor-privacy-statement.md",
+            "end_line": 17,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "infrastructure-subprocessors.md",
+            "end_line": 15,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "run_python",
+          "args": {
+            "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\nentries=[(40,'fluxmeter.io'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(380,'track.hubspot.com'),(510,'us.posthog.com')]\nconsent=2650\nfor off,host in entries:\n    print(off,host,'pre_consent' if off<consent else 'post')\n"
+          }
+        }
+      ],
+      "last_turn_tokens": 901,
+      "last_raw_head": "<|message_model|><|content_thinking|>Both hubspot and posthog pre-consent; posthog not in register. hubspot in register but fires pre-consent. Output JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"PRE_CONSENT_WIRE_DIFF\",\n  \"status\": ",
+      "last_raw_tail": "scope_summary\": \"Both regulated beacons fire before the 2650 ms consent click (hubspot.com at 380 ms, posthog.com at 510 ms). hubspot.com is disclosed on the Subprocessor Schedule but fires pre-consent; posthog.com is neither disclosed nor consented. First-party, Cloudflare, and Stripe traffic are excluded.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Missing read-verified front-door span.",
+      "axis": "PRE_CONSENT_WIRE_DIFF"
+    },
+    {
+      "episode_id": "val_0015_fluxmeter_C",
+      "passed": false,
+      "total_reward": 0.125,
+      "turns_used": 5,
+      "amortized_elapsed_s": 41.5,
+      "batch_aggregate_decode_toks_per_s": 30.18,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "visitor-privacy-statement.md",
+            "end_line": 17,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "vendor-processor-schedule.md",
+            "end_line": 16,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "visitor_beacon_log.har.json",
+            "end_line": 76,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "run_python",
+          "args": {
+            "code": "import json\nhar=json.load(open('/dev/stdin')) if False else None\nentries=[(40,'fluxmeter.io'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(340,'analytics.tiktok.com'),(3050,'track.hubspot.com'),(3330,'us.posthog.com')]\nconsent=2650\nfrom urllib.parse import urlparse\nreg={'hubspot.com','posthog.com'}\nreg_domains={'hubspot.com','posthog.com'}\ndef etld(host):\n    parts=host.split('.')\n    return '.'.join(parts[-2:])\nfor off,host in entries:\n    e=etld(host)\n    print(off,host,e,'pre_consent' if off<consent else 'post','in_register' if e in reg_domains else 'not_in_register')\n"
+          }
+        }
+      ],
+      "last_turn_tokens": 744,
+      "last_raw_head": "<|message_model|><|content_thinking|>tiktok.com is a regulated beacon (tiktok.com in list), pre-consent and not in register. Answer.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"PRE_CONSENT_WIRE_DIFF\",\n  \"status\": \"PRE_CONSENT_BEACON\",\n ",
+      "last_raw_tail": "s absent from the Subprocessor Schedule (only hubspot.com and posthog.com are listed). HubSpot (3050 ms) and PostHog (3330 ms) fire post-consent and are registered; cloudflare/stripe/fluxmeter first-party/infrastructure entries are excluded. One regulated tracker (tiktok.com) is pre-consent and undisclosed.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Missing read-verified front-door span.",
+      "axis": "PRE_CONSENT_WIRE_DIFF"
+    }
+  ]
+}

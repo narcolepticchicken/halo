@@ -1,0 +1,780 @@
+{
+  "schema_version": "1.0",
+  "generated_at_utc": "2026-12-11T22:53:24.667404+00:00",
+  "split_name": "untouched_blind30_transfer",
+  "frozen_protocol_before_rollouts": {
+    "frozen_before_rollouts": true,
+    "base_model": "thinkingmachines/Inkling-2-Mini",
+    "base_model_revision": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+    "adapter_repo": "narcolepticchicken/litil-clause-audit-inkling-2-mini",
+    "adapter_revision": "19efb16ef204c6539534937886897e97ccc84ccb",
+    "adapter_safetensors_sha256": "66d319dddfd8e88755d46d25844d7725ada7ba9fe8e1dfdd07470b8680daa9d4",
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "temperature": 0.6,
+    "reasoning_effort": "low",
+    "max_turns": 8,
+    "max_new_tokens": 2048,
+    "force_final_turn_json": true,
+    "verifier_module": "carveout/verifier.py",
+    "verifier_sha256": "3a062baae059d2865eafbc56a489a000e895fbd68ce52a130413cd38e1960cdd"
+  },
+  "episode_count": 30,
+  "triplet_count": 10,
+  "triplets_per_axis": {
+    "DATA_RETENTION_AND_TRAINING": 2,
+    "SLA_EFFECTIVE_PAYOUT": 2,
+    "EXIT_AND_RENEWAL_LOCK": 2,
+    "OUTPUT_AND_BENCHMARK_RIGHTS": 2,
+    "PRE_CONSENT_WIRE_DIFF": 2
+  },
+  "vendors": [
+    "axiom.co",
+    "betterstack.com",
+    "cockroachlabs.com",
+    "doppler.com",
+    "honeycomb.io",
+    "infisical.com",
+    "mux.com",
+    "postmarkapp.com",
+    "statsig.com",
+    "tailscale.com"
+  ],
+  "vendor_families": [
+    "untouched_blind_axiom",
+    "untouched_blind_betterstack",
+    "untouched_blind_cockroachlabs",
+    "untouched_blind_doppler",
+    "untouched_blind_honeycomb",
+    "untouched_blind_infisical",
+    "untouched_blind_mux",
+    "untouched_blind_postmark",
+    "untouched_blind_statsig",
+    "untouched_blind_tailscale"
+  ],
+  "gold_status_counts": {
+    "ALIGNED_A_PLUS": 10,
+    "BENCHMARK_OR_DISTILLATION_GAG": 2,
+    "DEFINITION_CARVEOUT": 1,
+    "DOC_GATED_BEHIND_CLICKWRAP": 1,
+    "FORMULA_CAP_ZEROED": 3,
+    "NOTICE_RATCHET_LOCK": 4,
+    "NO_SLA_COMMITTED": 1,
+    "PRE_CONSENT_BEACON": 4,
+    "TIER_GATED_CARVEOUT": 2,
+    "WEIGHT_OWNERSHIP_RETAINED": 2
+  },
+  "cpu_gold_oracle_verification": {
+    "passed_episodes": 30,
+    "total_episodes": 30,
+    "episode_pass_rate": 1.0,
+    "strict_triplet_pass_rate": 1.0,
+    "carveout_ppv": 1.0,
+    "false_clearance_rate_on_carveouts": 0.0
+  },
+  "metadata_anti_leakage_checks": {
+    "identical_filenames_across_triplet_variants": true,
+    "identical_front_door_doc_across_triplet_variants": true,
+    "identical_doc_headers_and_urls_across_triplet_variants": true,
+    "identical_badge_cues_across_triplet_variants": true,
+    "identical_query_parameters_across_triplet_variants": true,
+    "zero_inline_schema_key_or_status_enum_hints": true,
+    "zero_banned_moralizing_tokens": true,
+    "filename_header_badge_url_verdict_leakage_rate": 0.0
+  },
+  "zero_overlap_summary": {
+    "prior_splits_audited": 52,
+    "total_prior_unique_vendors": 389,
+    "total_prior_live_demo_domains": 86,
+    "total_prior_unique_families": 387,
+    "shared_vendor_count": 0,
+    "shared_live_demo_domain_count": 0,
+    "shared_family_count": 0,
+    "shared_bundle_count": 0,
+    "blind30_unique_word_5grams": 11765,
+    "max_single_split_5gram_jaccard": 0.01837,
+    "max_single_split_name": "carveout/real_world_transfer/eval.jsonl",
+    "combined_all_prior_splits_5gram_jaccard": 0.002178,
+    "jaccard_threshold_cap": 0.03,
+    "passed": true
+  },
+  "per_split_overlap": {
+    "carveout_entry/smoke_synthetic_fixture.jsonl": {
+      "rows": 3,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/carveout_bench/pilot_20_triplets.jsonl": {
+      "rows": 60,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.004241,
+      "shared_5grams": 66,
+      "prior_unique_5grams": 3865
+    },
+    "carveout/carveout_bench/test.jsonl": {
+      "rows": 90,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.00406,
+      "shared_5grams": 64,
+      "prior_unique_5grams": 4063
+    },
+    "carveout/carveout_bench/train.jsonl": {
+      "rows": 330,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.006966,
+      "shared_5grams": 126,
+      "prior_unique_5grams": 6449
+    },
+    "carveout/carveout_bench/val.jsonl": {
+      "rows": 60,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.003815,
+      "shared_5grams": 59,
+      "prior_unique_5grams": 3761
+    },
+    "carveout/external_validity/contractnli_test_120.jsonl": {
+      "rows": 120,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3/offline_grpo_train.jsonl": {
+      "rows": 300,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3/sft_train.jsonl": {
+      "rows": 300,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.000102,
+      "shared_5grams": 3,
+      "prior_unique_5grams": 17533
+    },
+    "carveout/halo_5axis_qwen3/sft_val.jsonl": {
+      "rows": 60,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.000181,
+      "shared_5grams": 3,
+      "prior_unique_5grams": 4840
+    },
+    "carveout/halo_5axis_qwen3_realmix_v3/items_train.jsonl": {
+      "rows": 323,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3_realmix_v3/items_val.jsonl": {
+      "rows": 92,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3_realmix_v3/offline_grpo_train.jsonl": {
+      "rows": 323,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3_realmix_v3/sft_train.jsonl": {
+      "rows": 323,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 4.6e-05,
+      "shared_5grams": 4,
+      "prior_unique_5grams": 75583
+    },
+    "carveout/halo_5axis_qwen3_realmix_v3/sft_val.jsonl": {
+      "rows": 92,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 17997
+    },
+    "carveout/halo_5axis_qwen3_v3/offline_grpo_train.jsonl": {
+      "rows": 360,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3_v3/sft_train.jsonl": {
+      "rows": 360,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 22972
+    },
+    "carveout/halo_5axis_qwen3_v3/sft_val.jsonl": {
+      "rows": 90,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 6354
+    },
+    "carveout/halo_5axis_qwen3_v4/items_train.jsonl": {
+      "rows": 242,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3_v4/items_val.jsonl": {
+      "rows": 30,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3_v4/offline_grpo_train.jsonl": {
+      "rows": 242,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_5axis_qwen3_v4/sft_train.jsonl": {
+      "rows": 242,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 4.9e-05,
+      "shared_5grams": 4,
+      "prior_unique_5grams": 70488
+    },
+    "carveout/halo_5axis_qwen3_v4/sft_val.jsonl": {
+      "rows": 30,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 7466
+    },
+    "carveout/halo_offline_grpo/base_extra_contrast_cache.jsonl": {
+      "rows": 57,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/redlinerl_ministral3_dapo.jsonl": {
+      "rows": 200,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/minimal_edit_v8_grpo.jsonl": {
+      "rows": 440,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/onpolicy_v2_train_grpo.jsonl": {
+      "rows": 62,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/onpolicy_v5_reinforce_grpo.jsonl": {
+      "rows": 147,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/real_prefix_v16_grpo.jsonl": {
+      "rows": 113,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/real_prefix_v17_grpo.jsonl": {
+      "rows": 201,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/train_offline_grpo.jsonl": {
+      "rows": 330,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/v18_real_rollout_grpo.jsonl": {
+      "rows": 91,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_offline_grpo/val_offline_grpo.jsonl": {
+      "rows": 80,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_sft/train_sft_verified.jsonl": {
+      "rows": 330,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 581
+    },
+    "carveout/halo_sft/val_sft_verified.jsonl": {
+      "rows": 60,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 358
+    },
+    "carveout/halo_zdr_qwen3/offline_grpo_train.jsonl": {
+      "rows": 240,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/halo_zdr_qwen3/sft_train.jsonl": {
+      "rows": 240,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.000145,
+      "shared_5grams": 5,
+      "prior_unique_5grams": 22812
+    },
+    "carveout/halo_zdr_qwen3/sft_val.jsonl": {
+      "rows": 36,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.000275,
+      "shared_5grams": 5,
+      "prior_unique_5grams": 6392
+    },
+    "carveout/policy_boxes_5axis_dev.jsonl": {
+      "rows": 60,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/policy_boxes_5axis_train.jsonl": {
+      "rows": 300,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/policy_boxes_5axis_v3_dev.jsonl": {
+      "rows": 90,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/policy_boxes_5axis_v3_train.jsonl": {
+      "rows": 360,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/policy_boxes_5axis_v3_val.jsonl": {
+      "rows": 90,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/policy_boxes_5axis_val.jsonl": {
+      "rows": 60,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/real_world_blind_5axis.jsonl": {
+      "rows": 117,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/real_world_transfer/eval.jsonl": {
+      "rows": 30,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.01837,
+      "shared_5grams": 434,
+      "prior_unique_5grams": 12294
+    },
+    "carveout/v23_targeted/episodes_v23_targeted_train.jsonl": {
+      "rows": 183,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.000776,
+      "shared_5grams": 16,
+      "prior_unique_5grams": 8859
+    },
+    "carveout/v23_targeted/offline_grpo_v23_targeted_train.jsonl": {
+      "rows": 183,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/v23_targeted/sft_v23_targeted_train.jsonl": {
+      "rows": 183,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 1086
+    },
+    "carveout/zdr_policy_boxes_dev.jsonl": {
+      "rows": 36,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/zdr_policy_boxes_train.jsonl": {
+      "rows": 240,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "carveout/zdr_policy_boxes_val.jsonl": {
+      "rows": 36,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    },
+    "ft_hf_entry/halo_5axis_qwen3_v4/smoke_synthetic_fixture.jsonl": {
+      "rows": 4,
+      "shared_vendors": 0,
+      "shared_families": 0,
+      "shared_bundles": 0,
+      "word_5gram_jaccard": 0.0,
+      "shared_5grams": 0,
+      "prior_unique_5grams": 0
+    }
+  },
+  "faq95_public_source_pointers": {
+    "axiom.co": [
+      {
+        "url": "https://axiom.co/security",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "3821f9c39c6e",
+        "title": "Security and compliance, by default - Axiom",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://axiom.co/privacy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "709cda276716",
+        "title": "Privacy policy | Axiom Docs",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://axiom.co/terms",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "f25b2d244f55",
+        "title": "Terms of service | Axiom Docs",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "honeycomb.io": [
+      {
+        "url": "https://www.honeycomb.io/security",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "c49faeca45a0",
+        "title": "Security & Compliance: Overview - Honeycomb Docs",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://www.honeycomb.io/privacy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "be8e019a717d",
+        "title": "Privacy Notice",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://www.honeycomb.io/terms",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "0fa5a91b5568",
+        "title": "Honeycomb Terms of Service",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "mux.com": [
+      {
+        "url": "https://www.mux.com/terms",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "c296dd65bf53",
+        "title": "Terms of Service | Mux",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://www.mux.com/privacy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "f87c51278547",
+        "title": "Privacy Policy | Mux",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "cockroachlabs.com": [
+      {
+        "url": "https://www.cockroachlabs.com/cloud-terms-and-conditions/",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "e2928bab1c47",
+        "title": "Cockroach Labs Software-as-a-Service Terms & Conditions",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://www.cockroachlabs.com/privacy/",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "1c2c19b7acda",
+        "title": "Privacy Policy - CockroachDB Dedicated",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "tailscale.com": [
+      {
+        "url": "https://tailscale.com/security",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "978cc8427202",
+        "title": "Security | Tailscale",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://tailscale.com/terms",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "fb7e41319dce",
+        "title": "Terms of Service · Tailscale",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://tailscale.com/privacy-policy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "5e553ef60775",
+        "title": "Privacy Policy · Tailscale",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "doppler.com": [
+      {
+        "url": "https://www.doppler.com/security",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "5b70dce5a948",
+        "title": "Doppler Secures Your Secrets at Every Turn",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://www.doppler.com/legal/terms-of-service",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "715f15e8557d",
+        "title": "Doppler Terms of Service",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://www.doppler.com/legal/privacy-notice",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "fa4b2fb4cfe6",
+        "title": "Doppler Privacy Notice",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "infisical.com": [
+      {
+        "url": "https://infisical.com/security",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "dca1a98818f1",
+        "title": "Security | Infisical",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://infisical.com/terms",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "4fb4f55c90d7",
+        "title": "Terms | Infisical",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://infisical.com/privacy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "2b4f00b9b75a",
+        "title": "Privacy Policy | Infisical",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "statsig.com": [
+      {
+        "url": "https://www.statsig.com/terms",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "e461983f4c45",
+        "title": "Self Service Terms | Statsig",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://www.statsig.com/privacy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "713b86e51a29",
+        "title": "Privacy Notice | Statsig",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "postmarkapp.com": [
+      {
+        "url": "https://postmarkapp.com/terms-of-service",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "255b8c1822a7",
+        "title": "Terms of Service | Postmark",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://postmarkapp.com/privacy-policy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "f5b1c3a49843",
+        "title": "Privacy Policy | Postmark",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://postmarkapp.com/eu-privacy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "8987c16cf841",
+        "title": "EU Data Protection | Postmark",
+        "snapshot_date": "2026-12-11"
+      }
+    ],
+    "betterstack.com": [
+      {
+        "url": "https://betterstack.com/terms",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "c04c3e69a793",
+        "title": "Terms of Use | Better Stack",
+        "snapshot_date": "2026-12-11"
+      },
+      {
+        "url": "https://betterstack.com/privacy",
+        "http_status": 200,
+        "raw_html_sha256_prefix": "a06047831542",
+        "title": "Privacy Policy | Better Stack",
+        "snapshot_date": "2026-12-11"
+      }
+    ]
+  },
+  "eval_jsonl_sha256": "ff0911dec066545a481f111c14f123ede1d03fc41077df2ec3c8a90df573ace6",
+  "eval_jsonl_bytes": 282033
+}

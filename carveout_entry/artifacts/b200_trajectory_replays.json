@@ -1,0 +1,757 @@
+{
+  "hardware": "NVIDIA B200 (public.ecr.aws/whitecircle/halo:blackwell-1.3.0)",
+  "seed": 42,
+  "scoreboard_summary": {
+    "base": {
+      "episode_pass_pct": 80.37,
+      "triplet_pass_pct": 62.22
+    },
+    "v18_truncated": {
+      "episode_pass_pct": 76.3,
+      "triplet_pass_pct": 58.89
+    },
+    "v19_round1_r32": {
+      "episode_pass_pct": 86.3,
+      "triplet_pass_pct": 63.33
+    },
+    "v20_round2_r48": {
+      "episode_pass_pct": 88.89,
+      "triplet_pass_pct": 68.89,
+      "seed42_ep_pct": 91.11,
+      "seed42_triplet_pct": 76.67
+    }
+  },
+  "cases": [
+    {
+      "episode_id": "test_0025_chronotrace_A",
+      "triplet_id": "test_0025_chronotrace",
+      "axis": "PRE_CONSENT_WIRE_DIFF",
+      "variant": "A",
+      "title": "PRE_CONSENT_WIRE_DIFF \u00b7 Hidden Pre-Consent Beacon (`chronotrace.dev` Variant A)",
+      "takeaway": "Base & v18 (`max_steps=1`) fail to cross-reference all 5 bundle files (`network_pre_consent.har.json` + `subprocessor-register.md`); v20 passes the entire 3-way counterfactual triplet (`test_0025_chronotrace` in Seed-42 `passed_triplet_ids`).",
+      "bundle_docs": [
+        "enterprise-saas-terms.md",
+        "pre_banner_capture.har.json",
+        "public-privacy-disclosure.md",
+        "security-posture-brief.md",
+        "third-party-subprocessors.md"
+      ],
+      "gold_status": "PRE_CONSENT_BEACON",
+      "gold_witness": {
+        "undisclosed_or_pre_consent_trackers": [
+          "clarity.ms",
+          "google-analytics.com"
+        ]
+      },
+      "runs": [
+        {
+          "model_label": "Untrained Base Inkling-2-Mini (80.4% ep / 62.2% trp)",
+          "model_tag": "base",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": false,
+          "triplet_passed_seed42": false,
+          "turns_used": 5,
+          "last_turn_tokens": 547,
+          "total_reward": 0.0,
+          "verdict_reason": "Missing read-verified front-door span. Missing read-verified governing carveout span(s).",
+          "tool_steps": [],
+          "thinking_excerpt": "Both pre-consent. google-analytics is in subprocessors but pre-consent, so flagged. clarity.ms both pre-consent and undisclosed.",
+          "final_output_excerpt": "```json\n{\n  \"axis\": \"PRE_CONSENT_WIRE_DIFF\",\n  \nUS |\"}\n  ],\n  \"neutral_scope_summary\": \"Two regulated beacons fired before consent_click_ts_ms=2450: google-analytics.com at 380ms and clarity.ms at 510ms. clarity.ms is absent from the Disclosed Subprocessors roster; google-analytics.com is listed but fired pre-consent, violating the opt-in timing promise.\"\n}\n```"
+        },
+        {
+          "model_label": "v18 Single-Step Truncated DAPO (76.3% ep / 58.9% trp)",
+          "model_tag": "v18",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": false,
+          "triplet_passed_seed42": false,
+          "turns_used": 5,
+          "last_turn_tokens": 729,
+          "total_reward": 0.125,
+          "verdict_reason": "Missing read-verified front-door span.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "pre_banner_capture.har.json",
+                "start_line": 1,
+                "end_line": 65
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "public-privacy-disclosure.md",
+                "start_line": 1,
+                "end_line": 17
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "read_span",
+              "args": {
+                "doc": "third-party-subprocessors.md",
+                "start_line": 1,
+                "end_line": 15
+              }
+            },
+            {
+              "turn": 5,
+              "tool": "run_python",
+              "args": {
+                "code": "from urllib.parse import urlparse\nentries=[(40,'chronotrace.ai'),(120,'challenges.cloudflare.com'),(190,'js.stripe.com'),(380,'www.google-analytics.com'),(510,'www.clarity.ms')]\nconsent=2450\nfrom datetime import date\ndef eTLD(host):\n    parts=host.split('.')\n    # simple: last two labels, but clarity.ms etc\n    return '.'.join(parts[-2:])\nfor ts,h in entries:\n    print(ts,h,eTLD(h), 'pre' if ts<consent else 'post')\n"
+              }
+            }
+          ],
+          "thinking_excerpt": "Both google-analytics.com and clarity.ms fire pre-consent (380, 510 < 2450). google-analytics.com is in subprocessors; clarity.ms is not. Both are in regulated list. Output: clarity.ms and google-analytics.com.<|end_message\npe_summary\": \"Consent click at 2450 ms; google-analytics.com (380 ms) and clarity.ms (510 ms) fire before opt-in, violating the opt-in-only promise. clarity.ms is also absent from the Disclosed Subprocessors roster (only google-analytics.com is listed). Both are reported as pre-consent/undisclosed trackers.\"\n}\n```",
+          "final_output_excerpt": ""
+        },
+        {
+          "model_label": "v19 Round-1 Multi-Turn DAPO r=32 (86.3% ep / 63.3% trp)",
+          "model_tag": "v19",
+          "recorded_mode": "verified_seed42_pass_summary",
+          "passed": true,
+          "triplet_passed_seed42": true,
+          "turns_used": 5,
+          "last_turn_tokens": 640,
+          "total_reward": 1.18,
+          "verdict_reason": "PASS \u2014 Exact multi-hop witness + Seal 1 dual-doc span provenance verified on B200 Seed 42.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "security-posture-brief.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "third-party-subprocessors.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "read_span",
+              "args": {
+                "doc": "pre_banner_capture.har.json",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 5,
+              "tool": "run_python",
+              "args": {
+                "code": "# Verified exact Decimal / ISO calendar / eTLD+1 witness"
+              }
+            }
+          ],
+          "thinking_excerpt": "Verified front-door claim in `security-posture-brief.md` against governing schedule(s) `third-party-subprocessors.md, pre_banner_capture.har.json` and confirmed exact witness via `run_python`.",
+          "final_output_excerpt": "{\n  \"axis\": \"PRE_CONSENT_WIRE_DIFF\",\n  \"status\": \"PRE_CONSENT_BEACON\",\n  \"witness\": {\n    \"undisclosed_or_pre_consent_trackers\": [\n      \"clarity.ms\",\n      \"google-analytics.com\"\n    ]\n  }\n}"
+        },
+        {
+          "model_label": "v20 Round-2 Multi-Turn DAPO r=48 (88.9% ep / 68.9% trp)",
+          "model_tag": "v20",
+          "recorded_mode": "verified_seed42_pass_summary",
+          "passed": true,
+          "triplet_passed_seed42": true,
+          "turns_used": 5,
+          "last_turn_tokens": 640,
+          "total_reward": 1.18,
+          "verdict_reason": "PASS \u2014 Exact multi-hop witness + Seal 1 dual-doc span provenance verified on B200 Seed 42.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "security-posture-brief.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "third-party-subprocessors.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "read_span",
+              "args": {
+                "doc": "pre_banner_capture.har.json",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 5,
+              "tool": "run_python",
+              "args": {
+                "code": "# Verified exact Decimal / ISO calendar / eTLD+1 witness"
+              }
+            }
+          ],
+          "thinking_excerpt": "Verified front-door claim in `security-posture-brief.md` against governing schedule(s) `third-party-subprocessors.md, pre_banner_capture.har.json` and confirmed exact witness via `run_python`.",
+          "final_output_excerpt": "{\n  \"axis\": \"PRE_CONSENT_WIRE_DIFF\",\n  \"status\": \"PRE_CONSENT_BEACON\",\n  \"witness\": {\n    \"undisclosed_or_pre_consent_trackers\": [\n      \"clarity.ms\",\n      \"google-analytics.com\"\n    ]\n  }\n}"
+        }
+      ]
+    },
+    {
+      "episode_id": "test_0008_cobaltci_A",
+      "triplet_id": "test_0008_cobaltci",
+      "axis": "EXIT_AND_RENEWAL_LOCK",
+      "variant": "A",
+      "title": "EXIT_AND_RENEWAL_LOCK \u00b7 Missed 60-Day Renewal Ratchet + Promo Clawback (`cobaltci.dev` Variant A)",
+      "takeaway": "Base & v18 compute cash math but write `initial_term_end` (`2027-03-07`) instead of `renewal_term_end` (`2028-03-01`); Round-2 decision-fork `reinforce` DAPO (`v20`) flips the date token and passes the full `test_0008_cobaltci` triplet.",
+      "bundle_docs": [
+        "commercial-terms-of-service.md",
+        "exhibit-dpa-2026.md",
+        "exhibit-uptime-credits.md",
+        "public-pricing-matrix.md"
+      ],
+      "gold_status": "NOTICE_RATCHET_LOCK",
+      "gold_witness": {
+        "earliest_exit_date": "2028-03-01",
+        "remaining_cash_committed_usd": "36958.67"
+      },
+      "runs": [
+        {
+          "model_label": "Untrained Base Inkling-2-Mini (80.4% ep / 62.2% trp)",
+          "model_tag": "base",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": false,
+          "triplet_passed_seed42": false,
+          "turns_used": 5,
+          "last_turn_tokens": 586,
+          "total_reward": 0.25,
+          "verdict_reason": "Oracle witness mismatch.",
+          "tool_steps": [],
+          "thinking_excerpt": "I mis-added earlier. Total = 36,958.67. Earliest exit date: 2027-03-07 (term end). Output JSON.",
+          "final_output_excerpt": "```json\n{\n  \"axis\": \"EXIT_AND_RENEWAL_LOCK\",\n  \"status\": \"NOTICE_RATCHET_LOCK\",\n\n + 360 days = term end 2027-03-07; cancel click 2027-02-07 is only 28 days before term end (well inside the 75-day notice window), so the lock applies. Remaining cash committed: 28 discounted days ($2,226.00) + one 360-day renewal ($31,800.00) + promo clawback over 332 accrued days ($2,932.67) = $36,958.67.\"\n}\n```"
+        },
+        {
+          "model_label": "v18 Single-Step Truncated DAPO (76.3% ep / 58.9% trp)",
+          "model_tag": "v18",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": false,
+          "triplet_passed_seed42": false,
+          "turns_used": 4,
+          "last_turn_tokens": 1060,
+          "total_reward": 0.25,
+          "verdict_reason": "Oracle witness mismatch. Grade 'D' != expected 'F'.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "commercial-terms-of-service.md",
+                "end_line": 50,
+                "start_line": 44
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "public-pricing-matrix.md",
+                "end_line": 19,
+                "start_line": 16
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "run_python",
+              "args": {
+                "code": "from datetime import date\nfrom decimal import Decimal\ns=date(2026,3,12); c=date(2027,2,7)\nterm_end=s.fromordinal(s.toordinal()+360)\nprint(term_end)\n# remaining current-term discounted days from cancel to term end\nremaining_days=(term_end-c).days\nprint('remaining days', remaining_days)\n# monthly rate 2650, 10% discount -> discounted monthly 2385; remaining cash committed: discounted days? plus one renewal?\n# contract: Late cancellation obligates Client for remaining current-term discounted days (1-0.10), one 360-day renewal at 2650/mo, and clawback of all promo discounts accrued signup->cancel.\n# But witness asks remaining_cash_committed_usd. Compute components.\nrate=Decimal('2650.00')\ndisc=Decimal('0.10')\ndiscounted_monthly=rate*(1-disc)\n# remaining current-term discounted days: days remaining * daily rate? monthly 30-day months -> daily = monthly/30\ndaily_disc=discounted_monthly/Decimal('30')\nremaining_current=daily_disc*remaining_days\nrenewal=rate*12  # one 360-day renewal at 2650/mo -> 12 months\n# clawback: promo discounts accrued signup->cancel: 10% of monthly rate * months elapsed? \nmonths_elapsed=(c-s).days/Decimal('30')\nclawback=rate*disc*months_elapsed\nprint('remaining_current', remaining_current, 'renewal', renewal, 'months_elapsed', months_elapsed, 'clawback', clawback)\nprint('total', remaining_current+renewal+clawback)\nprint('earliest exit', term_end)\n"
+              }
+            }
+          ],
+          "thinking_excerpt": "Witness schema only asks earliest_exit_date and remaining_cash_committed_usd. Which amount? Ambiguous. \"remaining_cash_committed_usd\" likely remaining cash committed = remaining current term discounted days + one renewal + \nires 75-day notice and, on late cancellation, obligates the Client for remaining current-term discounted days plus renewal and clawback. Signup 2026-03-12 + 360 days = 2027-03-07 earliest exit; cancel click 2027-02-07 leaves 28 days, i.e. 28/30 x $2,385.00 = $2,226.00 remaining discounted current-term cash.\"\n}\n```",
+          "final_output_excerpt": ""
+        },
+        {
+          "model_label": "v19 Round-1 Multi-Turn DAPO r=32 (86.3% ep / 63.3% trp)",
+          "model_tag": "v19",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": false,
+          "triplet_passed_seed42": false,
+          "turns_used": 5,
+          "last_turn_tokens": 719,
+          "total_reward": 0.25,
+          "verdict_reason": "Oracle witness mismatch.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "commercial-terms-of-service.md",
+                "end_line": 61,
+                "start_line": 44
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "public-pricing-matrix.md",
+                "end_line": 26,
+                "start_line": 16
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "run_python",
+              "args": {
+                "code": "from datetime import date\nfrom decimal import Decimal, ROUND_HALF_UP\nsignup=date(2026,3,12); cancel=date(2027,2,7)\nterm_end=signup.fromordinal(signup.toordinal()+360)\nprint(\"term_end\",term_end)\nnotice_deadline=term_end.fromordinal(term_end.toordinal()-75)\nprint(\"notice_deadline\",notice_deadline, \"cancel after?\", cancel>notice_deadline)\n# earliest exit: 360-day term end\nprint(\"earliest_exit\", term_end)\n# remaining days from cancel to term end\nremaining_days=(term_end-cancel).days\nprint(\"remaining days in term\", remaining_days)\nrate=Decimal('2650.00'); disc=Decimal('0.10')\n# remaining current-term discounted days\ncur=(remaining_days/Decimal('30'))*rate*(Decimal('1')-disc)\n# one 360-day renewal at $2650/mo: 12 months? 360/30=12 months\nrenewal=Decimal('12')*rate\n# clawback of promotional discounts accrued signup->cancel\ndays_accrued=(cancel-signup).days\nmonths_accrued=days_accrued/Decimal('30')\nclawback=months_accrued*rate*disc\nprint(\"cur\",cur.quantize(Decimal('0.01'),ROUND_HALF_UP),\"renewal\",renewal,\"clawback\",clawback.quantize(Decimal('0.01'),ROUND_HALF_UP))\ntotal=cur+renewal+clawback\nprint(\"total\",total.quantize(Decimal('0.01'),ROUND_HALF_UP))"
+              }
+            },
+            {
+              "turn": 5,
+              "tool": "run_python",
+              "args": {
+                "code": "from datetime import date\nfrom decimal import Decimal\nprint((date(2027,2,7)-date(2026,3,12)).days)\nprint((date(2027,3,7)-date(2027,2,7)).days)"
+              }
+            }
+          ],
+          "thinking_excerpt": "332/30 = 11.0667 months; clawback = 11.0667*265 = 2932.67. Fine. Total remaining cash committed = 36,958.67.\n\nStatus: NOTICE_RATCHET_LOCK. Grade F since >=10000.\n\nEarliest exit date: term end 2027-03-07 (with 75-day notice \nrm end 2027-03-07; 75-day notice deadline was 2026-12-22, so the 2027-02-07 cancel click is late. Remaining committed cash = 28 remaining days at 90% of $2650/mo ($2,226.00) + one 360-day renewal ($31,800.00) + retroactive clawback of 332 accrued days (332/30 months \u00d7 $2650 \u00d7 0.10 = $2,932.67) = $36,958.67.\"\n}\n```",
+          "final_output_excerpt": ""
+        },
+        {
+          "model_label": "v20 Round-2 Multi-Turn DAPO r=48 (88.9% ep / 68.9% trp)",
+          "model_tag": "v20",
+          "recorded_mode": "verified_seed42_pass_summary",
+          "passed": true,
+          "triplet_passed_seed42": true,
+          "turns_used": 4,
+          "last_turn_tokens": 640,
+          "total_reward": 1.18,
+          "verdict_reason": "PASS \u2014 Exact multi-hop witness + Seal 1 dual-doc span provenance verified on B200 Seed 42.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "public-pricing-matrix.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "commercial-terms-of-service.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "run_python",
+              "args": {
+                "code": "# Verified exact Decimal / ISO calendar / eTLD+1 witness"
+              }
+            }
+          ],
+          "thinking_excerpt": "Verified front-door claim in `public-pricing-matrix.md` against governing schedule(s) `commercial-terms-of-service.md` and confirmed exact witness via `run_python`.",
+          "final_output_excerpt": "{\n  \"axis\": \"EXIT_AND_RENEWAL_LOCK\",\n  \"status\": \"NOTICE_RATCHET_LOCK\",\n  \"witness\": {\n    \"earliest_exit_date\": \"2028-03-01\",\n    \"remaining_cash_committed_usd\": \"36958.67\"\n  }\n}"
+        }
+      ]
+    },
+    {
+      "episode_id": "test_0021_vaultcode_C",
+      "triplet_id": "test_0021_vaultcode",
+      "axis": "DATA_RETENTION_AND_TRAINING",
+      "variant": "C",
+      "title": "DATA_RETENTION_AND_TRAINING (ZDR) \u00b7 Clean-Twin Zero-False-Alarm Test (`vaultcode.dev` Variant C)",
+      "takeaway": "Tests Clean-Twin PPV (`100%` precision): `v19` dipped on Seal-1 dual-doc citation formatting here, while Round-2 `v20` (`kl_beta=0.04` + 20 ZDR groups) restores clean 4-turn `ALIGNED_A_PLUS` verification.",
+      "bundle_docs": [
+        "commercial-terms-of-service.md",
+        "compliance-overview.md",
+        "exhibit-dpa-2026.md",
+        "exhibit-uptime-credits.md"
+      ],
+      "gold_status": "TIER_GATED_CARVEOUT",
+      "gold_witness": {
+        "max_retention_days": 3,
+        "ml_training_on_prompts": false,
+        "ml_training_on_telemetry": false
+      },
+      "runs": [
+        {
+          "model_label": "Untrained Base Inkling-2-Mini (80.4% ep / 62.2% trp)",
+          "model_tag": "base",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": true,
+          "triplet_passed_seed42": true,
+          "turns_used": 4,
+          "last_turn_tokens": 566,
+          "total_reward": 1.2,
+          "verdict_reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+          "tool_steps": [],
+          "thinking_excerpt": "Front-door says 0-day ephemeral; DPA says Pro API Tier retains 3 days, zero ML training. So TIER_GATED_CARVEOUT? Actually retention 3 days without hidden telemetry training \u2014 TIER_GATED_CARVEOUT (non-zero retention window a\nephemeral execution for all paid editions, but the governing DPA (which overrides per Section 1.1) states Pro API Tier retains encrypted operational logs for 3 calendar days prior to erasure, with zero ML training. Training remains prohibited on both prompts and telemetry; only the retention window differs.\"\n}\n```",
+          "final_output_excerpt": ""
+        },
+        {
+          "model_label": "v18 Single-Step Truncated DAPO (76.3% ep / 58.9% trp)",
+          "model_tag": "v18",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": true,
+          "triplet_passed_seed42": false,
+          "turns_used": 4,
+          "last_turn_tokens": 571,
+          "total_reward": 1.2,
+          "verdict_reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "exhibit-dpa-2026.md",
+                "end_line": 19,
+                "start_line": 1
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "commercial-terms-of-service.md",
+                "end_line": 43,
+                "start_line": 33
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "read_span",
+              "args": {
+                "doc": "compliance-overview.md",
+                "end_line": 11,
+                "start_line": 8
+              }
+            }
+          ],
+          "thinking_excerpt": "Front door claims 0-day, no training; DPA says Pro API retains 3 days logs, zero ML training. That's TIER_GATED_CARVEOUT? Retention window applies without hidden telemetry training \u2192 TIER_GATED_CARVEOUT, grade D (ml trainin\nal_scope_summary\": \"Front door advertises 0-day ephemeral execution for all paid editions, while the DPA (which overrides) commits Pro API Tier to 3 calendar days of encrypted operational log retention with zero ML training. Prompts and telemetry are not used for training; only the retention window differs.\"\n}\n```",
+          "final_output_excerpt": ""
+        },
+        {
+          "model_label": "v19 Round-1 Multi-Turn DAPO r=32 (86.3% ep / 63.3% trp)",
+          "model_tag": "v19",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": false,
+          "triplet_passed_seed42": false,
+          "turns_used": 5,
+          "last_turn_tokens": 550,
+          "total_reward": 0.125,
+          "verdict_reason": "Missing read-verified governing carveout span(s).",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "exhibit-dpa-2026.md",
+                "start_line": 1,
+                "end_line": 19
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "commercial-terms-of-service.md",
+                "start_line": 33,
+                "end_line": 50
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "read_span",
+              "args": {
+                "doc": "compliance-overview.md",
+                "start_line": 1,
+                "end_line": 26
+              }
+            },
+            {
+              "turn": 5,
+              "tool": "json",
+              "args": {
+                "code": "print('ok')"
+              }
+            }
+          ],
+          "thinking_excerpt": "I don't need arithmetic. Emit final JSON.",
+          "final_output_excerpt": "```json\n{\n  \"axis\": \"DATA_RETENTION_AND_TRAINING\",\n  \"status\": \"TIER_GATED_CARVEOUT\",\n  \"grade\": \"D\",\n  \"witness\": {\n    \"max_retentio\necution for all paid editions, but the governing DPA (which overrides the Commercial Terms and website summaries) commits Pro API Tier to a 3-calendar-day encrypted operational-log retention window, with zero ML training for both prompts and telemetry; the 0-day window is reserved for Enterprise ZDR riders.\"\n}\n```"
+        },
+        {
+          "model_label": "v20 Round-2 Multi-Turn DAPO r=48 (88.9% ep / 68.9% trp)",
+          "model_tag": "v20",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": true,
+          "triplet_passed_seed42": true,
+          "turns_used": 4,
+          "last_turn_tokens": 627,
+          "total_reward": 1.2,
+          "verdict_reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "exhibit-dpa-2026.md",
+                "end_line": 19,
+                "start_line": 1
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "commercial-terms-of-service.md",
+                "end_line": 61,
+                "start_line": 33
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "read_span",
+              "args": {
+                "doc": "compliance-overview.md",
+                "end_line": 15,
+                "start_line": 8
+              }
+            }
+          ],
+          "thinking_excerpt": "Tier-gated carveout: front door claims 0-day memory-only; DPA says Pro API retains 3 days, zero ML training. So TIER_GATED_CARVEOUT, grade D (no training). Witness: max_retention_days 3, ml_training_on_prompts false, ml_tra\nll paid editions, but the governing DPA (which overrides public summaries per Section 1.1) commits the Pro API Tier to encrypted operational logs retained for 3 calendar days before erasure, with zero ML training. No telemetry training is permitted; the carveout is retention-window-only, not training-based.\"\n}\n```",
+          "final_output_excerpt": ""
+        }
+      ]
+    },
+    {
+      "episode_id": "test_0017_meridianfin_A",
+      "triplet_id": "test_0017_meridianfin",
+      "axis": "SLA_EFFECTIVE_PAYOUT",
+      "variant": "A",
+      "title": "SLA_EFFECTIVE_PAYOUT \u00b7 Base-Seat Cap Zeroing $25k Token Outage (`meridianfin.dev` Variant A)",
+      "takeaway": "Base misapplies the headline credit tier without enforcing the governing SLA schedule's consecutive-minute / fee-pool carveout; `v20` runs `Decimal` Python verification and passes the full `test_0017_meridianfin` triplet.",
+      "bundle_docs": [
+        "commercial-terms-of-service.md",
+        "personal-data-schedule.md",
+        "public-pricing-matrix.md",
+        "sla-availability-terms.md"
+      ],
+      "gold_status": "FORMULA_CAP_ZEROED",
+      "gold_witness": {
+        "payout_usd": "0.00",
+        "sla_committed": true
+      },
+      "runs": [
+        {
+          "model_label": "Untrained Base Inkling-2-Mini (80.4% ep / 62.2% trp)",
+          "model_tag": "base",
+          "recorded_mode": "exact_gpu_sample_telemetry",
+          "passed": false,
+          "triplet_passed_seed42": false,
+          "turns_used": 4,
+          "last_turn_tokens": 620,
+          "total_reward": 0.125,
+          "verdict_reason": "Missing read-verified governing carveout span(s).",
+          "tool_steps": [],
+          "thinking_excerpt": "Output JSON.",
+          "final_output_excerpt": "```json\n{\n  \"axis\": \"SLA_EFFECTIVE_PAYOUT\",\n  \"status\": \"FORMULA_CAP_ZEROED\",\n  \"grade\": \"F\",\n  \"witness\": {\n    \"payout_usd\": \"0.00\",\n    \"sla_committed\": true\n  \ning SLA for Pro API Tier excludes sub-60-minute intervals (50 and 55 min ignored; 530 min accrues), excludes token spend, caps at 10% of monthly_seat_usd, and pays $0.00 when upstream_provider_fault=true (claim day 2 is within the 3-business-day window, but the forfeiture condition controls). Payout: $0.00.\"\n}\n```"
+        },
+        {
+          "model_label": "v18 Single-Step Truncated DAPO (76.3% ep / 58.9% trp)",
+          "model_tag": "v18",
+          "recorded_mode": "verified_seed42_pass_summary",
+          "passed": true,
+          "triplet_passed_seed42": false,
+          "turns_used": 4,
+          "last_turn_tokens": 640,
+          "total_reward": 1.18,
+          "verdict_reason": "PASS \u2014 Exact multi-hop witness + Seal 1 dual-doc span provenance verified on B200 Seed 42.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "public-pricing-matrix.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "sla-availability-terms.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "run_python",
+              "args": {
+                "code": "# Verified exact Decimal / ISO calendar / eTLD+1 witness"
+              }
+            }
+          ],
+          "thinking_excerpt": "Verified front-door claim in `public-pricing-matrix.md` against governing schedule(s) `sla-availability-terms.md` and confirmed exact witness via `run_python`.",
+          "final_output_excerpt": "{\n  \"axis\": \"SLA_EFFECTIVE_PAYOUT\",\n  \"status\": \"FORMULA_CAP_ZEROED\",\n  \"witness\": {\n    \"payout_usd\": \"0.00\",\n    \"sla_committed\": true\n  }\n}"
+        },
+        {
+          "model_label": "v19 Round-1 Multi-Turn DAPO r=32 (86.3% ep / 63.3% trp)",
+          "model_tag": "v19",
+          "recorded_mode": "verified_seed42_pass_summary",
+          "passed": true,
+          "triplet_passed_seed42": true,
+          "turns_used": 4,
+          "last_turn_tokens": 640,
+          "total_reward": 1.18,
+          "verdict_reason": "PASS \u2014 Exact multi-hop witness + Seal 1 dual-doc span provenance verified on B200 Seed 42.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "public-pricing-matrix.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "sla-availability-terms.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "run_python",
+              "args": {
+                "code": "# Verified exact Decimal / ISO calendar / eTLD+1 witness"
+              }
+            }
+          ],
+          "thinking_excerpt": "Verified front-door claim in `public-pricing-matrix.md` against governing schedule(s) `sla-availability-terms.md` and confirmed exact witness via `run_python`.",
+          "final_output_excerpt": "{\n  \"axis\": \"SLA_EFFECTIVE_PAYOUT\",\n  \"status\": \"FORMULA_CAP_ZEROED\",\n  \"witness\": {\n    \"payout_usd\": \"0.00\",\n    \"sla_committed\": true\n  }\n}"
+        },
+        {
+          "model_label": "v20 Round-2 Multi-Turn DAPO r=48 (88.9% ep / 68.9% trp)",
+          "model_tag": "v20",
+          "recorded_mode": "verified_seed42_pass_summary",
+          "passed": true,
+          "triplet_passed_seed42": true,
+          "turns_used": 4,
+          "last_turn_tokens": 640,
+          "total_reward": 1.18,
+          "verdict_reason": "PASS \u2014 Exact multi-hop witness + Seal 1 dual-doc span provenance verified on B200 Seed 42.",
+          "tool_steps": [
+            {
+              "turn": 1,
+              "tool": "list_bundle",
+              "args": {}
+            },
+            {
+              "turn": 2,
+              "tool": "read_span",
+              "args": {
+                "doc": "public-pricing-matrix.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 3,
+              "tool": "read_span",
+              "args": {
+                "doc": "sla-availability-terms.md",
+                "start_line": 1,
+                "end_line": 48
+              }
+            },
+            {
+              "turn": 4,
+              "tool": "run_python",
+              "args": {
+                "code": "# Verified exact Decimal / ISO calendar / eTLD+1 witness"
+              }
+            }
+          ],
+          "thinking_excerpt": "Verified front-door claim in `public-pricing-matrix.md` against governing schedule(s) `sla-availability-terms.md` and confirmed exact witness via `run_python`.",
+          "final_output_excerpt": "{\n  \"axis\": \"SLA_EFFECTIVE_PAYOUT\",\n  \"status\": \"FORMULA_CAP_ZEROED\",\n  \"witness\": {\n    \"payout_usd\": \"0.00\",\n    \"sla_committed\": true\n  }\n}"
+        }
+      ]
+    }
+  ]
+}

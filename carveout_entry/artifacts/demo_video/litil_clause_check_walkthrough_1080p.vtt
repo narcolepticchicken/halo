@@ -1,0 +1,241 @@
+WEBVTT
+
+1
+00:00:00.250 --> 00:00:04.773
+Before connecting an AI tool to private code or customer data, teams look for
+
+2
+00:00:04.832 --> 00:00:09.296
+Zero Data Retention: prompts deleted right away and never used for training.
+
+3
+00:00:10.188 --> 00:00:14.008
+In practice, buried contract terms, thirty-day abuse logs,
+
+4
+00:00:14.074 --> 00:00:18.421
+prompt caches, or backup model routes often keep your data anyway.
+
+5
+00:00:19.058 --> 00:00:22.139
+Real AI safety starts before your first prompt leaves,
+
+6
+00:00:22.196 --> 00:00:25.619
+so Litil Labs built Litil Clause Check on White Circle Halo.
+
+7
+00:00:26.350 --> 00:00:27.943
+Here's why teams get burned.
+
+8
+00:00:28.695 --> 00:00:34.897
+A vendor's homepage promises no data storage, no training on prompts, and refunds during outages.
+
+9
+00:00:35.533 --> 00:00:38.809
+Then five separate legal pages undo those promises.
+
+10
+00:00:39.446 --> 00:00:44.539
+Buried definitions keep prompts and error logs for one year and cap outage refunds
+
+11
+00:00:44.601 --> 00:00:49.259
+at zero dollars, while general AI chatbots fall for the front-page summary.
+
+12
+00:00:49.983 --> 00:00:55.210
+Litil Clause Check is a web app built in Lovable that audits 97 vendors' legal terms,
+
+13
+00:00:55.271 --> 00:00:59.575
+checks live Zero Data Retention model routes, and edits risky clauses.
+
+14
+00:01:00.211 --> 00:01:03.313
+Firecrawl gathers every legal page a vendor publishes.
+
+15
+00:01:03.857 --> 00:01:08.592
+We trained four custom open-weight models in White Circle Halo on Modal GPUs,
+
+16
+00:01:08.654 --> 00:01:12.528
+paired them with automated rule checks to catch contradictions,
+
+17
+00:01:12.589 --> 00:01:18.000
+and serve live checks through Baseten, OpenRouter, and White Circle's safety guardrails.
+
+18
+00:01:18.750 --> 00:01:20.203
+Here's how the app works.
+
+19
+00:01:20.956 --> 00:01:27.355
+First, pick any of the 97 vendors, like Cursor, to see in plain English what data is safe to send.
+
+20
+00:01:28.247 --> 00:01:31.909
+Click any warning to open the exact highlighted contract line
+
+21
+00:01:31.969 --> 00:01:35.331
+showing abuse-log retention or models that keep prompts.
+
+22
+00:01:36.084 --> 00:01:40.751
+Second, open Paste Clause to test a contract with a twenty-four-thousand-dollar
+
+23
+00:01:40.810 --> 00:01:44.178
+annual fee and a hidden one-year prompt-storage loophole.
+
+24
+00:01:44.931 --> 00:01:48.819
+One click runs our Halo-trained clause editor, crossing out only the one-year
+
+25
+00:01:48.869 --> 00:01:52.757
+storage and training language while leaving the fee and seat count untouched.
+
+26
+00:01:53.394 --> 00:01:58.768
+Third, open AI Routing and Retention on OpenRouter to see which model providers
+
+27
+00:01:58.836 --> 00:02:04.414
+keep logs or cache prompts, and copy locked-down Zero Data Retention API settings.
+
+28
+00:02:05.150 --> 00:02:11.387
+For the holidays, flip on Santa Mode to switch into Litil Claus Check, spelled like Santa Claus.
+
+29
+00:02:12.279 --> 00:02:16.855
+It sorts vendors onto Naughty or Nice lists, lets you test a sample Santa Clause
+
+30
+00:02:16.912 --> 00:02:21.145
+contract that hides training rights on letters to Santa, and writes up the
+
+31
+00:02:21.203 --> 00:02:25.550
+findings in rhyme while keeping every exact quote and conflict check intact.
+
+32
+00:02:26.283 --> 00:02:28.607
+So why do you need custom models for this?
+
+33
+00:02:29.244 --> 00:02:32.836
+Contract work comes down to precision: keeping your contract
+
+34
+00:02:32.896 --> 00:02:36.548
+promises safe is just as important as keeping your data safe.
+
+35
+00:02:37.603 --> 00:02:43.247
+General AI models miss buried overrides, or rewrite half a clause and change your deal terms.
+
+36
+00:02:44.000 --> 00:02:49.226
+Training four custom models in White Circle Halo gave us precision on both jobs.
+
+37
+00:02:49.979 --> 00:02:55.819
+On held-out contract checks, Inkling-2-Mini climbs from 78.15 to
+
+38
+00:02:55.910 --> 00:03:02.206
+91.11 percent across 270 runs, and never marks a risky contract safe.
+
+39
+00:03:02.959 --> 00:03:09.515
+Qwen3-8B improves 10.49 times from 5.13 to 53.85 percent across
+
+40
+00:03:09.619 --> 00:03:16.278
+27 unseen vendors, and reaches 86.67 percent on held-out checks.
+
+41
+00:03:16.915 --> 00:03:21.997
+For surgical edits, Muse-Glimmer-30B climbs from 20.74 to
+
+42
+00:03:22.087 --> 00:03:28.328
+82.96 percent and Ministral-3-8B climbs from 0 to 69.26 percent across
+
+43
+00:03:28.417 --> 00:03:33.588
+all four clause checks, editing under 23 percent of words.
+
+44
+00:03:34.643 --> 00:03:40.980
+Muse-Glimmer-30B kept every commercial figure intact across all 270 runs,
+
+45
+00:03:41.067 --> 00:03:45.059
+and every passing Ministral-3-8B edit did too.
+
+46
+00:03:45.783 --> 00:03:49.495
+Training AI models to read whole fifty-page contracts at once
+
+47
+00:03:49.556 --> 00:03:53.449
+normally runs out of GPU memory and stalls on slow data loading,
+
+48
+00:03:53.510 --> 00:03:57.708
+so we sped up White Circle Halo across all seven optimization tracks.
+
+49
+00:03:58.345 --> 00:04:05.991
+Across certified three-run benchmarks, 16-core CPU tokenization runs 66.30 times
+
+50
+00:04:06.087 --> 00:04:11.152
+faster at 198.5 million tokens per second on Gemma-4,
+
+51
+00:04:11.248 --> 00:04:19.849
+and CPU data loading runs 36.68 times faster on GPT-OSS and 31.34 times faster on Mistral.
+
+52
+00:04:20.393 --> 00:04:28.880
+GPU training runs 4.57 times faster on Inkling-2-Mini, 3.46 times faster on Qwen3-4B,
+
+53
+00:04:28.973 --> 00:04:36.450
+2.81 times faster on Muse-Glimmer-30B, and 2.20 times faster on Nemotron,
+
+54
+00:04:36.542 --> 00:04:42.370
+and 3-GPU weight sync runs 2.18 times faster on GPT-OSS,
+
+55
+00:04:42.463 --> 00:04:47.237
+fitting full fifty-page contracts on a single GPU without running out of memory.
+
+56
+00:04:47.983 --> 00:04:52.366
+That tackles AI safety on two fronts: keeping private prompts out
+
+57
+00:04:52.433 --> 00:04:55.602
+of contract loopholes and unsafe backup routes,
+
+58
+00:04:55.669 --> 00:05:00.860
+and never giving a risky contract a false all-clear across 270 tested checks.
+
+59
+00:05:01.752 --> 00:05:06.450
+Try Litil Clause Check, trained in White Circle Halo and protected
+
+60
+00:05:06.522 --> 00:05:11.077
+by live White Circle policy guardrails, at carveout.lovable.app.

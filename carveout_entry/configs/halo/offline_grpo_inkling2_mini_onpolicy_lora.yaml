@@ -1,0 +1,62 @@
+# CARVEOUT Primary Recipe — In-Distribution Multi-Turn On-Policy Offline GRPO (`loss_type: dapo`)
+# Trains attention LoRA (`r=16, alpha=32`) DIRECTLY on Base `thinkingmachines/Inkling-2-Mini`
+# (zero SFT) over natural Turn-0..Turn-k multi-turn rollouts sampled from Base itself (`lr=1.5e-5`,
+# `2.0` epochs, `kl_beta=0.04`), skipping 3/3 already-solved episodes while teaching `run_python`
+# renewal/clawback arithmetic and single-line verbatim `.har` + subprocessor grounding.
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+- data/halo_offline_grpo/onpolicy_v5_reinforce_grpo.jsonl
+tools_field: tools
+reasoning_effort_field: reasoning_effort
+test_size: 0.05
+
+loss_type: grpo
+policy_gradient_formulation: reinforce
+advantage_method: z_norm
+best_completion_emphasis: 0.0
+drop_degenerate_groups: true
+kl_beta: 0.03
+min_log_prob: -2.5
+initial_min_log_prob: -1.5
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 16
+num_train_epochs: 1.5
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 3.0e-05
+weight_decay: 0.01
+max_grad_norm: 0.5
+lr_scheduler_type: cosine
+warmup_steps: 6
+
+max_prompt_length: 16384
+max_completion_length: 4096
+generate_eval_examples: false
+
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+seed: 42
+
+output_dir: checkpoints/carveout-inkling2-mini-onpolicy-v2-grpo-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none

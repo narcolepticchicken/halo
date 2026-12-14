@@ -1,0 +1,44 @@
+# Secrets & Local Env
+.env
+.env.*
+!.env.example
+
+# Upstream reference clone (not committed into standalone repo)
+halo-upstream/
+
+# Python / Build / Test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Checkpoints & Heavy Model Weights
+checkpoints/
+*.safetensors
+*.gguf
+*.bin
+*.pt
+
+# Node / Web caches
+node_modules/
+web/dist/
+
+# OS & Scratch
+.DS_Store
+artifacts/spend_ledger.json
+artifacts/spend_ledger.local.json
+artifacts/flagship_clean_bundles.json
+data/flagship_clean_bundles.json
+
+# Local progress dashboard and generated research transcripts
+.dashboard/
+artifacts/autoresearch_wave3_hil/
+artifacts/demo_video/*_master.mp4
+artifacts/demo_video/*_master.webm
+artifacts/*.lock
+artifacts/.*.lock

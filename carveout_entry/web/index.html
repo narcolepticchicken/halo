@@ -1,0 +1,1672 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Litil Clause Check</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261212e" />
+  <style id="litil-theme-modes">
+    html.is-switching-theme *,
+    html.is-switching-theme *::before,
+    html.is-switching-theme *::after {
+      transition: none !important;
+    }
+
+    .brand-mark-box {
+      color: var(--ink);
+    }
+
+    .theme-segmented {
+      display: inline-flex;
+      align-items: stretch;
+      border: 1px solid var(--rule-strong);
+      background: var(--bg-paper);
+      height: 38px;
+    }
+
+    .theme-seg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 11px;
+      border: 0;
+      border-right: 1px solid var(--rule);
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .theme-seg-btn:last-child {
+      border-right: 0;
+    }
+
+    .theme-seg-btn:hover {
+      background: var(--bg-stone);
+      color: var(--ink);
+    }
+
+    .theme-seg-btn:focus-visible {
+      outline: 2px solid var(--signal);
+      outline-offset: -2px;
+    }
+
+    .theme-seg-btn.is-active {
+      background: var(--ink);
+      color: var(--bg-paper);
+    }
+
+    body {
+      isolation: isolate;
+    }
+
+    #claus-snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9998;
+    }
+
+    .info-tip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      margin-left: 5px;
+      border: 1px solid color-mix(in srgb, var(--ink-muted) 40%, transparent);
+      border-radius: 999px !important;
+      background: transparent;
+      color: var(--ink-muted);
+      opacity: 0.72;
+      font-family: var(--font-sans, "Source Sans 3", sans-serif);
+      font-size: 10px;
+      font-weight: 600;
+      font-style: normal;
+      line-height: 1;
+      text-transform: lowercase;
+      vertical-align: middle;
+      cursor: help;
+      user-select: none;
+      flex-shrink: 0;
+      transition: opacity 0.12s ease, border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .info-tip:hover,
+    .info-tip:focus-visible {
+      opacity: 1;
+      border-color: var(--signal);
+      background: var(--signal);
+      color: #FFFFFF;
+      outline: none;
+    }
+
+    html[data-theme="dark"] .info-tip:hover,
+    html[data-theme="dark"] .info-tip:focus-visible {
+      color: #111311;
+    }
+
+    .litil-info-popover {
+      position: fixed;
+      z-index: 10020;
+      max-width: 310px;
+      padding: 9px 11px;
+      background: #141614;
+      color: #F8F6F0;
+      border: 1px solid #4A514A;
+      border-left: 3px solid var(--signal);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+      font-family: var(--font-sans, "Source Sans 3", sans-serif);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.42;
+      pointer-events: none;
+    }
+
+    html[data-theme="santa"] .litil-info-popover {
+      background: #10281C;
+      color: #FFFDF8;
+      border-color: #B07D2B;
+      border-left-color: #E8C067;
+    }
+
+    .claus-santa-row {
+      margin-bottom: 10px;
+    }
+
+    .brand-mark-box {
+      position: relative;
+    }
+
+    .santa-hat-svg {
+      position: absolute;
+      top: -13px;
+      left: -6px;
+      width: 26px;
+      height: 20px;
+      pointer-events: none;
+      transform: rotate(-14deg);
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+    }
+
+    .santa-lights-strip {
+      width: 100%;
+      height: 18px;
+      overflow: hidden;
+      background: #0D2117;
+      border-bottom: 1px solid #B07D2B;
+      line-height: 0;
+    }
+
+    .santa-lights-svg {
+      width: 100%;
+      height: 18px;
+      display: block;
+    }
+
+    @keyframes santaBulbTwinkleA {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.48; }
+    }
+
+    @keyframes santaBulbTwinkleB {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 1; }
+    }
+
+    .santa-bulb-a {
+      animation: santaBulbTwinkleA 2.2s ease-in-out infinite;
+    }
+
+    .santa-bulb-b {
+      animation: santaBulbTwinkleB 2.6s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .santa-bulb-a,
+      .santa-bulb-b {
+        animation: none !important;
+      }
+    }
+
+    .santa-wax-seal {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: #8B1515;
+      color: #FFFDF8;
+      border: 1.5px dashed #E8C067;
+      box-shadow: 0 0 0 2px #8B1515, 0 2px 6px rgba(16, 40, 28, 0.22);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      transform: rotate(-1.4deg);
+    }
+
+    .santa-coal-meter {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      background: #173325;
+      color: #FBF6EC;
+      border: 1px solid #B07D2B;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .santa-coal-meter.is-nice {
+      background: #1B4D32;
+      border-color: #89BFA0;
+    }
+
+    .santa-reindeer-widget {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      background: #FFF9EC;
+      border: 1px solid #B07D2B;
+      border-left: 4px solid #9E1B1B;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .santa-mute-btn.is-muted {
+      opacity: 0.82;
+    }
+
+    /* =====================================================================
+     * DARK MODE: High-Contrast Obsidian Editorial Sheet
+     * ===================================================================== */
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-paper: #111311;
+      --bg-stone: #181B18;
+      --bg-white: #1E221E;
+
+      --ink: #ECE9E0;
+      --ink-muted: #A39E93;
+      --ink-faint: #9E998E;
+
+      --rule: #2B2F2B;
+      --rule-strong: #4A514A;
+
+      --signal: #FF5A36;
+      --signal-hover: #FF7657;
+
+      --green: #7EE2A8;
+      --green-bg: #12281C;
+      --green-border: #26573C;
+
+      --amber: #F6C467;
+      --amber-bg: #2A200E;
+      --amber-border: #5E471B;
+
+      --red: #FF9587;
+      --red-bg: #2D1614;
+      --red-border: #682D27;
+    }
+
+    html[data-theme="dark"] .btn-signal {
+      background: #FF5A36;
+      color: #111311;
+      border-color: #FF5A36;
+      font-weight: 700;
+    }
+
+    html[data-theme="dark"] .btn-signal:hover {
+      background: #FF7657;
+      color: #111311;
+      border-color: #FF7657;
+    }
+
+    html[data-theme="dark"] .quick-chip.active,
+    html[data-theme="dark"] .filter-tab.active {
+      background: #ECE9E0;
+      color: #111311;
+      border-color: #ECE9E0;
+    }
+
+    html[data-theme="dark"] .conflict-col-takeback {
+      background: #241413;
+      border-color: var(--red);
+    }
+
+    html[data-theme="dark"] .remediation-pill.is-self-serve {
+      background: var(--amber-bg);
+      color: var(--amber);
+      border-color: var(--amber-border);
+    }
+
+    html[data-theme="dark"] .remediation-pill.is-signed-paper {
+      background: var(--red-bg);
+      color: var(--red);
+      border-color: var(--red-border);
+    }
+
+    html[data-theme="dark"] .modal-backdrop,
+    html[data-theme="dark"] .drawer-backdrop {
+      background: rgba(5, 7, 5, 0.72);
+    }
+
+    /* =====================================================================
+     * SANTA / CLAUS MODE: Winter Parchment, Deep Pine, Lights, Cranberry Seal
+     * ===================================================================== */
+    html[data-theme="santa"],
+    html[data-theme="claus"] {
+      color-scheme: light;
+      --bg-paper: #FBF6EC;
+      --bg-stone: #F2E9D8;
+      --bg-white: #FFFDF8;
+
+      --ink: #10281C;
+      --ink-muted: #263D30;
+      --ink-faint: #3E5548;
+
+      --rule: #C6A66B;
+      --rule-strong: #B07D2B;
+
+      --signal: #9E1B1B;
+      --signal-hover: #7D1414;
+
+      --green: #1B4D32;
+      --green-bg: #E8F3EC;
+      --green-border: #89BFA0;
+
+      --amber: #754600;
+      --amber-bg: #FCF2DC;
+      --amber-border: #D4AE6A;
+
+      --red: #9E1B1B;
+      --red-bg: #FCEEEE;
+      --red-border: #DC9F9F;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band,
+    html[data-theme="claus"] .claus-masthead-band {
+      background: linear-gradient(180deg, #0D2218 0%, #133122 100%);
+      color: #FBF6EC;
+      border-bottom: 2px solid #B07D2B;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .brand-mark-box,
+    html[data-theme="santa"] .claus-masthead-band .brand-title,
+    html[data-theme="claus"] .claus-masthead-band .brand-mark-box,
+    html[data-theme="claus"] .claus-masthead-band .brand-title {
+      color: #FBF6EC;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .brand-subtitle,
+    html[data-theme="claus"] .claus-masthead-band .brand-subtitle {
+      color: #E3EFE7;
+      white-space: pre-line;
+      text-wrap: balance;
+      font-size: 13px;
+      line-height: 1.42;
+      max-width: 680px;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .status-note,
+    html[data-theme="claus"] .claus-masthead-band .status-note {
+      background: #173827;
+      color: #C5F0D5;
+      border-color: #4D8E6B;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .theme-segmented,
+    html[data-theme="claus"] .claus-masthead-band .theme-segmented {
+      background: #153324;
+      border-color: #B07D2B;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .theme-seg-btn,
+    html[data-theme="claus"] .claus-masthead-band .theme-seg-btn {
+      color: #D7E5DC;
+      border-right-color: rgba(176, 125, 43, 0.45);
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .theme-seg-btn:hover,
+    html[data-theme="claus"] .claus-masthead-band .theme-seg-btn:hover {
+      background: #1D4531;
+      color: #FFFFFF;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .theme-seg-btn.is-active,
+    html[data-theme="claus"] .claus-masthead-band .theme-seg-btn.is-active {
+      background: #9E1B1B;
+      color: #FFFFFF;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band #btn-open-cmdk,
+    html[data-theme="santa"] .claus-masthead-band #btn-santa-mute,
+    html[data-theme="claus"] .claus-masthead-band #btn-open-cmdk,
+    html[data-theme="claus"] .claus-masthead-band #btn-santa-mute {
+      background: #153324;
+      color: #FBF6EC;
+      border-color: #B07D2B;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band #btn-open-cmdk:hover,
+    html[data-theme="santa"] .claus-masthead-band #btn-santa-mute:hover,
+    html[data-theme="claus"] .claus-masthead-band #btn-open-cmdk:hover,
+    html[data-theme="claus"] .claus-masthead-band #btn-santa-mute:hover {
+      background: #1D4531;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .keycap,
+    html[data-theme="claus"] .claus-masthead-band .keycap {
+      background: #10281C;
+      color: #E7D6B5;
+      border-color: #B07D2B;
+    }
+
+    html[data-theme="santa"] .claus-masthead-band .signal-dot,
+    html[data-theme="claus"] .claus-masthead-band .signal-dot {
+      background: #E04F4F;
+    }
+
+    html[data-theme="santa"] .site-header,
+    html[data-theme="claus"] .site-header {
+      border-bottom-color: #10281C;
+    }
+
+    html[data-theme="santa"] .product-tab.is-active,
+    html[data-theme="claus"] .product-tab.is-active {
+      background: #FFFDF8;
+      box-shadow: none;
+      border-bottom: 4px solid transparent;
+      border-image: repeating-linear-gradient(
+        -45deg,
+        #9E1B1B 0 7px,
+        #FFFDF8 7px 14px,
+        #1B4D32 14px 21px,
+        #FFFDF8 21px 28px
+      ) 1;
+    }
+
+    html[data-theme="santa"] .router-callout-strip,
+    html[data-theme="claus"] .router-callout-strip {
+      border-left: 5px solid transparent;
+      border-image: repeating-linear-gradient(
+        -45deg,
+        #9E1B1B 0 6px,
+        #FFFDF8 6px 12px,
+        #1B4D32 12px 18px,
+        #FFFDF8 18px 24px
+      ) 1;
+      background: #FFFDF8;
+    }
+
+    html[data-theme="santa"] .input-control,
+    html[data-theme="santa"] .clause-textarea,
+    html[data-theme="claus"] .input-control,
+    html[data-theme="claus"] .clause-textarea {
+      border-color: #8C6220;
+    }
+
+    html[data-theme="santa"] .panel-box,
+    html[data-theme="santa"] .matrix-card,
+    html[data-theme="santa"] .check-row-card,
+    html[data-theme="santa"] .pipeline-drawer,
+    html[data-theme="claus"] .panel-box,
+    html[data-theme="claus"] .matrix-card,
+    html[data-theme="claus"] .check-row-card,
+    html[data-theme="claus"] .pipeline-drawer {
+      border-color: #B07D2B;
+    }
+
+    html[data-theme="santa"] .conflict-col-takeback,
+    html[data-theme="claus"] .conflict-col-takeback {
+      background: #FDF1F1;
+      border-color: #9E1B1B;
+    }
+
+    html[data-theme="santa"] .claus-santa-chip,
+    html[data-theme="claus"] .claus-santa-chip {
+      border-color: #9E1B1B;
+      background: #FCEEEE;
+      color: #9E1B1B;
+      font-weight: 700;
+    }
+
+    html[data-theme="santa"] .claus-santa-chip:hover,
+    html[data-theme="claus"] .claus-santa-chip:hover {
+      background: #9E1B1B;
+      color: #FFFFFF;
+    }
+
+    html[data-theme="santa"] .pipeline-stage-desc,
+    html[data-theme="santa"] .section-title,
+    html[data-theme="santa"] .check-name,
+    html[data-theme="santa"] #har-modal-note,
+    html[data-theme="claus"] .pipeline-stage-desc,
+    html[data-theme="claus"] .section-title,
+    html[data-theme="claus"] .check-name,
+    html[data-theme="claus"] #har-modal-note {
+      white-space: pre-line;
+    }
+
+    @media (max-width: 640px) {
+      .theme-segmented {
+        height: 34px;
+        flex: 1 1 auto;
+      }
+      .theme-seg-btn {
+        flex: 1 1 0;
+        padding: 0 8px;
+        font-size: 11.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="claus-snow-canvas" class="claus-snow-canvas hidden" aria-hidden="true"></canvas>
+  <header class="site-header">
+    <div class="claus-masthead-band">
+      <div class="container header-top-row">
+        <div class="brand-lockup">
+          <div class="brand-mark-box" aria-hidden="true">
+            <svg class="santa-hat-svg hidden" id="santa-hat-svg" viewBox="0 0 44 34" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M5 25 C10 8, 25 3, 37 13 L29 25 Z" fill="#C62828" stroke="#10281C" stroke-width="1.5"/>
+              <rect x="3" y="23" width="28" height="6" rx="2" fill="#FFFDF8" stroke="#10281C" stroke-width="1.4"/>
+              <circle cx="38" cy="14" r="4.5" fill="#FFFDF8" stroke="#10281C" stroke-width="1.4"/>
+            </svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 486 487" role="img" aria-labelledby="litil-mark-title litil-mark-desc" shape-rendering="crispEdges">
+              <title id="litil-mark-title">Litil</title>
+              <desc id="litil-mark-desc">Geometric LiTiL mark in ink.</desc>
+              <g fill="currentColor">
+                <path d="M0 0H486V57H272V487H213V57H0V0Z" />
+                <rect x="0" y="108" width="59" height="379" />
+                <rect x="106" y="108" width="59" height="79" />
+                <rect x="106" y="229" width="59" height="258" />
+                <rect x="320" y="108" width="59" height="79" />
+                <rect x="320" y="229" width="59" height="258" />
+                <rect x="427" y="108" width="59" height="379" />
+              </g>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <span class="brand-title" id="brand-wordmark">Litil Clause Check</span>
+              <span class="status-note" id="api-mode-badge">Connecting</span><span class="info-tip" id="tip-vendor-coverage" tabindex="0" role="note" aria-label="About indexed vendor coverage" data-tip="32 vendors have full public terms, DPAs, and SLAs scored line-by-line; 65 have unverified private schedules (including 1 NDA-gated) that we flag openly instead of guessing.">i</span>
+              <span class="mono-text sr-only" id="vendor-coverage"></span>
+            </div>
+            <p class="brand-subtitle" id="brand-subtitle">Check which data you can send under the vendor's terms.</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="theme-segmented" id="theme-switcher" role="group" aria-label="Color theme">
+            <button type="button" class="theme-seg-btn is-active" data-theme-mode="light" aria-pressed="true">Light</button>
+            <button type="button" class="theme-seg-btn" data-theme-mode="dark" aria-pressed="false">Dark</button>
+            <button type="button" class="theme-seg-btn" data-theme-mode="santa" aria-pressed="false"><span aria-hidden="true">🎅 </span>Santa Mode</button>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm santa-mute-btn hidden" id="btn-santa-mute" aria-pressed="false" aria-label="Mute Santa Mode sound" title="Mute Santa Mode sound">
+            <svg id="santa-sound-on-icon" aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+              <path d="M9 5L5 8H2v4h3l4 3V5z"/>
+              <path d="M13 7.5a3.5 3.5 0 0 1 0 5M15.5 5a7 7 0 0 1 0 10"/>
+            </svg>
+            <svg id="santa-sound-off-icon" class="hidden" aria-hidden="true" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
+              <path d="M9 5L5 8H2v4h3l4 3V5z"/>
+              <path d="M13 8l4 4m0-4l-4 4"/>
+            </svg>
+            <span id="santa-mute-label">Mute</span>
+          </button>
+          <button type="button" class="btn btn-outline" id="btn-open-cmdk" title="Search checked vendors (Cmd+K / Ctrl+K)">
+            <span class="signal-dot" aria-hidden="true"></span>
+            <span id="cmdk-btn-label">Search vendors</span>
+            <kbd class="keycap">⌘K</kbd>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="santa-lights-strip hidden" id="santa-lights-strip" aria-hidden="true">
+      <svg class="santa-lights-svg" viewBox="0 0 1440 18" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="santa-garland-pattern" x="0" y="0" width="160" height="18" patternUnits="userSpaceOnUse">
+            <path d="M0 3 Q 20 11, 40 3 T 80 3 T 120 3 T 160 3" fill="none" stroke="#2D5A40" stroke-width="1.5"/>
+            <rect x="18" y="5" width="4" height="3" fill="#B07D2B"/>
+            <circle class="santa-bulb-a" cx="20" cy="11.5" r="4" fill="#EF4444"/>
+            <rect x="58" y="5" width="4" height="3" fill="#B07D2B"/>
+            <circle class="santa-bulb-b" cx="60" cy="11.5" r="4" fill="#F6C453"/>
+            <rect x="98" y="5" width="4" height="3" fill="#B07D2B"/>
+            <circle class="santa-bulb-a" cx="100" cy="11.5" r="4" fill="#34D399"/>
+            <rect x="138" y="5" width="4" height="3" fill="#B07D2B"/>
+            <circle class="santa-bulb-b" cx="140" cy="11.5" r="4" fill="#60A5FA"/>
+          </pattern>
+        </defs>
+        <rect x="0" y="0" width="1440" height="18" fill="url(#santa-garland-pattern)"/>
+      </svg>
+    </div>
+
+    <div class="check-bar-band" id="vendor-lookup-band">
+      <div class="container">
+        <form id="audit-form" class="check-form">
+          <div class="check-form-grid">
+            <div class="field-group field-domain">
+              <label for="audit-url-input" class="field-label"><span id="label-audit-url-text">Vendor domain or URL</span></label>
+              <input
+                id="audit-url-input"
+                type="text"
+                class="input-control input-mono"
+                value="openrouter.ai"
+                placeholder="e.g. openrouter.ai, anthropic.com, cursor.com"
+                autocomplete="off"
+                spellcheck="false"
+              />
+            </div>
+
+            <div class="field-group field-mode">
+              <label for="buying-mode-select" class="field-label"><span id="label-buying-mode-text">Plan type</span><span class="info-tip" tabindex="0" role="note" aria-label="Standard versus Enterprise plan" data-tip="Standard checks the self-serve online terms at signup. Enterprise checks what changes under a signed order form and DPA.">i</span></label>
+              <select id="buying-mode-select" class="input-control">
+                <option value="Self-Serve Pro" selected>Standard</option>
+                <option value="Enterprise">Enterprise</option>
+              </select>
+            </div>
+
+            <div class="field-group field-submit">
+              <span class="field-label">&nbsp;</span>
+              <button type="submit" class="btn btn-signal" id="btn-run-audit">Check Vendor</button>
+            </div>
+          </div>
+
+          <div class="check-form-secondary">
+            <div class="quick-picks" role="group" aria-label="Popular vendors">
+              <span class="quick-picks-label">Vendors</span>
+              <button type="button" class="quick-chip active" data-quick-domain="openrouter.ai">openrouter.ai</button>
+              <button type="button" class="quick-chip" data-quick-domain="anthropic.com">anthropic.com</button>
+              <button type="button" class="quick-chip" data-quick-domain="cursor.com">cursor.com</button>
+              <button type="button" class="quick-chip" data-quick-domain="deepseek.com">deepseek.com</button>
+              <button type="button" class="quick-chip" data-quick-domain="x.ai">x.ai</button>
+              <button type="button" class="quick-chip" data-quick-domain="together.ai">together.ai</button>
+              <button type="button" class="quick-chip" data-quick-domain="stripe.com">stripe.com</button>
+            </div>
+
+            <div class="upload-and-flags">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-paste-rider" aria-expanded="false">
+                + Paste Clause or Rider
+              </button>
+
+              <div class="attach-control">
+                <input
+                  type="file"
+                  id="audit-paper-input"
+                  accept=".pdf,.docx,.txt,.md,.har,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  class="sr-only"
+                />
+                <label for="audit-paper-input" class="btn btn-outline btn-sm" id="attach-paper-pill">
+                  + Upload Contract or .har
+                </label>
+                <span class="attached-chip hidden" id="attached-paper-chip">
+                  <span id="attached-paper-name" class="mono-text"></span>
+                  <button type="button" class="chip-remove" id="btn-clear-attached-paper" aria-label="Remove attached file">×</button>
+                </span>
+              </div>
+
+              <label class="checkbox-inline" title="Skip saved snapshot and fetch live vendor pages">
+                <input type="checkbox" id="chk-force-live" />
+                <span>Check live pages</span>
+              </label>
+              <span class="info-tip" tabindex="0" role="note" aria-label="About live page checks" data-tip="Unchecked loads our SHA-256-verified legal snapshot immediately. Checked fetches the vendor's live web pages right now.">i</span>
+            </div>
+          </div>
+
+          <div class="paste-contract-drawer hidden" id="paste-contract-drawer">
+            <div class="paste-drawer-head">
+              <div>
+                <span class="fix-block-label" id="paste-drawer-title" style="margin:0;">Contract, rider or clause</span>
+              </div>
+              <button type="button" class="btn-text" id="btn-close-paste-rider">Close</button>
+            </div>
+
+            <div class="paste-presets-row" role="group" aria-label="Sample contract scenarios">
+              <span class="quick-picks-label">Examples</span>
+              <button type="button" class="quick-chip claus-santa-chip hidden" id="btn-paste-santa-clause">🎅 Test 'The Santa Clause'</button>
+              <button type="button" class="quick-chip" data-paste-preset="service_data_carveout">Training on Service Data</button>
+              <button type="button" class="quick-chip" data-paste-preset="superseding_730d_rider">Rider allowing 730 days of storage</button>
+              <button type="button" class="quick-chip" data-paste-preset="router_overflow_fallback">Overflow routing</button>
+              <button type="button" class="quick-chip" data-paste-preset="unilateral_url_amendment">Changes to online terms</button>
+              <button type="button" class="quick-chip" data-paste-preset="gutted_sla_999">99.9% uptime with a 10% credit cap</button>
+            </div>
+
+            <label for="paste-contract-textarea" class="sr-only">Contract text</label>
+            <textarea
+              id="paste-contract-textarea"
+              class="clause-textarea"
+              rows="6"
+              placeholder="Paste an agreement, rider or clause"
+              spellcheck="true"
+            ></textarea>
+
+            <div class="paste-drawer-actions">
+              <button type="button" class="btn btn-signal btn-sm" id="btn-run-pasted-audit">Check Pasted Contract</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-send-pasted-workbench">Open in redline workbench</button>
+              <button type="button" class="btn-text" id="btn-clear-pasted-text">Clear text</button>
+            </div>
+          </div>
+
+          <details class="optional-calc-drawer" id="optional-calc-drawer">
+            <summary class="optional-calc-summary">
+              <span class="optional-calc-toggle" aria-hidden="true">+</span>
+              <span class="optional-calc-title">Outage credit cap and cancellation deadline</span>
+            </summary>
+            <div class="optional-calc-body">
+              <p class="field-help">Enter your annual fees to calculate your outage credit cap, or your renewal date to see your cancellation deadline. Where the credit schedule is missing, the example assumes a 14-hour outage and a credit of 50% of monthly fees.</p>
+              <div class="optional-calc-fields">
+                <div class="field-group field-deal">
+                  <label for="deal-size-input" class="field-label">Annual fees in dollars</label>
+                  <input
+                    id="deal-size-input"
+                    type="number"
+                    class="input-control input-mono"
+                    value="24000"
+                    min="0"
+                    step="500"
+                  />
+                </div>
+
+                <div class="field-group field-renewal">
+                  <label for="renewal-date-input" class="field-label">Renewal date</label>
+                  <input
+                    id="renewal-date-input"
+                    type="date"
+                    class="input-control input-mono"
+                    value="2026-12-31"
+                  />
+                </div>
+              </div>
+            </div>
+          </details>
+        </form>
+
+        <div class="scan-progress hidden" id="scan-progress-bar" aria-live="polite">
+          <div class="scan-progress-track">
+            <div class="scan-progress-fill" id="scan-progress-fill"></div>
+          </div>
+          <div class="scan-progress-head">
+            <span class="scan-status-text" id="scan-status-title">Checking vendor terms...</span>
+            <button type="button" class="btn-text" id="btn-hide-scan">Dismiss</button>
+          </div>
+          <ol class="scan-step-list" id="scan-step-list"></ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3-TAB PRODUCT NAVIGATION BAR -->
+    <nav class="product-tabs-bar" aria-label="Product sections">
+      <div class="container product-tabs-inner" role="tablist" id="product-tablist">
+        <button
+          type="button"
+          role="tab"
+          id="tab-btn-vendor"
+          class="product-tab is-active"
+          aria-selected="true"
+          aria-controls="tab-panel-vendor"
+          data-tab-target="vendor"
+        >
+          <span class="product-tab-num">01</span>
+          <span class="product-tab-label">Vendor check</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          id="tab-btn-workbench"
+          class="product-tab"
+          aria-selected="false"
+          aria-controls="tab-panel-workbench"
+          data-tab-target="workbench"
+          tabindex="-1"
+        >
+          <span class="product-tab-num">02</span>
+          <span class="product-tab-label">Paste Clause / Upload Contract</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          id="tab-btn-router"
+          class="product-tab"
+          aria-selected="false"
+          aria-controls="tab-panel-router"
+          data-tab-target="router"
+          tabindex="-1"
+        >
+          <span class="product-tab-num">03</span>
+          <span class="product-tab-label">AI Routing &amp; Retention</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container page-main">
+    <!-- =================================================================== -->
+    <!-- TAB 1: VENDOR CHECK (FOCUSED CONTRACT & SETTINGS REVIEW)            -->
+    <!-- =================================================================== -->
+    <div id="tab-panel-vendor" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-vendor" aria-busy="true">
+      <p class="band-note" id="vendor-pending" role="status">Loading vendor terms…</p>
+      <!-- COLLAPSIBLE VERIFICATION PIPELINE DRAWER -->
+      <details class="pipeline-drawer" id="pipeline-drawer">
+        <summary class="pipeline-drawer-summary" id="pipeline-drawer-summary">
+          <span class="pipeline-summary-left">
+            <span class="pipeline-toggle-glyph" aria-hidden="true">+</span>
+            <span class="pipeline-summary-title">How verification works</span>
+            <span class="pipeline-summary-meta" id="pipeline-summary-meta">Check the source text and test your edits.</span>
+          </span>
+          <span class="pipeline-summary-action" id="pipeline-toggle-label">Show steps</span>
+        </summary>
+
+        <div class="pipeline-drawer-body" id="pipeline-drawer-body">
+          <ol class="pipeline-stages-grid" aria-label="Five verification stages">
+            <li class="pipeline-stage-card" data-pipeline-stage="1">
+              <div class="pipeline-stage-head">
+                <span class="pipeline-stage-num">01</span>
+                <span class="pipeline-stage-kicker">Scope</span>
+              </div>
+              <h3 class="pipeline-stage-title">Vendor and plan</h3>
+              <p class="pipeline-stage-desc">Choose a plan and enter the vendor's domain. You can also upload a contract or a browser log.</p>
+              <div class="pipeline-stage-status" id="pipeline-stage-1-status">openrouter.ai · Standard</div>
+            </li>
+
+            <li class="pipeline-stage-card" data-pipeline-stage="2">
+              <div class="pipeline-stage-head">
+                <span class="pipeline-stage-num">02</span>
+                <span class="pipeline-stage-kicker">Evidence</span>
+              </div>
+              <h3 class="pipeline-stage-title">Source documents</h3>
+              <p class="pipeline-stage-desc">Open a document to check the cited lines and its SHA-256 hash.</p>
+              <div class="pipeline-stage-status">
+                <span id="pipeline-stage-2-status">Loading documents</span>
+                <button type="button" class="btn-text pipeline-inline-btn" id="btn-pipeline-open-reader">Open reader</button>
+              </div>
+            </li>
+
+            <li class="pipeline-stage-card" data-pipeline-stage="3">
+              <div class="pipeline-stage-head">
+                <span class="pipeline-stage-num">03</span>
+                <span class="pipeline-stage-kicker">Halo</span>
+              </div>
+              <h3 class="pipeline-stage-title">Five contract and website checks</h3>
+              <p class="pipeline-stage-desc">The model checks data use, output rights, renewal, uptime credits and tracker timing.</p>
+              <div class="pipeline-stage-status" id="pipeline-stage-3-status">Checking terms</div>
+            </li>
+
+            <li class="pipeline-stage-card" data-pipeline-stage="4">
+              <div class="pipeline-stage-head">
+                <span class="pipeline-stage-num">04</span>
+                <span class="pipeline-stage-kicker">Z3</span>
+              </div>
+              <h3 class="pipeline-stage-title">Conflicting terms</h3>
+              <p class="pipeline-stage-desc">Z3 checks whether the vendor's claims agree with the terms that take priority.</p>
+              <div class="pipeline-stage-status" id="pipeline-stage-4-status">Checking for conflicts</div>
+            </li>
+
+            <li class="pipeline-stage-card" data-pipeline-stage="5">
+              <div class="pipeline-stage-head">
+                <span class="pipeline-stage-num">05</span>
+                <span class="pipeline-stage-kicker">Changes</span>
+              </div>
+              <h3 class="pipeline-stage-title">Test a proposed fix</h3>
+              <p class="pipeline-stage-desc">Recheck storage, training, publication rights, renewal, credits and tracker consent after each change.</p>
+              <div class="pipeline-stage-status">
+                <span id="pipeline-stage-5-status">Ready to test</span>
+                <button type="button" class="btn-text pipeline-inline-btn" id="btn-pipeline-jump-fix">Simulate a fix</button>
+              </div>
+            </li>
+          </ol>
+          <details class="proof-strip">
+            <summary>Technical details</summary>
+            <p><code>POST /api/verify_fix</code> returns the verdict and solver agreement for each active check. A missing credit schedule stays open.</p>
+          </details>
+        </div>
+      </details>
+
+      <!-- COMPACT 1-LINE AI ROUTER CALLOUT STRIP (ONLY SHOWN FOR AI GATEWAY / ROUTER DOMAINS) -->
+      <div class="router-callout-strip hidden" id="ai-router-callout-strip">
+        <div class="router-callout-text">
+          <span class="mono-pill">AI routing</span>
+          <span id="ai-router-callout-copy">Some routes listed for zero data retention still keep abuse logs or cache prompts.</span>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm btn-tab-jump" id="btn-open-zdr-tab" title="Zero data retention (ZDR) by provider">See who keeps prompts (ZDR)</button>
+      </div>
+
+      <!-- BAND 1: TOP DECISION, VENDOR COMPARISON & DATA CLEARANCE MATRIX -->
+      <section class="band" id="band-decision" aria-labelledby="decision-heading">
+        <div class="decision-header-bar">
+          <div class="decision-vendor-meta">
+            <div class="vendor-identity-row">
+              <h1 class="vendor-heading" id="decision-heading">OpenRouter</h1>
+              <span class="mono-pill" id="decision-domain-pill">openrouter.ai</span>
+              <span class="mode-pill" id="decision-mode-pill">Standard</span>
+              <span class="mono-pill hidden" id="decision-deal-pill">$24,000 / yr</span>
+            </div>
+            <div class="decision-call-row">
+              <span class="verdict-banner is-amber" id="decision-verdict-banner">
+                <span class="verdict-dot" aria-hidden="true"></span>
+                <span id="decision-verdict-label"></span>
+              </span>
+              <span class="santa-wax-seal hidden" id="santa-wax-seal">Checking the list</span>
+              <span class="santa-coal-meter hidden" id="santa-coal-meter"></span>
+              <span class="simulated-badge hidden" id="simulated-fix-badge">Simulated changes</span>
+              <span class="live-ai-badge hidden" id="live-audit-badge"></span>
+            </div>
+          </div>
+
+          <div class="decision-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-compare" aria-expanded="false">+ Compare with another vendor</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-jump-fix">Test a fix</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-jump-signoff">Legal summary</button>
+          </div>
+        </div>
+
+        <p class="decision-summary-copy" id="decision-plain-summary"></p>
+        <p class="posture-note" id="decision-posture-note"></p>
+
+        <div class="upload-conflict-banner hidden" id="upload-conflict-banner" role="status"></div>
+
+        <div class="santa-reindeer-widget hidden" id="santa-reindeer-banner" role="region" aria-label="Reindeer billing simulator"></div>
+
+        <div class="conflict-cards-panel hidden" id="detected-conflicts-panel" aria-label="Detected clause contradictions"></div>
+
+        <div class="nda-gate-banner hidden" id="nda-gate-banner" role="note">
+          <div class="nda-gate-text">
+            <strong id="nda-gate-title">DPA or schedule unverified</strong>
+            <span id="nda-gate-desc">Request the current data processing addendum or upload a signed copy to check deletion deadlines and subprocessors.</span>
+          </div>
+          <div class="nda-gate-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="btn-copy-dpa-request">Copy DPA Request Email</button>
+            <label for="audit-paper-input" class="btn btn-outline btn-sm">Upload DPA</label>
+          </div>
+        </div>
+
+        <!-- INLINE 2-VENDOR SIDE-BY-SIDE COMPARISON PANEL -->
+        <div class="compare-panel hidden" id="vendor-compare-panel">
+          <div class="compare-panel-head">
+            <div class="compare-head-left">
+              <span class="section-kicker">Vendor comparison</span>
+              <div class="compare-selector-row">
+                <strong id="compare-primary-label">OpenRouter</strong>
+                <span class="mono-text">vs.</span>
+                <label for="compare-vendor-select" class="sr-only">Compare with</label>
+                <select id="compare-vendor-select" class="input-control input-mono compare-select"></select>
+              </div>
+            </div>
+            <div class="compare-head-actions">
+              <button type="button" class="btn btn-signal btn-sm" id="btn-copy-comparison-memo">Copy Comparison Memo</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-close-compare">Close</button>
+            </div>
+          </div>
+          <p class="hidden" id="compare-evidence-warning" role="status"></p>
+          <div class="table-scroll">
+            <table class="clearance-table compare-table" id="vendor-compare-table">
+              <thead>
+                <tr>
+                  <th style="width: 24%;">Term</th>
+                  <th style="width: 38%;" id="compare-col-a-head">Vendor A</th>
+                  <th style="width: 38%;" id="compare-col-b-head">Vendor B</th>
+                </tr>
+              </thead>
+              <tbody id="vendor-compare-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="matrix-card">
+          <div class="matrix-head">
+            <div>
+              <span class="section-kicker">Data use</span>
+              <h2 class="section-title" id="clearance-matrix-heading">What can you send to OpenRouter?</h2>
+            </div>
+            <span class="matrix-caption" id="clearance-scope-caption">Under current Standard terms</span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="clearance-table" id="data-clearance-table">
+              <thead>
+                <tr>
+                  <th style="width: 19%;"><span class="th-text">Data type</span></th>
+                  <th style="width: 15%;"><span class="th-text">Status</span><span class="info-tip" tabindex="0" role="note" aria-label="About clearance status" data-tip="Whether this data type is safe to send as-is, needs an account setting enabled first, or requires a signed contract edit.">i</span></th>
+                  <th style="width: 15%;"><span class="th-text">Retention</span><span class="info-tip" tabindex="0" role="note" aria-label="About retention window" data-tip="Maximum days the vendor or its model hosts can store prompts, logs, or uploaded files before deletion.">i</span></th>
+                  <th style="width: 21%;"><span class="th-text">Outside hosts</span><span class="info-tip" tabindex="0" role="note" aria-label="About outside hosts" data-tip="Third-party cloud hosts, model providers, or analytics services listed in subprocessor disclosures or network logs.">i</span></th>
+                  <th style="width: 30%;"><span class="th-text">Reason</span></th>
+                </tr>
+              </thead>
+              <tbody id="data-clearance-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAND 2: FIVE SEPARATED FINE-PRINT CHECKS (IMMEDIATELY BELOW BAND 1) -->
+      <section class="band" id="band-checks" aria-labelledby="checks-heading">
+        <div class="band-head">
+          <div>
+            <span class="section-kicker" id="checks-kicker">Contract terms</span>
+            <h2 class="section-title" id="checks-heading">What do the terms cover?</h2>
+          </div>
+        </div>
+
+        <div class="checks-stack" id="five-checks-list"></div>
+      </section>
+
+      <!-- BAND 3: SIMULATE A FIX & DOWNLOAD LEGAL SUMMARY -->
+      <section class="band" id="band-fix-signoff" aria-labelledby="fix-heading">
+        <div class="band-head">
+          <div>
+            <span class="section-kicker">Proposed changes</span>
+            <h2 class="section-title" id="fix-heading">Test a fix and download the summary</h2>
+          </div>
+          <p class="band-note" id="band3-subheading">Toggle a workspace setting or add a contract sentence, then re-test to see if the risks clear.</p>
+        </div>
+
+        <div class="band3-grid">
+          <!-- Left: Interactive Fix Simulator -->
+          <div class="panel-box" id="fix-simulator-box">
+            <div class="panel-box-head">
+              <h3 class="panel-box-title">1. Settings and contract terms</h3>
+              <button type="button" class="btn-text" id="btn-reset-fix">Reset to defaults</button>
+            </div>
+
+            <div class="fix-block">
+              <div class="fix-block-label" id="fix-settings-subheading">Account and API settings</div>
+              <div class="fix-checkbox-list" id="fix-settings-list"></div>
+            </div>
+
+            <div class="fix-block">
+              <div class="fix-label-row">
+                <label for="fix-override-textarea" class="fix-block-label" id="fix-clause-subheading">Proposed wording</label>
+                <div class="fix-label-actions">
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-draft-live-clause">Draft a clause</button>
+                  <button type="button" class="btn-text" id="btn-load-recommended-clause">Load recommended wording</button>
+                </div>
+              </div>
+              <textarea
+                id="fix-override-textarea"
+                class="clause-textarea"
+                rows="7"
+                spellcheck="true"
+              ></textarea>
+            </div>
+
+            <div class="fix-actions-row">
+              <button type="button" class="btn btn-signal" id="btn-retest-fix">Re-Test Fix</button>
+              <span class="retest-meta" id="retest-status-note">Testing updates the data table and summary.</span>
+            </div>
+
+            <div class="ai-receipt-badge hidden" id="fix-ai-receipt" aria-live="polite"></div>
+
+            <div class="retest-results hidden" id="retest-results-box">
+              <div class="retest-col retest-resolved">
+                <div class="retest-col-head"><span id="resolved-count">0</span> <span id="repair-done-label">Resolved</span></div>
+                <ul class="retest-list" id="retest-resolved-list"></ul>
+              </div>
+              <div class="retest-col retest-open">
+                <div class="retest-col-head"><span id="open-count">0</span> <span id="repair-open-label">Still open</span></div>
+                <ul class="retest-list" id="retest-open-list"></ul>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: 1-Page Legal Summary -->
+          <div class="panel-box" id="signoff-sheet-box">
+            <div class="panel-box-head">
+              <h3 class="panel-box-title" id="signoff-panel-title">2. Legal summary</h3>
+              <div class="signoff-btn-group">
+                <button type="button" class="btn btn-outline btn-sm" id="btn-copy-signoff">Copy Summary</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-download-signoff">Download 1-Page Legal Summary</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btn-print-signoff">Print summary</button>
+              </div>
+            </div>
+
+            <div class="signoff-preview" id="signoff-preview"></div>
+
+            <details class="tech-receipt-details">
+              <summary>Source documents and hashes</summary>
+              <div class="tech-receipt-body" id="tech-receipt-body"></div>
+            </details>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: PASTE CLAUSE / UPLOAD CONTRACT (LIVE REDLINE WORKBENCH)      -->
+    <!-- =================================================================== -->
+    <div id="tab-panel-workbench" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-workbench">
+      <section class="band band-first" id="band-workbench" aria-labelledby="workbench-heading">
+        <div class="band-head">
+          <div>
+            <span class="section-kicker" id="workbench-kicker">Redline workbench</span>
+            <h2 class="section-title" id="workbench-heading">Paste a clause or upload a contract</h2>
+          </div>
+        </div>
+
+        <div class="workbench-grid">
+          <!-- Left Column: Input Clause or File -->
+          <div class="panel-box" id="workbench-input-card">
+            <div class="panel-box-head">
+              <h3 class="panel-box-title">1. Original clause</h3>
+              <button type="button" class="btn-text" id="btn-wb-clear">Clear input</button>
+            </div>
+
+            <div class="fix-block">
+              <span class="fix-block-label">Sample clauses</span>
+              <div class="claus-santa-row hidden" id="wb-santa-row">
+                <button type="button" class="btn btn-signal btn-sm" id="btn-wb-santa-clause">🎅 Test 'The Santa Clause'</button>
+              </div>
+              <div class="santa-reindeer-widget hidden" id="wb-santa-reindeer-banner" role="region" aria-label="Reindeer retry simulator"></div>
+              <div class="wb-samples-grid" role="group" aria-label="Sample contract clauses">
+                <button type="button" class="quick-chip wb-sample-chip active" data-wb-sample="ai_training">Training on error logs</button>
+                <button type="button" class="quick-chip wb-sample-chip" data-wb-sample="unilateral_url">Changes to online terms</button>
+                <button type="button" class="quick-chip wb-sample-chip" data-wb-sample="gutted_sla">Uptime credits and filing deadline</button>
+                <button type="button" class="quick-chip wb-sample-chip" data-wb-sample="auto_renewal">Renewal notice and fee increase</button>
+                <button type="button" class="quick-chip wb-sample-chip" data-wb-sample="liability_cap">Liability capped at one month's fees</button>
+                <button type="button" class="quick-chip wb-sample-chip" data-wb-sample="nda_residuals">NDA residuals</button>
+                <button type="button" class="quick-chip wb-sample-chip" data-wb-sample="dpa_subprocessor">Subprocessors and breach notice</button>
+              </div>
+            </div>
+
+            <div class="fix-block">
+              <label id="workbench-clause-input" for="workbench-input-textarea" class="fix-block-label">Clause or section</label>
+              <textarea
+                id="workbench-input-textarea"
+                class="clause-textarea"
+                rows="9"
+                placeholder="Paste the clause you want to check"
+                spellcheck="true"
+              ></textarea>
+            </div>
+
+            <div class="fix-block">
+              <label for="workbench-file-input" class="har-drop-box wb-drop-box" id="workbench-drop-zone">
+                <input
+                  type="file"
+                  id="workbench-file-input"
+                  accept=".pdf,.docx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  class="sr-only"
+                />
+                <strong>Choose or drop a PDF, DOCX, TXT or Markdown file</strong>
+                <span id="workbench-file-status">Linked definitions and priority rules stay together.</span>
+              </label>
+              <div class="attached-chip hidden wb-attached-chip" id="workbench-file-chip">
+                <span id="workbench-file-name" class="mono-text"></span>
+                <button type="button" class="chip-remove" id="btn-wb-remove-file" aria-label="Remove file">×</button>
+              </div>
+            </div>
+
+            <div class="wb-controls-row">
+              <div class="field-group wb-posture-field">
+                <label for="workbench-posture-select" class="field-label"><span id="wb-posture-label-text">Editing goal</span><span class="info-tip" tabindex="0" role="note" aria-label="About editing goal" data-tip="Standard buyer terms stop model training on customer data and cap renewal lock-ins. Enterprise zero retention also requires immediate deletion of logs and telemetry.">i</span></label>
+                <select id="workbench-posture-select" class="input-control">
+                  <option value="buyer_safe">Standard buyer terms</option>
+                  <option value="strict_zdr" selected>Enterprise zero retention</option>
+                </select>
+              </div>
+
+              <div class="field-group wb-submit-field">
+                <span class="field-label">&nbsp;</span>
+                <button type="button" class="btn btn-signal" id="btn-run-workbench">Check &amp; Redline Clause</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Live Halo Model + Z3 + White Circle Output -->
+          <div class="panel-box" id="workbench-output-card">
+            <div class="panel-box-head">
+              <h3 class="panel-box-title"><span id="workbench-output-title">2. Proposed redline</span><span class="info-tip" tabindex="0" role="note" aria-label="About proposed redline verification" data-tip="Our Halo redliner edits only the risky wording. Copy is enabled only when four quality checks and the automated conflict check all pass.">i</span></h3>
+              <span class="status-note" id="wb-engine-badge">Ready</span>
+            </div>
+
+            <details class="proof-strip" id="halo-comparison">
+              <summary>Base vs Halo-Trained Comparison</summary>
+              <p>Recorded tests on held-out examples. The badge above identifies the engine used for this request.</p>
+              <dl class="model-stages">
+                <dt>Source checks · Inkling-2-Mini v22</dt>
+                <dd><code>litil-clause-audit-inkling-2-mini</code><br />211/270 passed before training, 246/270 after. Better citations for browser activity accounted for 27 of the 35 gains.</dd>
+                <dt>Clause edits · Ministral-3-8B RedlineRL v4</dt>
+                <dd><code>litil-clause-redliner-ministral-8b</code><br />0/270 passed all four checks before training, 187/270 after. Every base answer failed the format check. On term preservation and obligations alone, the base passed 90/270.</dd>
+                <dt>Clause edits · Muse-Glimmer-30B RedlineRL v2</dt>
+                <dd>56/270 passed before training, 224/270 after. The test ran 90 clauses with three seeds.</dd>
+                <dt>Rule extraction · Qwen3-8B Verifier v6</dt>
+                <dd><code>litil-clause-verifier-qwen3-8b</code><br />2/351 verdicts matched the answer and cited the right text before training, 187/351 after. The test used 117 excerpts from 27 unseen vendors.</dd>
+              </dl>
+              <button type="button" class="btn-text" data-halo-proof aria-haspopup="dialog">See model scores and test methods</button>
+            </details>
+            <div id="workbench-results-body" aria-live="polite">
+              <p class="wc-placeholder">Choose a sample, paste a clause or upload a contract to compare the original and revised wording.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: AI ROUTER ZDR & AGENT SURFACE                                -->
+    <!-- =================================================================== -->
+    <div id="tab-panel-router" class="tab-panel hidden" role="tabpanel" aria-labelledby="tab-btn-router">
+      <!-- SECTION 1: LIVE ZERO DATA RETENTION (ZDR) PROVIDERS -->
+      <section class="band band-first" id="band-zdr-checker" aria-labelledby="zdr-checker-heading">
+        <div class="band-head">
+          <div>
+            <span class="section-kicker" id="zdr-kicker">OpenRouter API</span>
+            <h2 class="section-title" id="zdr-checker-heading">Zero data retention (ZDR) by provider</h2>
+            <p class="zdr-live-badge" id="zdr-live-badge">OpenRouter provider listings. The 85s cache column is from our Dec 9 test.</p>
+          </div>
+        </div>
+
+        <div class="panel-box telemetry-router-box" id="zdr-router-card">
+          <div class="panel-box-head zdr-card-head">
+            <div>
+              <p class="telemetry-subline" id="zdr-catalog-summary" role="status">Loading OpenRouter providers...</p>
+            </div>
+            <form class="zdr-search-form" id="zdr-model-form">
+              <input
+                type="text"
+                id="zdr-model-input"
+                aria-label="OpenRouter model ID"
+                class="input-control input-mono zdr-model-input"
+                value="google/gemma-4-26b-a4b-it"
+                placeholder="model name, e.g. openai/gpt-5-mini"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="submit" class="btn btn-outline btn-sm" id="btn-inspect-zdr-model">Check Providers</button>
+            </form>
+          </div>
+
+          <div class="quick-picks zdr-quick-picks" role="group" aria-label="Sample OpenRouter models">
+            <span class="quick-picks-label">Models</span>
+            <button type="button" class="quick-chip zdr-model-chip active" data-zdr-model="google/gemma-4-26b-a4b-it">gemma-4-26b-a4b</button>
+            <button type="button" class="quick-chip zdr-model-chip" data-zdr-model="openai/gpt-oss-120b">gpt-oss-120b</button>
+            <button type="button" class="quick-chip zdr-model-chip" data-zdr-model="openai/gpt-5-mini">gpt-5-mini</button>
+            <button type="button" class="quick-chip zdr-model-chip" data-zdr-model="anthropic/claude-sonnet-4.6">claude-sonnet-4.6</button>
+            <button type="button" class="quick-chip zdr-model-chip" data-zdr-model="meta-llama/llama-3.3-70b-instruct">llama-3.3-70b</button>
+          </div>
+
+          <div class="telemetry-metrics-row" id="zdr-counts-row" role="group" aria-label="Filter provider routes"></div>
+          <p class="telemetry-subline" id="zdr-filter-status" role="status"></p>
+
+          <div class="zdr-loopholes-section" id="zdr-loopholes-section">
+            <div class="zdr-loopholes-head">
+              <h3 class="zdr-loopholes-title">Abuse logs, prompt caches and fallback routes</h3>
+              <button type="button" class="btn btn-signal btn-sm" id="btn-copy-zdr-config-top" disabled>Copy Safe API Config</button>
+            </div>
+            <div class="zdr-loopholes-grid" id="zdr-advisories"></div>
+          </div>
+
+          <div class="mobile-table-hint" aria-hidden="true">Scroll table &rarr;</div>
+          <div class="table-scroll zdr-table-scroll">
+            <table class="clearance-table" id="zdr-endpoints-table">
+              <thead>
+                <tr>
+                  <th>Provider</th>
+                  <th>Route ID</th>
+                  <th>Retention policy</th>
+                  <th>Abuse logs</th>
+                  <th>Prompt cache</th>
+                  <th>Precision</th>
+                  <th>Tool calling</th>
+                  <th>85s cache test</th>
+                  <th>Input $/1M</th>
+                </tr>
+              </thead>
+              <tbody id="zdr-endpoints-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="zdr-config-footer" id="zdr-config-footer">
+            <div class="fix-label-row">
+              <span class="fix-block-label">OpenRouter request settings</span>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-copy-zdr-config" disabled>Copy Safe API Config</button>
+            </div>
+            <pre class="zdr-config-pre" id="zdr-config-pre">{}</pre>
+          </div>
+          <details class="tech-receipt-details hidden" id="zdr-catalog-details">
+            <summary>All models in the OpenRouter catalog</summary>
+            <p class="telemetry-subline"></p>
+          </details>
+        </div>
+      </section>
+
+      <!-- SECTION 2: PUBLIC TECHNICAL VS. LEGAL SURFACE CHECK & WHITE CIRCLE ACCURACY -->
+      <section class="band" id="band-live-telemetry" aria-labelledby="telemetry-heading">
+        <div class="band-head">
+          <div>
+            <span class="section-kicker" id="telemetry-kicker">Vendor website</span>
+            <h2 class="section-title" id="telemetry-heading">Crawler rules and contract claims</h2>
+          </div>
+        </div>
+
+        <div class="telemetry-grid">
+          <!-- Card 1: Live Agent, AI Crawler & External Subprocessor Probe -->
+          <div class="panel-box" id="surface-xray-card">
+            <div class="panel-box-head">
+              <h3 class="panel-box-title">1. Website checks</h3>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-run-surface-live">Check live site</button>
+            </div>
+            <p class="telemetry-lead" id="surface-xray-meta">Checking crawler rules, agent files and external hosts...</p>
+
+            <div class="asymmetry-callout" id="agent-asymmetry-banner"></div>
+
+            <div class="telemetry-block">
+              <div class="fix-block-label">AI crawler rules in robots.txt</div>
+              <div class="crawler-grid" id="agent-crawlers-list"></div>
+            </div>
+
+            <div class="telemetry-block">
+              <div class="fix-block-label">Agent files</div>
+              <div class="agent-endpoints-list" id="agent-endpoints-list"></div>
+            </div>
+
+            <div class="telemetry-block">
+              <div class="fix-block-label">External hosts in DNS and CSP</div>
+              <div class="categorized-services-grid" id="surface-categorized-services"></div>
+            </div>
+          </div>
+
+          <!-- Card 2: White Circle Accuracy Check -->
+          <div class="panel-box" id="whitecircle-verify-card">
+            <div class="panel-box-head">
+              <h3 class="panel-box-title">2. Citation check</h3>
+              <button type="button" class="btn btn-signal btn-sm" id="btn-run-wc-verify">Check Quote Accuracy</button>
+            </div>
+            <p class="telemetry-lead">White Circle compares the vendor summary with the quoted passages.</p>
+            <div class="wc-receipt-box" id="wc-receipt-box">
+              <p class="wc-placeholder">No quotes checked yet.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="team-stack-bar" class="hidden" hidden aria-hidden="true"></div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <span id="footer-brand-name">Litil Clause Check</span>
+      <div class="footer-right-group">
+        <span>For internal procurement and engineering review. Not legal advice.</span>
+        <button type="button" class="btn-text footer-specs-link" id="btn-open-halo-proof" title="Inspect verification models, formal Z3 checks, and benchmark reproduction commands">Models &amp; Verification Specs</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SLIDE-OVER DOCUMENT SOURCE READER DRAWER -->
+  <div class="drawer-backdrop hidden" id="doc-drawer-backdrop">
+    <aside class="doc-drawer" role="dialog" aria-modal="true" aria-labelledby="doc-drawer-title">
+      <div class="drawer-header">
+        <div>
+          <span class="section-kicker">Source document</span>
+          <h2 class="drawer-title" id="doc-drawer-title">Document</h2>
+        </div>
+        <div class="drawer-header-actions">
+          <button type="button" class="btn btn-outline btn-sm hidden" id="btn-center-cited-line">Jump to quoted line</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btn-close-doc-drawer">Close</button>
+        </div>
+      </div>
+
+      <div class="drawer-doc-tabs" id="drawer-doc-tabs"></div>
+
+      <div class="drawer-lines-wrap" id="drawer-lines-wrap">
+        <div class="drawer-loading">Loading source lines...</div>
+      </div>
+
+      <div class="drawer-footer" id="drawer-footer">
+        <div class="drawer-footer-meta">
+          <span>Source: <a href="#" id="drawer-source-url" target="_blank" rel="noopener noreferrer">https://...</a></span>
+          <span class="mono-text" id="drawer-sha-readout">sha256: pending</span>
+        </div>
+        <span class="mono-text" id="drawer-capture-note"></span>
+      </div>
+    </aside>
+  </div>
+
+  <!-- SEARCH VENDORS MODAL (Cmd+K) -->
+  <div class="modal-backdrop hidden" id="cmdk-backdrop">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-label="Search vendors">
+      <div class="modal-search-bar">
+        <span class="mono-pill">⌘K</span>
+        <input
+          type="text"
+          id="cmdk-input"
+          class="modal-search-input"
+          placeholder="Search vendor name or domain, e.g. anthropic, cursor, stripe..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button type="button" class="btn btn-outline btn-sm" id="btn-clear-cmdk">Clear</button>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-cmdk">Esc</button>
+      </div>
+
+      <div class="modal-filter-row" id="cmdk-filter-row">
+        <button type="button" class="filter-tab active" data-vendor-filter="all">All Vendors</button>
+        <button type="button" class="filter-tab hidden" id="cmdk-filter-clear" data-vendor-filter="clear">Nice List</button>
+        <button type="button" class="filter-tab" data-vendor-filter="public">Public Terms</button>
+        <button type="button" class="filter-tab" data-vendor-filter="settings">Settings Fix</button>
+        <button type="button" class="filter-tab" data-vendor-filter="action">Contract Edit</button>
+        <button type="button" class="filter-tab" data-vendor-filter="gated">DPA / Schedule Unverified</button>
+        <button type="button" class="filter-tab" data-vendor-filter="nda">DPA Behind NDA</button>
+      </div>
+
+      <div class="modal-results-list" id="cmdk-results" role="listbox"></div>
+    </div>
+  </div>
+
+  <!-- TEAM STACK CHECKLIST MODAL -->
+  <div class="modal-backdrop hidden" id="stack-modal-backdrop">
+    <div class="modal-dialog modal-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="stack-modal-title">
+      <div class="drawer-header">
+        <div>
+          <span class="section-kicker">Saved vendors</span>
+          <h2 class="drawer-title" id="stack-modal-title">Team checklist</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-stack-modal">Close</button>
+      </div>
+
+      <div class="stack-modal-body" id="stack-modal-body"></div>
+
+      <div class="stack-modal-footer">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-copy-stack-link">Copy Share Link</button>
+        <button type="button" class="btn btn-signal btn-sm" id="btn-copy-stack-memo-modal">Copy Team Onboarding Memo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HAR UPLOAD / TRACE MODAL (Triggered from Check 5) -->
+  <div class="modal-backdrop hidden" id="har-modal-backdrop">
+    <div class="modal-dialog modal-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="har-modal-title">
+      <div class="drawer-header">
+        <div>
+          <span class="section-kicker">Browser log</span>
+          <h2 class="drawer-title" id="har-modal-title">Trackers before consent</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-har-modal">Close</button>
+      </div>
+
+      <div class="har-modal-body">
+        <p class="band-note" id="har-modal-note">Upload a <code>.har</code> file from Chrome DevTools or choose a sample. Set the time you clicked consent to check which requests came first.</p>
+
+        <div class="har-controls-grid">
+          <div class="har-upload-col">
+            <label for="har-modal-file-input" class="har-drop-box">
+              <input type="file" id="har-modal-file-input" accept=".har,.json,application/json" class="sr-only" />
+              <strong>Choose or drop a .har file</strong>
+              <span id="har-modal-file-status">The log records each request and its destination.</span>
+            </label>
+
+            <div class="har-samples-row">
+              <span class="field-label">Sample captures</span>
+              <button type="button" class="quick-chip har-sample-btn active" data-har-preset="canary_pre_consent_leak">Sample · Tracker before consent</button>
+              <button type="button" class="quick-chip har-sample-btn" data-har-preset="clean_turnstile_and_post_consent">Sample · Trackers after consent</button>
+              <button type="button" class="quick-chip har-sample-btn" data-har-preset="dual_use_google_ccm_pixel">Sample · Google ad pixel</button>
+            </div>
+          </div>
+
+          <div class="har-params-col">
+            <div class="field-group">
+              <label for="har-consent-ms" class="field-label">Time of consent <span id="har-consent-ms-out" class="mono-text">2800 ms</span></label>
+              <input type="range" id="har-consent-ms" min="0" max="5000" step="50" value="2800" />
+            </div>
+            <div class="field-group">
+              <label for="har-fp-domain" class="field-label">Site domain</label>
+              <input type="text" id="har-fp-domain" class="input-control input-mono" value="vaultcode.dev" readonly />
+            </div>
+            <div class="field-group">
+              <label for="har-disclosed-subs" class="field-label">Disclosed services</label>
+              <input type="text" id="har-disclosed-subs" class="input-control input-mono" value="cloudflare.com, stripe.com" placeholder="cloudflare.com, stripe.com" />
+            </div>
+          </div>
+        </div>
+
+        <div class="har-summary-banner" id="har-modal-summary"></div>
+
+        <div class="mobile-table-hint" aria-hidden="true">Scroll table &rarr;</div>
+        <div class="table-scroll har-table-scroll">
+          <table class="clearance-table" id="har-modal-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Consent timing</th>
+                <th>Method</th>
+                <th>Host</th>
+                <th>Category</th>
+                <th>Finding</th>
+              </tr>
+            </thead>
+            <tbody id="har-modal-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HALO MODELS & BENCHMARKS MODAL -->
+  <div class="modal-backdrop hidden" id="halo-proof-backdrop">
+    <div class="modal-dialog modal-dialog-wide" role="dialog" aria-modal="true" aria-labelledby="halo-proof-title">
+      <div class="drawer-header">
+        <div>
+          <span class="section-kicker">Halo 1.3.0</span>
+          <h2 class="drawer-title" id="halo-proof-title">Halo post-training · Model scores and throughput</h2>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="btn-close-halo-proof">Close</button>
+      </div>
+
+      <div class="halo-modal-body" id="halo-proof-body">
+        <p class="band-note">Inkling passed 246 of 270 runs after training, up from 211. Both versions ran the same 90 cases with three seeds.</p>
+
+        <div>
+          <div class="fix-block-label">Scores before and after training</div>
+          <div class="mobile-table-hint" aria-hidden="true">Scroll table &rarr;</div>
+          <div class="table-scroll">
+            <table class="clearance-table" id="halo-models-table">
+              <thead>
+                <tr>
+                  <th>Checkpoint</th>
+                  <th>Task</th>
+                  <th>Base score</th>
+                  <th>After training</th>
+                  <th>Gain</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Inkling-2-Mini v22</strong><br /><code>litil-clause-audit-inkling-2-mini</code><br /><span class="mono-text">3.4B active looped MoE</span></td>
+                  <td>Check contract terms and tracker timing against source text and network logs.</td>
+                  <td class="mono-text">78.15% pass<br />211 / 270 rollouts</td>
+                  <td class="mono-text"><strong>91.11% pass</strong><br />246 / 270 &middot; 76.67% triplets</td>
+                  <td class="mono-text">+12.96 pts (90 episodes &times; 3 seeds)</td>
+                </tr>
+                <tr>
+                  <td><strong>Qwen3-8B Verifier v6</strong><br /><code>litil-clause-verifier-qwen3-8b</code><br /><span class="mono-text">Rule extraction for Z3</span></td>
+                  <td>Extract rules for Z3 from vendor documents held out of training.</td>
+                  <td class="mono-text">0.57% blind OOD<br />5.13% raw &middot; 25.56% val</td>
+                  <td class="mono-text"><strong>53.28% blind OOD</strong><br />53.85% raw &middot; 86.67% val</td>
+                  <td class="mono-text">+52.71 pts blind OOD &middot; +61.11 pts val (117 items &times; 3 seeds)</td>
+                </tr>
+                <tr>
+                  <td><strong>Ministral-3-8B RedlineRL v4</strong><br /><code>litil-clause-redliner-ministral-8b</code><br /><span class="mono-text">Private ZeroGPU</span></td>
+                  <td>Revise a clause and check the edits with four rules and Z3.</td>
+                  <td class="mono-text">0.00% pass<br />0 / 270 rollouts</td>
+                  <td class="mono-text"><strong>69.26% pass</strong><br />187 / 270 rollouts</td>
+                  <td class="mono-text">+69.26 pts (90 clauses &times; 3 seeds, p = 1.02e-56)</td>
+                </tr>
+                <tr>
+                  <td><strong>Muse-Glimmer-30B RedlineRL v2</strong><br /><span class="mono-text">30B MoE clause editor</span></td>
+                  <td>Revise contract clauses across 270 runs with three seeds.</td>
+                  <td class="mono-text">20.74% pass<br />56 / 270 rollouts</td>
+                  <td class="mono-text"><strong>82.96% pass</strong><br />224 / 270 rollouts</td>
+                  <td class="mono-text">+62.22 pts (90 clauses &times; 3 seeds)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="fix-block-label">Throughput by task</div>
+          <div class="mobile-table-hint" aria-hidden="true">Scroll table &rarr;</div>
+          <div class="table-scroll">
+            <table class="clearance-table" id="halo-speedups-table">
+              <thead>
+                <tr>
+                  <th>Optimization</th>
+                  <th>Baseline</th>
+                  <th>Optimized</th>
+                  <th>Speedup</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. gemma-4-26B-A4B-it tokenization on 16 CPUs</strong></td>
+                  <td class="mono-text">2,994,445.6 text-tokens/s</td>
+                  <td class="mono-text">198,547,602.9 text-tokens/s</td>
+                  <td class="mono-text"><strong>66.3053x</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>2. gpt-oss-20b data processing on 16 CPUs</strong></td>
+                  <td class="mono-text">1,380.9 rows/s</td>
+                  <td class="mono-text">50,658.6 rows/s</td>
+                  <td class="mono-text"><strong>36.6849x</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>3. Mistral-Small-4-119B-2603 data processing on 16 CPUs</strong></td>
+                  <td class="mono-text">4,790.6 rows/s</td>
+                  <td class="mono-text">150,150.2 rows/s</td>
+                  <td class="mono-text"><strong>31.3423x</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>4. Inkling-2-Mini supervised fine-tuning on 1x RTX 6000 PRO</strong></td>
+                  <td class="mono-text">1,418.3 tokens/s/GPU</td>
+                  <td class="mono-text">6,494.0 tokens/s/GPU</td>
+                  <td class="mono-text"><strong>4.5788x</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>5. Qwen3-4B-Instruct-2507 reinforcement training on 1x H200</strong></td>
+                  <td class="mono-text">7.09 samples/s/GPU</td>
+                  <td class="mono-text">24.6 samples/s/GPU</td>
+                  <td class="mono-text"><strong>3.4669x</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>6. Muse-Glimmer-30B supervised fine-tuning on 1x H200</strong></td>
+                  <td class="mono-text">2,313.0 tokens/s/GPU</td>
+                  <td class="mono-text">6,513.0 tokens/s/GPU</td>
+                  <td class="mono-text"><strong>2.8158x</strong></td>
+                </tr>
+                <tr>
+                  <td><strong>7. NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 reinforcement training on 1x H200</strong></td>
+                  <td class="mono-text">3,059.42 tokens/s/GPU</td>
+                  <td class="mono-text">6,747.46 tokens/s/GPU</td>
+                  <td class="mono-text"><strong>2.2055x</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="halo-repro-box">
+          <div class="fix-block-label">Commands to repeat the tests</div>
+          <div class="halo-repro-list">
+            <div class="halo-repro-row">
+              <code class="halo-cmd-code" id="halo-repro-cmd">bash carveout_entry/reproduce_eval.sh</code>
+              <button type="button" class="btn btn-signal btn-sm" id="btn-copy-halo-repro" data-copy-repro="bash carveout_entry/reproduce_eval.sh">Copy Rerun Command</button>
+            </div>
+            <div class="halo-repro-row">
+              <code class="halo-cmd-code">bash ft_hf_entry/reproduce_eval.sh --full</code>
+              <button type="button" class="btn btn-outline btn-sm" data-copy-repro="bash ft_hf_entry/reproduce_eval.sh --full">Copy Verifier Rerun</button>
+            </div>
+            <div class="halo-repro-row">
+              <code class="halo-cmd-code">bash redlinerl_entry/reproduce_eval.sh --full</code>
+              <button type="button" class="btn btn-outline btn-sm" data-copy-repro="bash redlinerl_entry/reproduce_eval.sh --full">Copy Ministral Rerun</button>
+            </div>
+            <div class="halo-repro-row">
+              <code class="halo-cmd-code">MODEL_TRACK=muse bash redlinerl_entry/reproduce_eval.sh --full</code>
+              <button type="button" class="btn btn-outline btn-sm" data-copy-repro="MODEL_TRACK=muse bash redlinerl_entry/reproduce_eval.sh --full">Copy Muse 30B Rerun</button>
+            </div>
+          </div>
+          <p class="redline-rationale" id="halo-live-bench-meta">Each command runs the evaluation with three seeds.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="litil-info-popover" class="litil-info-popover hidden" role="tooltip" aria-hidden="true"></div>
+  <script src="app.js?v=20261212l"></script>
+</body>
+</html>

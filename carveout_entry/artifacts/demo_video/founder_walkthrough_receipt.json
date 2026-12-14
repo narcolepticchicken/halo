@@ -1,0 +1,292 @@
+{
+  "render_elapsed_s": 132.96,
+  "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+  "model_id": "eleven_multilingual_v2",
+  "elevenlabs_chars_live": 0,
+  "elevenlabs_chars_cached": 4616,
+  "total_duration_s": 311.567,
+  "total_frames": 9347,
+  "fps": 30,
+  "chapters": [
+    {
+      "scene": 1,
+      "id": "founder_intro",
+      "title": "Litil Clause Check",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "cached": true,
+      "chars": 396,
+      "tts_chars": 398,
+      "spoken_duration_s": 25.31,
+      "frames": 783,
+      "duration_s": 26.1,
+      "start_s": 0.0,
+      "end_s": 26.1,
+      "voiceover": "Before connecting an AI tool to private code or customer data, teams look for Zero Data Retention: prompts deleted right away and never used for training. In practice, buried contract terms, thirty-day abuse logs, prompt caches, or backup model routes often keep your data anyway. Real AI safety starts before your first prompt leaves, so Litil Labs built Litil Clause Check on White Circle Halo.",
+      "tts_text": "Before connecting an AI tool to private code or customer data, teams look for Zero Data Retention: prompts deleted right away and never used for training. In practice, buried contract terms, thirty-day abuse logs, prompt caches, or backup model routes often keep your data anyway. Real AI safety starts before your first prompt leaves, so Little Labs built Little Clause Check on White Circle Halo."
+    },
+    {
+      "scene": 2,
+      "id": "the_problem",
+      "title": "Why Teams Get Burned",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "cached": true,
+      "chars": 337,
+      "tts_chars": 337,
+      "spoken_duration_s": 22.848,
+      "frames": 709,
+      "duration_s": 23.633,
+      "start_s": 26.1,
+      "end_s": 49.733,
+      "voiceover": "Here's why teams get burned. A vendor's homepage promises no data storage, no training on prompts, and refunds during outages. Then five separate legal pages undo those promises. Buried definitions keep prompts and error logs for one year and cap outage refunds at zero dollars, while general AI chatbots fall for the front-page summary.",
+      "tts_text": "Here's why teams get burned. A vendor's homepage promises no data storage, no training on prompts, and refunds during outages. Then five separate legal pages undo those promises. Buried definitions keep prompts and error logs for one year and cap outage refunds at zero dollars, while general AI chatbots fall for the front-page summary."
+    },
+    {
+      "scene": 3,
+      "id": "how_we_solved_it",
+      "title": "What Litil Clause Check Is & How It Works",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "cached": true,
+      "chars": 442,
+      "tts_chars": 444,
+      "spoken_duration_s": 27.957,
+      "frames": 863,
+      "duration_s": 28.767,
+      "start_s": 49.733,
+      "end_s": 78.5,
+      "voiceover": "Litil Clause Check is a web app built in Lovable that audits 97 vendors' legal terms, checks live Zero Data Retention model routes, and edits risky clauses. Firecrawl gathers every legal page a vendor publishes. We trained four custom open-weight models in White Circle Halo on Modal GPUs, paired them with automated rule checks to catch contradictions, and serve live checks through Baseten, OpenRouter, and White Circle's safety guardrails.",
+      "tts_text": "Little Clause Check is a web app built in Lovable that audits 97 vendors' legal terms, checks live Zero Data Retention model routes, and edits risky clauses. Firecrawl gathers every legal page a vendor publishes. We trained four custom open-weight models in White Circle Halo on Modal GPUs, paired them with automated rule checks to catch contradictions, and serve live checks through Base-ten, OpenRouter, and White Circle's safety guardrails."
+    },
+    {
+      "scene": 4,
+      "id": "live_app_walkthrough",
+      "title": "How Litil Clause Check Works",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "cached": true,
+      "chars": 700,
+      "tts_chars": 700,
+      "spoken_duration_s": 45.604,
+      "frames": 1392,
+      "duration_s": 46.4,
+      "start_s": 78.5,
+      "end_s": 124.9,
+      "voiceover": "Here's how the app works. First, pick any of the 97 vendors, like Cursor, to see in plain English what data is safe to send. Click any warning to open the exact highlighted contract line showing abuse-log retention or models that keep prompts. Second, open Paste Clause to test a contract with a twenty-four-thousand-dollar annual fee and a hidden one-year prompt-storage loophole. One click runs our Halo-trained clause editor, crossing out only the one-year storage and training language while leaving the fee and seat count untouched. Third, open AI Routing and Retention on OpenRouter to see which model providers keep logs or cache prompts, and copy locked-down Zero Data Retention API settings.",
+      "tts_text": "Here's how the app works. First, pick any of the 97 vendors, like Cursor, to see in plain English what data is safe to send. Click any warning to open the exact highlighted contract line showing abuse-log retention or models that keep prompts. Second, open Paste Clause to test a contract with a twenty-four-thousand-dollar annual fee and a hidden one-year prompt-storage loophole. One click runs our Halo-trained clause editor, crossing out only the one-year storage and training language while leaving the fee and seat count untouched. Third, open AI Routing and Retention on OpenRouter to see which model providers keep logs or cache prompts, and copy locked-down Zero Data Retention API settings."
+    },
+    {
+      "scene": 5,
+      "id": "santa_mode",
+      "title": "Santa Mode",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "cached": true,
+      "chars": 329,
+      "tts_chars": 330,
+      "spoken_duration_s": 20.341,
+      "frames": 634,
+      "duration_s": 21.133,
+      "start_s": 124.9,
+      "end_s": 146.033,
+      "voiceover": "For the holidays, flip on Santa Mode to switch into Litil Claus Check, spelled like Santa Claus. It sorts vendors onto Naughty or Nice lists, lets you test a sample Santa Clause contract that hides training rights on letters to Santa, and writes up the findings in rhyme while keeping every exact quote and conflict check intact.",
+      "tts_text": "For the holidays, flip on Santa Mode to switch into Little Claus Check, spelled like Santa Claus. It sorts vendors onto Naughty or Nice lists, lets you test a sample Santa Clause contract that hides training rights on letters to Santa, and writes up the findings in rhyme while keeping every exact quote and conflict check intact."
+    },
+    {
+      "scene": 6,
+      "id": "four_models_scorecard",
+      "title": "So Why Do You Need Custom Models for This?",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "cached": true,
+      "chars": 913,
+      "tts_chars": 1138,
+      "spoken_duration_s": 78.716,
+      "frames": 2385,
+      "duration_s": 79.5,
+      "start_s": 146.033,
+      "end_s": 225.533,
+      "voiceover": "So why do you need custom models for this? Contract work comes down to precision: keeping your contract promises safe is just as important as keeping your data safe. General AI models miss buried overrides, or rewrite half a clause and change your deal terms. Training four custom models in White Circle Halo gave us precision on both jobs. On held-out contract checks, Inkling-2-Mini climbs from 78.15 to 91.11 percent across 270 runs, and never marks a risky contract safe. Qwen3-8B improves 10.49 times from 5.13 to 53.85 percent across 27 unseen vendors, and reaches 86.67 percent on held-out checks. For surgical edits, Muse-Glimmer-30B climbs from 20.74 to 82.96 percent and Ministral-3-8B climbs from 0 to 69.26 percent across all four clause checks, editing under 23 percent of words. Muse-Glimmer-30B kept every commercial figure intact across all 270 runs, and every passing Ministral-3-8B edit did too.",
+      "tts_text": "So why do you need custom models for this? Contract work comes down to precision: keeping your contract promises safe is just as important as keeping your data safe. General AI models miss buried overrides, or rewrite half a clause and change your deal terms. Training four custom models in White Circle Halo gave us precision on both jobs. On held-out contract checks, Inkling Two-Mini climbs from seventy-eight point one five to ninety-one point one one percent across 270 runs, and never marks a risky contract safe. Qwen Three eight-billion improves ten point four nine times from five point one three to fifty-three point eight five percent across 27 unseen vendors, and reaches eighty-six point six seven percent on held-out checks. For surgical edits, Muse Glimmer thirty-billion climbs from twenty point seven four to eighty-two point nine six percent and Min-iss-trahl 3, 8 B climbs from 0 to sixty-nine point two six percent across all four clause checks, editing under 23 percent of words. Muse Glimmer thirty-billion kept every commercial figure intact across all 270 runs, and every passing Min-iss-trahl 3, 8 B edit did too.",
+      "highlight_cues": {
+        "bar_starts_s": [
+          23.946,
+          36.926,
+          50.882,
+          58.254
+        ],
+        "card_windows_s": [
+          [
+            [
+              23.946,
+              36.926
+            ]
+          ],
+          [
+            [
+              36.926,
+              50.882
+            ]
+          ],
+          [
+            [
+              50.882,
+              58.254
+            ],
+            [
+              68.61,
+              75.053
+            ]
+          ],
+          [
+            [
+              58.254,
+              68.61
+            ],
+            [
+              75.053,
+              79.5
+            ]
+          ]
+        ],
+        "spoken_model_starts_s": {
+          "Inkling-2-Mini": 25.861,
+          "Qwen3-8B": 36.926,
+          "Muse-Glimmer-30B_1": 52.252,
+          "Ministral-3-8B_1": 58.591,
+          "Muse-Glimmer-30B_2": 68.61,
+          "Ministral-3-8B_2": 76.121
+        },
+        "scribe_text": "So why do you need custom models for this? Contract work comes down to precision. Keeping your contract promises safe is just as important as keeping your data safe. General AI models miss buried overrides or rewrite half a clause and change your deal terms. Training four custom models in WhiteCircle Halo gave us precision on both jobs. On held-out contract checks, Inkling 2 Mini climbs from 78.15 to 91.11% across 270 runs and never marks a risky contract safe. Qwen3 8 billion improves 10.49 times from 5.13 to 53.85% across 27 unseen vendors and reaches 86.67% on held-out checks. For surgical edits, Muse Glimmer 30 billion climbs from 20.74 to 82.96%, and Ministral 3 8B climbs from 0 to 69.26% across all four clause checks, editing under 23% of words. Muse Glimmer 30 billion kept every commercial figure intact across all 270 runs, and every passing Ministral 3 8B edit did too.",
+        "scribe_word_count": 153
+      }
+    },
+    {
+      "scene": 7,
+      "id": "halo_speedups",
+      "title": "Why Making Halo Faster Matters",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "cached": true,
+      "chars": 720,
+      "tts_chars": 934,
+      "spoken_duration_s": 61.394,
+      "frames": 1866,
+      "duration_s": 62.2,
+      "start_s": 225.533,
+      "end_s": 287.733,
+      "voiceover": "Training AI models to read whole fifty-page contracts at once normally runs out of GPU memory and stalls on slow data loading, so we sped up White Circle Halo across all seven optimization tracks. Across certified three-run benchmarks, 16-core CPU tokenization runs 66.30 times faster at 198.5 million tokens per second on Gemma-4, and CPU data loading runs 36.68 times faster on GPT-OSS and 31.34 times faster on Mistral. GPU training runs 4.57 times faster on Inkling-2-Mini, 3.46 times faster on Qwen3-4B, 2.81 times faster on Muse-Glimmer-30B, and 2.20 times faster on Nemotron, and 3-GPU weight sync runs 2.18 times faster on GPT-OSS, fitting full fifty-page contracts on a single GPU without running out of memory.",
+      "tts_text": "Training AI models to read whole fifty-page contracts at once normally runs out of GPU memory and stalls on slow data loading, so we sped up White Circle Halo across all seven optimization tracks. Across certified three-run benchmarks, 16-core CPU tokenization runs sixty-six point three zero times faster at one hundred ninety-eight point five million tokens per second on Gemma-4, and CPU data loading runs thirty-six point six eight times faster on G P T O S S and thirty-one point three four times faster on Miss-trahl. GPU training runs four point five seven times faster on Inkling Two-Mini, three point four six times faster on Qwen Three four-billion, two point eight one times faster on Muse Glimmer thirty-billion, and two point two zero times faster on Nemotron, and three-GPU weight sync runs two point one eight times faster on G P T O S S, fitting full fifty-page contracts on a single GPU without running out of memory.",
+      "highlight_cues": {
+        "cpu_panel_window_s": [
+          12.812,
+          34.86
+        ],
+        "gpu_panel_window_s": [
+          34.86,
+          56.93
+        ],
+        "cpu_windows_s": [
+          [
+            12.812,
+            25.282
+          ],
+          [
+            25.282,
+            31.075
+          ],
+          [
+            31.075,
+            34.86
+          ]
+        ],
+        "gpu_windows_s": [
+          [
+            34.86,
+            39.306
+          ],
+          [
+            39.306,
+            43.44
+          ],
+          [
+            43.44,
+            47.991
+          ],
+          [
+            47.991,
+            51.009
+          ],
+          [
+            51.009,
+            56.93
+          ]
+        ],
+        "banner_start_s": 56.93,
+        "end_s": 62.2,
+        "spoken_model_starts_s": {
+          "Gemma-4_CPU": 24.155,
+          "GPT-OSS_CPU": 29.299,
+          "Mistral_CPU": 33.594,
+          "Inkling-2-Mini_GPU": 37.89,
+          "Qwen3-4B_GPU": 41.164,
+          "Muse-Glimmer-30B_GPU": 45.32,
+          "Nemotron-3.5_GPU": 50.069,
+          "GPT-OSS_3GPU_Sync": 54.91
+        },
+        "scribe_text": "Training AI models to read whole 50-page contracts at once normally runs out of GPU memory and stalls on slow data loading, so we sped up White Circle Halo across all seven optimization tracks. Across certified three-run benchmarks, 16-core CPU tokenization runs 66.30 times faster at 198.5 million tokens per second on Gemma 4, and CPU data loading runs 36.68 times faster on GPT-OSS and 31.34 times faster on Mistral. GPU training runs 4.57 times faster on Inkling2-Mini, 3.46 times faster on Qwen 3 4 billion, 2.81 times faster on Muse Glimmer 30 billion, and 2.20 times faster on Nemotron. And 3-GPU weight sync runs 2.18 times faster on GPT-OSS, fitting full 50-page contracts on a single GPU without running out of memory.",
+        "scribe_word_count": 123
+      }
+    },
+    {
+      "scene": 8,
+      "id": "closing_loop",
+      "title": "Practical AI Safety on White Circle Halo",
+      "voice_id": "TX3LPaxmHKxFdv7VOQHJ",
+      "cached": true,
+      "chars": 323,
+      "tts_chars": 335,
+      "spoken_duration_s": 23.034,
+      "frames": 715,
+      "duration_s": 23.833,
+      "start_s": 287.733,
+      "end_s": 311.567,
+      "voiceover": "That tackles AI safety on two fronts: keeping private prompts out of contract loopholes and unsafe backup routes, and never giving a risky contract a false all-clear across 270 tested checks. Try Litil Clause Check, trained in White Circle Halo and protected by live White Circle policy guardrails, at carveout.lovable.app.",
+      "tts_text": "That tackles AI safety on two fronts: keeping private prompts out of contract loopholes and unsafe backup routes, and never giving a risky contract a false all-clear across 270 tested checks. Try Little Clause Check, trained in White Circle Halo and protected by live White Circle policy guardrails, at carve-out, dot lovable, dot app."
+    }
+  ],
+  "media_probe": {
+    "master": {
+      "file": "litil_clause_check_founder_walkthrough_1080p.mp4",
+      "bytes": 20749879,
+      "duration_s": 311.574,
+      "width": 1920,
+      "height": 1080,
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "sample_rate": 48000,
+      "channels": 2,
+      "mean_volume_db": -19.9,
+      "max_volume_db": -4.4
+    },
+    "gitsafe": {
+      "file": "litil_clause_check_walkthrough_1080p.mp4",
+      "bytes": 7805856,
+      "duration_s": 311.574,
+      "width": 1920,
+      "height": 1080,
+      "video_codec": "h264",
+      "audio_codec": "aac",
+      "sample_rate": 48000,
+      "channels": 2,
+      "mean_volume_db": -20.0,
+      "max_volume_db": -3.9
+    },
+    "vtt_bytes": 6206,
+    "poster_bytes": 369498
+  },
+  "qa_frames": [
+    "scene_01_qa.png",
+    "scene_02_qa.png",
+    "scene_03_qa.png",
+    "scene_04_qa.png",
+    "scene_05_qa.png",
+    "scene_06_qa.png",
+    "scene_07_qa.png",
+    "scene_08_qa.png"
+  ]
+}

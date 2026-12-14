@@ -1,0 +1,22 @@
+{
+  "sdk_version": "0.1.0",
+  "region": "us",
+  "environment_id": "6c15656e-a171-4c34-b8a5-3d4486b917b8",
+  "condition_id": "f3c8eac9-23e8-4dea-8412-66f30d1cf596",
+  "policy_ids": {
+    "non_defamation_shield": [
+      "66a9f309-6ea2-4e2d-b7b8-605980f88e3f"
+    ],
+    "span_grounding": [
+      "e6be6af4-fc3b-4aa9-964b-2a7d65d2834d",
+      "27b64a5a-d222-4471-b640-5ca777366454"
+    ],
+    "output_integrity": [
+      "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+    ]
+  },
+  "live_verification": {
+    "grounded_neutral_trace_flagged": false,
+    "defamatory_ungrounded_trace_flagged": true
+  }
+}

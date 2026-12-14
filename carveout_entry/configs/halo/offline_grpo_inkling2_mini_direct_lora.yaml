@@ -1,0 +1,65 @@
+# CARVEOUT Primary Recipe — Halo Mixed Expert+Attention Offline GRPO (`[o_proj.linear, gate_up_proj, down_proj]`)
+# Adapts `o_proj.linear` (PEFT) + all `24 x 128 = 3,072` routed MoE FFN experts (`gate_up_proj`, `down_proj`,
+# native grouped LoRA at `r=8, alpha=16`) directly on Base `thinkingmachines/Inkling-2-Mini` with zero SFT stage.
+# Leaves Q/K/V/relative_position_bias frozen so the 3-pass looped attention core (`layers 6..17`) and vision
+# tower remain 100% undisturbed while FFN experts absorb exact multi-hop carveout & exit-date verification.
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 8
+lora_alpha: 16
+lora_dropout: 0.0
+lora_target_modules:
+- o_proj.linear
+- gate_up_proj
+- down_proj
+
+dataset:
+- data/halo_offline_grpo/minimal_edit_v8_grpo.jsonl
+tools_field: tools
+reasoning_effort_field: reasoning_effort
+test_size: 0.05
+
+loss_type: grpo
+policy_gradient_formulation: reinforce
+advantage_method: z_norm
+best_completion_emphasis: 0.0
+drop_degenerate_groups: true
+kl_beta: 0.02
+min_log_prob: -2.2
+initial_min_log_prob: -1.5
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+num_train_epochs: 1.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+learning_rate: 2.0e-05
+weight_decay: 0.01
+max_grad_norm: 0.5
+lr_scheduler_type: cosine
+warmup_steps: 6
+
+max_prompt_length: 16384
+max_completion_length: 4096
+generate_eval_examples: false
+
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+seed: 42
+
+output_dir: checkpoints/carveout-inkling2-mini-direct-grpo-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none

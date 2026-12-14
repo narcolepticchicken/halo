@@ -1,0 +1,217 @@
+{
+  "openrouter.ai": {
+    "status_hint": "READY",
+    "selected_urls": [
+      "https://openrouter.ai",
+      "https://trust.openrouter.ai",
+      "https://openrouter.ai/pricing",
+      "https://openrouter.ai/pricing.md",
+      "https://openrouter.ai/privacy"
+    ],
+    "gated_documents": [],
+    "documents": [
+      {
+        "doc": "01-homepage.md",
+        "lines": 332,
+        "chars": 15170,
+        "sha256": "51218e2b6e41c1146d7626519926e6572b9d96a0597fe96697791faf72bfc579"
+      },
+      {
+        "doc": "02-homepage.md",
+        "lines": 277,
+        "chars": 17131,
+        "sha256": "cc564ca092735e843a07c185b50ac8f964c9c385e95fe04dfe13d88c47d80062"
+      },
+      {
+        "doc": "03-pricing.md",
+        "lines": 190,
+        "chars": 13191,
+        "sha256": "845816d132d1ca5c521e6df296cce64e88bb3c99e172ded9a5a6b4adff7cab2b"
+      },
+      {
+        "doc": "04-pricing.md.md",
+        "lines": 175,
+        "chars": 11831,
+        "sha256": "b7b0189efdd64d7dce5b24b1ec0cde8f2ea5497813690fb63fff37e555659eea"
+      },
+      {
+        "doc": "05-privacy.md",
+        "lines": 265,
+        "chars": 44884,
+        "sha256": "22da094f77a8aa166837305b9673014db36965db6b8f9e220949baff65962514"
+      }
+    ]
+  },
+  "firecrawl.dev": {
+    "status_hint": "READY",
+    "selected_urls": [
+      "https://firecrawl.dev",
+      "https://trust.firecrawl.dev",
+      "https://trust.firecrawl.dev/subprocessors",
+      "https://www.firecrawl.dev/pricing",
+      "https://www.firecrawl.dev/pricing.md"
+    ],
+    "gated_documents": [],
+    "documents": [
+      {
+        "doc": "01-homepage.md",
+        "lines": 1118,
+        "chars": 65403,
+        "sha256": "6e94e1e4cde1e7244d2f9eb07e11d5fc26f5feaf5277c5e130d950fa9d68af62"
+      },
+      {
+        "doc": "02-homepage.md",
+        "lines": 126,
+        "chars": 3821,
+        "sha256": "e58b1a69744bc7e070fb4c79c4fea4ebb8f8c9b4ddedbddab3a545f8a17007e7"
+      },
+      {
+        "doc": "03-subprocessors.md",
+        "lines": 128,
+        "chars": 2288,
+        "sha256": "6f5e45a7730321fdc84ff81ed2241b5d1d78d702852da1dc8a64cbeceb845150"
+      },
+      {
+        "doc": "04-pricing.md",
+        "lines": 430,
+        "chars": 23466,
+        "sha256": "51356c7b098c1f5cba71a1f6877c99cad1e96b7554aecbf03f2a9684e0348c67"
+      },
+      {
+        "doc": "05-pricing.md.md",
+        "lines": 217,
+        "chars": 14928,
+        "sha256": "7a7fb22c621447b7509866f7884a279090a0b70c445ba021ddb1417f52b245c4"
+      }
+    ]
+  },
+  "modal.com": {
+    "status_hint": "READY",
+    "selected_urls": [
+      "https://modal.com",
+      "https://modal.com/legal/dpa",
+      "https://modal.com/legal/terms",
+      "https://modal.com/legal/privacy-policy",
+      "https://modal.com/legal/terms-effective-date-march-2024"
+    ],
+    "gated_documents": [],
+    "documents": [
+      {
+        "doc": "01-homepage.md",
+        "lines": 487,
+        "chars": 140053,
+        "sha256": "ab353cf0df71625c64348f51c64298a975018a0dfb96ef0d89a6b167582c2108"
+      },
+      {
+        "doc": "02-legal-dpa.md",
+        "lines": 491,
+        "chars": 28730,
+        "sha256": "b8710457d70482718fa04526ec7ebf49d1dc7282e86d33b55ec5f7459f38cbcf"
+      },
+      {
+        "doc": "03-legal-terms.md",
+        "lines": 980,
+        "chars": 58390,
+        "sha256": "a6886e93a03defbb5bd266d8c58578150d36beb45a07910a3226fe90a5483454"
+      },
+      {
+        "doc": "04-legal-privacy-policy.md",
+        "lines": 111,
+        "chars": 4826,
+        "sha256": "7aff424bd5237b0a7861f2960fc53f421815be90497a9f4986a04f5f8f824f72"
+      },
+      {
+        "doc": "05-legal-terms-effective-date-march-2024.md",
+        "lines": 429,
+        "chars": 29663,
+        "sha256": "fa2f32144b5b030e202ea6ae97e1f6e72180fbfaa3614c1fa2f39b63712222c5"
+      }
+    ]
+  },
+  "supabase.com": {
+    "status_hint": "READY",
+    "selected_urls": [
+      "https://supabase.com",
+      "https://supabase.com/legal/customer-resources/subprocessor-list",
+      "https://supabase.com/legal/customer-resources/supplemental-terms",
+      "https://supabase.com/legal/privacy-resources/candidate-privacy-notice",
+      "https://supabase.com/legal/privacy-resources/data-residency-and-transfers-faq"
+    ],
+    "gated_documents": [],
+    "documents": [
+      {
+        "doc": "01-homepage.md",
+        "lines": 355,
+        "chars": 16929,
+        "sha256": "88079da21516ae957462ce22f41605c5b7a2115eabb60114057a883bc16c58a8"
+      },
+      {
+        "doc": "02-legal-customer-resources-subprocessor-list.md",
+        "lines": 27,
+        "chars": 1115,
+        "sha256": "7805777d76dc9685797c86f8c77066239adda2af1d0a987eb554f0377ac62914"
+      },
+      {
+        "doc": "03-legal-customer-resources-supplemental-terms.md",
+        "lines": 35,
+        "chars": 6697,
+        "sha256": "62ff4db44227a9081e46507c17ba94f92fd7d55e815f2ab0e9238650c57442b0"
+      },
+      {
+        "doc": "04-legal-privacy-resources-candidate-privacy-notice.md",
+        "lines": 244,
+        "chars": 25701,
+        "sha256": "faac9b62e47f55b6650e15a00daacff4794563aa84824acbdecacaa07d71faa0"
+      },
+      {
+        "doc": "05-legal-privacy-resources-data-residency-and-trans.md",
+        "lines": 260,
+        "chars": 17342,
+        "sha256": "0a912f4f443aa661dcb1c112954446b0fad71e7d552a204ddcdd0712404da117"
+      }
+    ]
+  },
+  "posthog.com": {
+    "status_hint": "READY",
+    "selected_urls": [
+      "https://posthog.com",
+      "https://trust.posthog.com",
+      "https://posthog.com/blog/privacy",
+      "https://posthog.com/blog/tags/privacy",
+      "https://posthog.com/docs/logs/pricing"
+    ],
+    "gated_documents": [],
+    "documents": [
+      {
+        "doc": "01-homepage.md",
+        "lines": 582,
+        "chars": 32949,
+        "sha256": "9a62b6737c43b7a8c883ad0d28371b301466da5b679cb1f55802d80bb6f32ddd"
+      },
+      {
+        "doc": "02-homepage.md",
+        "lines": 227,
+        "chars": 19781,
+        "sha256": "895b16a16a8b766167158584deb6a554a6779aea7b9b8efae868e783fd32e436"
+      },
+      {
+        "doc": "03-blog-privacy.md",
+        "lines": 23,
+        "chars": 777,
+        "sha256": "21c5afbcf3776b4cbe95c9ebd3087cd6e881b72b1685e64f03a2cca61082efd2"
+      },
+      {
+        "doc": "04-blog-tags-privacy.md",
+        "lines": 89,
+        "chars": 3702,
+        "sha256": "f9d486225046ea5222f5845baacaadaa563e7d99b9551d94f4a5c08127ba6156"
+      },
+      {
+        "doc": "05-docs-logs-pricing.md",
+        "lines": 100,
+        "chars": 5120,
+        "sha256": "428e8c4cd68f15b22c0de423ede8ec756d3db9c7deea3688dc3f3bd21b4e8c79"
+      }
+    ]
+  }
+}

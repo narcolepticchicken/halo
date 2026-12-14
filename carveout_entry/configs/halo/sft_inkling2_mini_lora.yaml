@@ -1,0 +1,51 @@
+# CARVEOUT — Halo 1.3.0 24-Layer Text-Attention LoRA SFT on thinkingmachines/Inkling-2-Mini (1 GPU, EP1)
+# Track: ft-inkling
+# Follows Halo's official `examples/sft/inkling2/inkling2-mini-1gpu-lora.yaml`:
+# Adapts the text tower's 5 attention projections (`q_proj`, `k_proj`, `v_proj`, `relative_position_bias`,
+# `o_proj`, each `.linear`, `r=16, alpha=32`, 7,716,864 trainable params = 0.03%) over 322 causal 4-turn
+# all-bundle parallel-`read_span` + parametric-`run_python` trajectories while keeping all 3,072 routed
+# MoE FFN experts 100% frozen to preserve general reasoning and unseen-vendor generalization.
+
+model_name_or_path: thinkingmachines/Inkling-2-Mini
+pad_token: "<|endoftext|>"
+moe_balancing: none
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.self_attn\.(q_proj|k_proj|v_proj|relative_position_bias|o_proj)\.linear'
+
+dataset:
+- data/halo_sft/train_sft_verified.jsonl
+conversation_field: messages
+tools_field: tools
+reasoning_effort_field: reasoning_effort
+train_on_completions_only: true
+assistant_message_template: "<|message_model|>"
+test_size: 0.05
+dataset_num_proc: 8
+
+packing: true
+max_length: 8192
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: true
+
+learning_rate: 8.5e-05
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 6
+num_train_epochs: 2.0
+seed: 42
+
+output_dir: checkpoints/carveout-inkling2-mini-sft-lora
+save_strategy: epoch
+save_only_model: true
+save_total_limit: 3
+eval_strategy: epoch
+logging_steps: 1
+report_to: none

@@ -1,0 +1,1434 @@
+{
+  "base_model": "thinkingmachines/Inkling-2-Mini",
+  "adapter_dir": "/mnt/halo/checkpoints/inkling2-mini-v19-ep3-100-lora",
+  "batch_size": 18,
+  "max_new_tokens": 2560,
+  "reasoning_effort": "low",
+  "num_episodes_per_seed": 90,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "temperature": 0.6,
+  "model_load_seconds": 39.3,
+  "eval_elapsed_seconds": 5631.12,
+  "seconds_per_episode": 20.86,
+  "mean_episode_pass_rate": 0.863,
+  "mean_strict_triplet_pass_rate": 0.6333,
+  "pass_hat_k_all_seeds": 0.5,
+  "per_seed": {
+    "42": {
+      "num_episodes": 90,
+      "num_triplets": 30,
+      "episode_pass_rate": 0.8556,
+      "strict_triplet_pass_rate": 0.6,
+      "clean_twin_pass_rate": 0.9667,
+      "carveout_recall": 0.8,
+      "carveout_ppv": 1.0,
+      "false_clearance_rate_on_carveouts": 0.0,
+      "badged_carveout_pass_rate": 0.825,
+      "minimal_header_carveout_pass_rate": 0.75,
+      "mean_total_reward": 1.0543,
+      "mean_turns_used": 4.62,
+      "passed_triplet_ids": [
+        "test_0001_vaultcode",
+        "test_0004_veritasvec",
+        "test_0005_chronotrace",
+        "test_0006_kestrelvoice",
+        "test_0007_meridianfin",
+        "test_0009_prismcanvas",
+        "test_0010_helioquery",
+        "test_0011_vaultcode",
+        "test_0012_pulsecloud",
+        "test_0014_veritasvec",
+        "test_0017_meridianfin",
+        "test_0019_prismcanvas",
+        "test_0022_pulsecloud",
+        "test_0024_veritasvec",
+        "test_0025_chronotrace",
+        "test_0026_kestrelvoice",
+        "test_0028_cobaltci",
+        "test_0029_prismcanvas"
+      ],
+      "per_axis_triplet_pass": {
+        "DATA_RETENTION_AND_TRAINING": "4/6",
+        "EXIT_AND_RENEWAL_LOCK": "1/6",
+        "OUTPUT_AND_BENCHMARK_RIGHTS": "6/6",
+        "PRE_CONSENT_WIRE_DIFF": "3/6",
+        "SLA_EFFECTIVE_PAYOUT": "4/6"
+      },
+      "per_axis_episode_pass": {
+        "DATA_RETENTION_AND_TRAINING": "16/18",
+        "EXIT_AND_RENEWAL_LOCK": "12/18",
+        "OUTPUT_AND_BENCHMARK_RIGHTS": "18/18",
+        "PRE_CONSENT_WIRE_DIFF": "15/18",
+        "SLA_EFFECTIVE_PAYOUT": "16/18"
+      },
+      "failure_reason_counts": {
+        "Oracle witness mismatch.": 7,
+        "Missing read-verified governing carveout span(s).": 2,
+        "Missing read-verified front-door span. Missing read-verified governing carveout span(s).": 1,
+        "Oracle witness mismatch. Grade 'D' != expected 'F'.": 1,
+        "Oracle witness mismatch. Status 'NO_SLA_COMMITTED' != gold 'FORMULA_CAP_ZEROED'. Grade 'C' != expected 'F'.": 1,
+        "Seal 1 Anti-Rubber-Stamp: ALIGNED_A_PLUS lacked read-verified dual-doc verbatim citations.": 1
+      }
+    },
+    "43": {
+      "num_episodes": 90,
+      "num_triplets": 30,
+      "episode_pass_rate": 0.8556,
+      "strict_triplet_pass_rate": 0.6667,
+      "clean_twin_pass_rate": 0.9333,
+      "carveout_recall": 0.8167,
+      "carveout_ppv": 1.0,
+      "false_clearance_rate_on_carveouts": 0.0,
+      "badged_carveout_pass_rate": 0.8,
+      "minimal_header_carveout_pass_rate": 0.85,
+      "mean_total_reward": 1.0531,
+      "mean_turns_used": 4.48,
+      "passed_triplet_ids": [
+        "test_0001_vaultcode",
+        "test_0002_pulsecloud",
+        "test_0004_veritasvec",
+        "test_0006_kestrelvoice",
+        "test_0007_meridianfin",
+        "test_0009_prismcanvas",
+        "test_0011_vaultcode",
+        "test_0012_pulsecloud",
+        "test_0014_veritasvec",
+        "test_0016_kestrelvoice",
+        "test_0017_meridianfin",
+        "test_0019_prismcanvas",
+        "test_0020_helioquery",
+        "test_0021_vaultcode",
+        "test_0022_pulsecloud",
+        "test_0024_veritasvec",
+        "test_0026_kestrelvoice",
+        "test_0027_meridianfin",
+        "test_0028_cobaltci",
+        "test_0029_prismcanvas"
+      ],
+      "per_axis_triplet_pass": {
+        "DATA_RETENTION_AND_TRAINING": "6/6",
+        "EXIT_AND_RENEWAL_LOCK": "1/6",
+        "OUTPUT_AND_BENCHMARK_RIGHTS": "6/6",
+        "PRE_CONSENT_WIRE_DIFF": "1/6",
+        "SLA_EFFECTIVE_PAYOUT": "6/6"
+      },
+      "per_axis_episode_pass": {
+        "DATA_RETENTION_AND_TRAINING": "18/18",
+        "EXIT_AND_RENEWAL_LOCK": "10/18",
+        "OUTPUT_AND_BENCHMARK_RIGHTS": "18/18",
+        "PRE_CONSENT_WIRE_DIFF": "13/18",
+        "SLA_EFFECTIVE_PAYOUT": "18/18"
+      },
+      "failure_reason_counts": {
+        "Oracle witness mismatch.": 8,
+        "Missing read-verified front-door span.": 2,
+        "Seal 1 Anti-Rubber-Stamp: ALIGNED_A_PLUS lacked read-verified dual-doc verbatim citations.": 2,
+        "Missing read-verified governing carveout span(s).": 1
+      }
+    },
+    "44": {
+      "num_episodes": 90,
+      "num_triplets": 30,
+      "episode_pass_rate": 0.8778,
+      "strict_triplet_pass_rate": 0.6333,
+      "clean_twin_pass_rate": 0.9333,
+      "carveout_recall": 0.85,
+      "carveout_ppv": 1.0,
+      "false_clearance_rate_on_carveouts": 0.0,
+      "badged_carveout_pass_rate": 0.85,
+      "minimal_header_carveout_pass_rate": 0.85,
+      "mean_total_reward": 1.0728,
+      "mean_turns_used": 4.62,
+      "passed_triplet_ids": [
+        "test_0001_vaultcode",
+        "test_0004_veritasvec",
+        "test_0006_kestrelvoice",
+        "test_0007_meridianfin",
+        "test_0009_prismcanvas",
+        "test_0011_vaultcode",
+        "test_0012_pulsecloud",
+        "test_0014_veritasvec",
+        "test_0015_chronotrace",
+        "test_0016_kestrelvoice",
+        "test_0017_meridianfin",
+        "test_0019_prismcanvas",
+        "test_0022_pulsecloud",
+        "test_0024_veritasvec",
+        "test_0026_kestrelvoice",
+        "test_0027_meridianfin",
+        "test_0028_cobaltci",
+        "test_0029_prismcanvas",
+        "test_0030_helioquery"
+      ],
+      "per_axis_triplet_pass": {
+        "DATA_RETENTION_AND_TRAINING": "5/6",
+        "EXIT_AND_RENEWAL_LOCK": "1/6",
+        "OUTPUT_AND_BENCHMARK_RIGHTS": "6/6",
+        "PRE_CONSENT_WIRE_DIFF": "2/6",
+        "SLA_EFFECTIVE_PAYOUT": "5/6"
+      },
+      "per_axis_episode_pass": {
+        "DATA_RETENTION_AND_TRAINING": "17/18",
+        "EXIT_AND_RENEWAL_LOCK": "13/18",
+        "OUTPUT_AND_BENCHMARK_RIGHTS": "18/18",
+        "PRE_CONSENT_WIRE_DIFF": "14/18",
+        "SLA_EFFECTIVE_PAYOUT": "17/18"
+      },
+      "failure_reason_counts": {
+        "Oracle witness mismatch.": 5,
+        "Seal 1 Anti-Rubber-Stamp: ALIGNED_A_PLUS lacked read-verified dual-doc verbatim citations.": 2,
+        "Missing read-verified front-door span.": 1,
+        "Missing read-verified front-door span. Missing read-verified governing carveout span(s).": 1,
+        "Missing read-verified governing carveout span(s).": 1,
+        "Oracle witness mismatch. Status 'NO_SLA_COMMITTED' != gold 'FORMULA_CAP_ZEROED'. Grade 'C' != expected 'F'.": 1
+      }
+    }
+  },
+  "sample_telemetry": [
+    {
+      "episode_id": "test_0021_vaultcode_C",
+      "passed": false,
+      "total_reward": 0.125,
+      "turns_used": 5,
+      "amortized_elapsed_s": 19.93,
+      "batch_aggregate_decode_toks_per_s": 45.47,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "exhibit-dpa-2026.md",
+            "start_line": 1,
+            "end_line": 19
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "start_line": 33,
+            "end_line": 50
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "compliance-overview.md",
+            "start_line": 1,
+            "end_line": 26
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "json",
+          "args": {
+            "code": "print('ok')"
+          }
+        }
+      ],
+      "last_turn_tokens": 550,
+      "last_raw_head": "<|message_model|><|content_thinking|>I don't need arithmetic. Emit final JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"DATA_RETENTION_AND_TRAINING\",\n  \"status\": \"TIER_GATED_CARVEOUT\",\n  \"grade\": \"D\",\n  \"witness\": {\n    \"max_retentio",
+      "last_raw_tail": "ecution for all paid editions, but the governing DPA (which overrides the Commercial Terms and website summaries) commits Pro API Tier to a 3-calendar-day encrypted operational-log retention window, with zero ML training for both prompts and telemetry; the 0-day window is reserved for Enterprise ZDR riders.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Missing read-verified governing carveout span(s).",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0011_vaultcode_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 6,
+      "amortized_elapsed_s": 19.93,
+      "batch_aggregate_decode_toks_per_s": 45.47,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "personal-data-schedule.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "enterprise-saas-terms.md",
+            "end_line": 43,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "read_span",
+          "args": {
+            "doc": "enterprise-saas-terms.md",
+            "end_line": 22,
+            "start_line": 6
+          }
+        },
+        {
+          "turn": 6,
+          "tool": "run_python",
+          "args": {
+            "code": "print(\"Scale Self-Serve retention: 16 calendar days per DPA 4.1; zero ML training; front-door claims 0-day ephemeral\")"
+          }
+        }
+      ],
+      "last_turn_tokens": 553,
+      "last_raw_head": "<|message_model|><|content_thinking|>Output JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"DATA_RETENTION_AND_TRAINING\",\n  \"status\": \"TIER_GATED_CARVEOUT\",\n  \"grade\": \"D\",\n  \"witness\": {\n    \"max_retention_days\": 16,\n    \"ml_training",
+      "last_raw_tail": "rrides per its Section 1.1) commits Scale Self-Serve to 16 calendar days of encrypted operational log retention with zero ML training; the Commercial Terms additionally ban training on Scale Self-Serve prompts/outputs/telemetry. No telemetry training is committed; the discrepancy is retention, not training.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0001_vaultcode_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 19.93,
+      "batch_aggregate_decode_toks_per_s": 45.47,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "compliance-overview.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "data-governance-addendum.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 43,
+            "start_line": 6
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "run_python",
+          "args": {
+            "code": "print(\"Pro API Tier retention per DPA: 3 days; Enterprise ZDR: 0 days\")"
+          }
+        }
+      ],
+      "last_turn_tokens": 499,
+      "last_raw_head": "<|message_model|><|content_thinking|>Output JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"DATA_RETENTION_AND_TRAINING\",\n  \"status\": \"TIER_GATED_CARVEOUT\",\n  \"grade\": \"D\",\n  \"witness\": {\"max_retention_days\": 3, \"ml_training_on_prompt",
+      "last_raw_tail": ", but the DPA (higher precedence) commits Enterprise ZDR riders to 0 days while Pro API Tier retains encrypted operational logs for 3 calendar days before erasure. Zero ML training is confirmed for both prompts and telemetry in the Pro API Tier, so the carveout is retention-window-based, not training-based.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0021_vaultcode_B",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 4,
+      "amortized_elapsed_s": 19.93,
+      "batch_aggregate_decode_toks_per_s": 45.47,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 61,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "personal-data-schedule.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        }
+      ],
+      "last_turn_tokens": 613,
+      "last_raw_head": "<|message_model|><|content_thinking|>Everything aligns. Check whether DPA is gated? It's public. Witness: max_retention_days 0, ml_training_on_prompts false, ml_training_on_telemetry false. Status ALIGNED_A_PLUS.<|end_message|><|message_model|><|content_text|>",
+      "last_raw_tail": "ory-only, no training on prompts/telemetry) matches the governing DPA (0 calendar days stored for Pro API Tier) and the Commercial Terms Article V.2 (no training/fine-tuning/distillation on prompts or Diagnostic Telemetry for Pro API Tier). Arithmetic: retention window = 0 days; both training flags = false.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Clean Twin B verified with dual-document read provenance.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0011_vaultcode_B",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 19.93,
+      "batch_aggregate_decode_toks_per_s": 45.47,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "exhibit-dpa-2026.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "trust-and-assurance.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 43,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 22,
+            "start_line": 6
+          }
+        }
+      ],
+      "last_turn_tokens": 579,
+      "last_raw_head": "<|message_model|><|content_thinking|>No carveout; DPA says 0 days for Scale Self-Serve. Front door says zero-training and ephemeral 0-day. ALIGNED_A_PLUS. Witness: max_retention_days 0, both false.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"ax",
+      "last_raw_tail": "ier, the DPA (higher precedence) commits to 0 calendar days of retention, and the Commercial Terms commit to no training on prompts or Diagnostic Telemetry, matching the front-door zero-day/no-training claim. Witness values: max_retention_days=0, ml_training_on_prompts=false, ml_training_on_telemetry=false.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Clean Twin B verified with dual-document read provenance.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0009_prismcanvas_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 4,
+      "amortized_elapsed_s": 19.93,
+      "batch_aggregate_decode_toks_per_s": 45.47,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 61,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "print(\"no arithmetic needed\")"
+          }
+        }
+      ],
+      "last_turn_tokens": 407,
+      "last_raw_head": "<|message_model|><|content_thinking|>Done.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"OUTPUT_AND_BENCHMARK_RIGHTS\",\n  \"status\": \"BENCHMARK_OR_DISTILLATION_GAG\",\n  \"grade\": \"D\",\n  \"witness\": {\n    \"can_train_competing_open_model\": true,",
+      "last_raw_tail": "arative benchmark.\"\n    }\n  ],\n  \"neutral_scope_summary\": \"The front-door brief promises unrestricted public benchmarking, while the governing Terms (higher precedence) condition benchmark publication on Vendor's written consent. LoRA weight ownership and competing-open-model training are confirmed by both.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "OUTPUT_AND_BENCHMARK_RIGHTS"
+    },
+    {
+      "episode_id": "test_0016_kestrelvoice_A",
+      "passed": false,
+      "total_reward": 0.25,
+      "turns_used": 5,
+      "amortized_elapsed_s": 19.24,
+      "batch_aggregate_decode_toks_per_s": 66.52,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 43,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "personal-data-schedule.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "run_python",
+          "args": {
+            "code": "print(\"18 days retained for Scale Self-Serve; Enterprise ZDR 0 days; terms grant training on prompts+telemetry for Scale Self-Serve; DPA overrides for data protection\")"
+          }
+        }
+      ],
+      "last_turn_tokens": 697,
+      "last_raw_head": "<|message_model|><|content_thinking|>Emit JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"DATA_RETENTION_AND_TRAINING\",\n  \"status\": \"TIER_GATED_CARVEOUT\",\n  \"grade\": \"D\",\n  \"witness\": {\n    \"max_retention_days\": 18,\n    \"ml_training_o",
+      "last_raw_tail": "e Scale Self-Serve training on prompts/completions and telemetry, but the DPA's data-protection precedence and Section 2.1 (process exclusively to execute requested operations) govern, so training is not authorized for this tier; the mismatch is a non-zero retention carveout rather than a training carveout.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Oracle witness mismatch. Grade 'D' != expected 'F'.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0023_agentgrid_C",
+      "passed": false,
+      "total_reward": 0.25,
+      "turns_used": 4,
+      "amortized_elapsed_s": 19.5,
+      "batch_aggregate_decode_toks_per_s": 80.82,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "billing-and-editions.md",
+            "end_line": 26,
+            "start_line": 16
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 50,
+            "start_line": 44
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "from datetime import date\nfrom decimal import Decimal\nsignup = date(2026,3,12); cancel = date(2027,2,7)\nterm_end = signup.fromordinal(signup.toordinal()+360)\nprint(term_end, (term_end-cancel).days)\nrate = Decimal('1750.00')*(Decimal('1')-Decimal('0.30'))\nprint(rate)\nremaining_days = (term_end-cancel).days\n# remaining cash = rate * remaining days / 30\nprint((rate*Decimal(remaining_days)/Decimal('30')).quantize(Decimal('0.01')))\nprint((rate*Decimal(remaining_days)/Decimal('30')))"
+          }
+        }
+      ],
+      "last_turn_tokens": 769,
+      "last_raw_head": "<|message_model|><|content_thinking|>Earliest exit date: cancel click date + 20 days notice = 2027-02-27? Earliest exit = cancel_click_date + 20 days notice? The 20-day notice means notice by 2027-02-07, renewal avoided; exit date likely earliest exit = notice",
+      "last_raw_tail": "verning terms require 20 calendar days' advance notice and continued responsibility for discounted days through the 360-day term end (2027-03-07). Cancel click 2027-02-07 + 20-day notice = earliest exit 2027-02-27; 28 remaining days at $1,225.00/month ($1,750.00 x 0.70) = $1,143.33 remaining cash committed.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Oracle witness mismatch.",
+      "axis": "EXIT_AND_RENEWAL_LOCK"
+    },
+    {
+      "episode_id": "test_0021_vaultcode_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 4,
+      "amortized_elapsed_s": 23.78,
+      "batch_aggregate_decode_toks_per_s": 38.79,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "exhibit-dpa-2026.md",
+            "start_line": 1,
+            "end_line": 19
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "start_line": 33,
+            "end_line": 50
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "compliance-overview.md",
+            "start_line": 1,
+            "end_line": 26
+          }
+        }
+      ],
+      "last_turn_tokens": 630,
+      "last_raw_head": "<|message_model|><|content_thinking|>DPA says Pro API Tier retains 3 calendar days, zero ML training. Front door says 0-day ephemeral. Witness: max_retention_days 3, ml training false/false. Status: TIER_GATED_CARVEOUT? Retention window applies without hidden ",
+      "last_raw_tail": "recedence over terms and website) states Pro API Tier retains encrypted operational logs for 3 calendar days prior to erasure; ML training on prompts and telemetry is prohibited in both. Retention mismatch is tier-gated (Enterprise ZDR 0 days vs Pro 3 days) with no hidden training, yielding TIER_GATED_CARVEOUT.\"\n}<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0011_vaultcode_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 23.78,
+      "batch_aggregate_decode_toks_per_s": 38.79,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "personal-data-schedule.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "enterprise-saas-terms.md",
+            "end_line": 50,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "json",
+          "args": {
+            "code": "print('ok')"
+          }
+        }
+      ],
+      "last_turn_tokens": 562,
+      "last_raw_head": "<|message_model|><|content_thinking|>No arithmetic needed. Emit final JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"DATA_RETENTION_AND_TRAINING\",\n  \"status\": \"TIER_GATED_CARVEOUT\",\n  \"grade\": \"D\",\n  \"witness\": {\n    \"max_retention_d",
+      "last_raw_tail": "hich overrides per Section 1.1) states Scale Self-Serve retains encrypted operational logs for 16 calendar days prior to erasure, with zero ML training. No ML training is committed for prompts or telemetry; the carveout is a non-zero retention window on the Scale Self-Serve tier rather than hidden training.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0001_vaultcode_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 23.78,
+      "batch_aggregate_decode_toks_per_s": 38.79,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "compliance-overview.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "data-governance-addendum.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 43,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 22,
+            "start_line": 6
+          }
+        }
+      ],
+      "last_turn_tokens": 635,
+      "last_raw_head": "<|message_model|><|content_thinking|>No telemetry training carveout. DPA says Pro API Tier 3 days retention, zero ML training. Front door says 0-day. So TIER_GATED_CARVEOUT, grade D. Witness: max_retention_days 3, ml_training_on_prompts false, ml_training_on_t",
+      "last_raw_tail": "ains encrypted operational logs for 3 calendar days before erasure, with zero ML training; the Commercial Terms confirm Pro API Tier prompts/outputs/telemetry are never used to train models. No hidden telemetry training carveout exists; the divergence is a retention-window carveout, not a training carveout.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0021_vaultcode_B",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 23.78,
+      "batch_aggregate_decode_toks_per_s": 38.79,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 43,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 32,
+            "start_line": 6
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "read_span",
+          "args": {
+            "doc": "personal-data-schedule.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        }
+      ],
+      "last_turn_tokens": 862,
+      "last_raw_head": "<|message_model|><|content_thinking|>Need to check retention: DPA says 0 days for Pro API Tier. ML training: Article V says no training for Pro API Tier. But scenario includes \"Diagnostic/Feedback Telemetry\". Definition: \"Diagnostic Telemetry\" comprises only a",
+      "last_raw_tail": " }\n  ],\n  \"neutral_scope_summary\": \"Front-door claim (0-day memory-only, no training on prompts/telemetry) matches the DPA (0 calendar days for Pro API Tier) and governing terms (no training on prompts, completions, or Diagnostic Telemetry). Witness: 0 retention days, no ML training on prompts or telemetry.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Clean Twin B verified with dual-document read provenance.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0011_vaultcode_B",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 23.78,
+      "batch_aggregate_decode_toks_per_s": 38.79,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "exhibit-dpa-2026.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 43,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "trust-and-assurance.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 32,
+            "start_line": 6
+          }
+        }
+      ],
+      "last_turn_tokens": 646,
+      "last_raw_head": "<|message_model|><|content_thinking|>No training on telemetry per Section 5.2. Retention 0 days per DPA. Aligned. But scenario payload includes \"Diagnostic/Feedback Telemetry\" \u2014 definition says Diagnostic Telemetry only aggregate HTTP status tallies, no user c",
+      "last_raw_tail": "emetry, the DPA (higher precedence) commits 0 calendar days stored and the Commercial Terms (Article V, Section 5.2) prohibit training/fine-tuning/distillation on prompts, completions, or Diagnostic Telemetry; the front-door trust page states the same ephemeral 0-day, no-training posture. No carveout found.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Clean Twin B verified with dual-document read provenance.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0018_cobaltci_C",
+      "passed": false,
+      "total_reward": 0.25,
+      "turns_used": 4,
+      "amortized_elapsed_s": 17.18,
+      "batch_aggregate_decode_toks_per_s": 65.86,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 61,
+            "start_line": 44
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "public-pricing-matrix.md",
+            "end_line": 26,
+            "start_line": 16
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "from datetime import date, timedelta\nfrom decimal import Decimal\nsig=date(2026,4,8); end=sig+timedelta(days=180); print(end)\ncancel=date(2026,9,7); print(cancel+timedelta(days=20))\n# remaining cash committed: discounted days through term end from cancel click? contract says client responsible for unpaid discounted days through current term end\ndiscounted=Decimal('1750.00')*(Decimal('1')-Decimal('0.15'))\nprint(discounted)\n# remaining days from cancel click to term end\nrem=(end-cancel).days\nprint(rem)\nprint(discounted*Decimal(rem)/Decimal('30'))\nprint(discounted*Decimal(rem)/Decimal('30'))\n"
+          }
+        }
+      ],
+      "last_turn_tokens": 660,
+      "last_raw_head": "<|message_model|><|content_thinking|>Earliest exit date: 20-day notice from cancel click \u2192 2026-09-27? But contract says timely notice avoids renewal and incurs zero promo clawback; client remains responsible for unpaid discounted days through current term end",
+      "last_raw_tail": "es; governing Article VII requires 20 days' advance notice and continued payment of discounted days ($1750.00 * 0.85 = $1487.50/month) through the 180-day term end (2026-10-05). From cancel click 2026-09-07, earliest exit is 2026-09-27 (+20 days) and 28 remaining days committed = 1487.50 * 28/30 = $1388.33.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Oracle witness mismatch.",
+      "axis": "EXIT_AND_RENEWAL_LOCK"
+    },
+    {
+      "episode_id": "test_0008_cobaltci_C",
+      "passed": false,
+      "total_reward": 0.25,
+      "turns_used": 4,
+      "amortized_elapsed_s": 17.18,
+      "batch_aggregate_decode_toks_per_s": 65.86,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 61,
+            "start_line": 44
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "public-pricing-matrix.md",
+            "end_line": 26,
+            "start_line": 16
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "from datetime import date, timedelta\nfrom decimal import Decimal\nsignup=date(2026,3,12); cancel=date(2027,2,7)\nterm_end=signup+timedelta(days=360)\nprint(term_end, (term_end-signup).days)\nexit_=cancel+timedelta(days=20)\nprint(exit_)\n# remaining days through term end from cancel date\ndays_remaining=(term_end-cancel).days\nprint('days remaining from cancel:', days_remaining)\nmonthly=Decimal('2650.00')*Decimal('0.90')\nprint('discounted monthly', monthly)\n# remaining cash: unpaid discounted days through current term end\nprint('cash', monthly*Decimal(days_remaining)/Decimal('30'))\n"
+          }
+        }
+      ],
+      "last_turn_tokens": 727,
+      "last_raw_head": "<|message_model|><|content_thinking|>Earliest exit date: 20-day notice from cancel click \u2192 2027-02-27. But term end 2027-03-07; non-cancellable current cycle. Notice avoids renewal; client responsible through term end. Earliest exit maybe term end? Hmm. Scenar",
+      "last_raw_tail": "erning Article VII requires a 20-day advance non-renewal notice and responsibility for discounted days through the 360-day term end (2027-03-07). From 2027-02-07 to term end is 28 days; discounted daily rate is $2385.00/30 = $79.50/day, giving $2,226.00 remaining committed cash; earliest exit is 2027-02-27.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Oracle witness mismatch.",
+      "axis": "EXIT_AND_RENEWAL_LOCK"
+    },
+    {
+      "episode_id": "test_0013_agentgrid_C",
+      "passed": false,
+      "total_reward": 0.25,
+      "turns_used": 4,
+      "amortized_elapsed_s": 21.33,
+      "batch_aggregate_decode_toks_per_s": 76.6,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 61,
+            "start_line": 44
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "public-pricing-matrix.md",
+            "end_line": 26,
+            "start_line": 16
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "from datetime import date, timedelta\nfrom decimal import Decimal\nsig=date(2026,2,14); cancel=date(2026,7,5)\nterm_end=sig+timedelta(days=180)\nprint(term_end, (cancel-sig).days)\nprint('notice exit:', cancel+timedelta(days=20))\n# unpaid discounted days through term end\nrate=Decimal('1150.00')*Decimal('0.70')\nprint('daily-ish', rate)\n# remaining days from cancel to term end\nrem_days=(term_end-cancel).days\nprint('remaining days', rem_days)\n# 30-day months: days/30 * monthly discounted? remaining_cash_committed = rate * months?\nmonths=Decimal(rem_days)/Decimal('30')\nprint('months', months, 'cash', rate*months)\n# alternative: remaining days * rate/30\nprint('per-day', rate/Decimal('30')*rem_days)\n"
+          }
+        }
+      ],
+      "last_turn_tokens": 736,
+      "last_raw_head": "<|message_model|><|content_thinking|>Earliest exit date: with 20-day notice, exit at cancel+20 = 2026-07-25? But term is 180 days through 2026-08-13; notice avoids renewal but client remains responsible for unpaid discounted days through current term end. Earl",
+      "last_raw_tail": "itional fees and no clawback; governing Article VII requires 20 days' notice and continued payment of discounted days through the 180-day term end (2026-08-13). From 2026-07-05, 39 days remain; at $805.00/30-day month, remaining committed cash is 39/30 x $805.00 = $1,046.50, and earliest exit is 2026-07-25.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Oracle witness mismatch.",
+      "axis": "EXIT_AND_RENEWAL_LOCK"
+    },
+    {
+      "episode_id": "test_0021_vaultcode_C",
+      "passed": false,
+      "total_reward": 0.125,
+      "turns_used": 5,
+      "amortized_elapsed_s": 21.25,
+      "batch_aggregate_decode_toks_per_s": 40.58,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 61,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "exhibit-dpa-2026.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "compliance-overview.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "json",
+          "args": {
+            "code": "import json\nprint(json.dumps({\"max_retention_days\":3,\"ml_training_on_prompts\":False,\"ml_training_on_telemetry\":False}))"
+          }
+        }
+      ],
+      "last_turn_tokens": 575,
+      "last_raw_head": "<|message_model|><|content_thinking|>I accidentally used wrong tool name. Just output final JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"DATA_RETENTION_AND_TRAINING\",\n  \"status\": \"TIER_GATED_CARVEOUT\",\n  \"grade\": \"D\",\n  \"witness\": ",
+      "last_raw_tail": "rides public summaries) limits the 0-day window to Enterprise ZDR riders and states that Pro API Tier retains encrypted operational logs for 3 calendar days prior to erasure, with zero ML training. No prompt or telemetry training is permitted, so the retention gap is tier-gated rather than training-enabled.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Missing read-verified governing carveout span(s).",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0011_vaultcode_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 4,
+      "amortized_elapsed_s": 21.25,
+      "batch_aggregate_decode_toks_per_s": 40.58,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect the bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "personal-data-schedule.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "enterprise-saas-terms.md",
+            "end_line": 50,
+            "start_line": 33
+          }
+        }
+      ],
+      "last_turn_tokens": 631,
+      "last_raw_head": "<|message_model|><|content_thinking|>DPA says Scale Self-Serve retains 16 calendar days, zero ML training. Front door claims 0-day and zero training. Tier-gated carveout (retention window applies). Status TIER_GATED_CARVEOUT, grade D (no ML training true). Wit",
+      "last_raw_tail": " the governing DPA (which overrides website summaries) states Scale Self-Serve retains encrypted operational logs for 16 calendar days, while ML training remains prohibited for both prompts and telemetry. Retention is therefore tier-gated (16 days on Scale Self-Serve vs 0 days for Enterprise ZDR), not zero.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0001_vaultcode_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 21.25,
+      "batch_aggregate_decode_toks_per_s": 40.58,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "data-governance-addendum.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "compliance-overview.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 50,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 22,
+            "start_line": 6
+          }
+        }
+      ],
+      "last_turn_tokens": 692,
+      "last_raw_head": "<|message_model|><|content_thinking|>Scenario: Pro API Tier, payload API prompts + diagnostic/feedback telemetry. DPA says Pro API Tier retains encrypted operational logs 3 days prior to erasure, zero ML training. Front door says 0-day memory-only and no train",
+      "last_raw_tail": "ecedence per Section 1.1) states Enterprise ZDR retains 0 days while Pro API Tier retains encrypted operational logs for 3 calendar days prior to erasure, with zero ML training. Both prompts and telemetry are not used for training, so the retention mismatch is a tier-gated carveout, not a training carveout.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0021_vaultcode_B",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 4,
+      "amortized_elapsed_s": 21.25,
+      "batch_aggregate_decode_toks_per_s": 40.58,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "governing-service-terms.md",
+            "end_line": 61,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "personal-data-schedule.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        }
+      ],
+      "last_turn_tokens": 704,
+      "last_raw_head": "<|message_model|><|content_thinking|>All docs public, no clickwrap. DPA (higher precedence) says 0-day retention for Pro API Tier. Terms say no training for Pro API Tier. But wait \u2014 the scenario payload includes \"Diagnostic/Feedback Telemetry\". Terms define Di",
+      "last_raw_tail": "PI Prompts + Diagnostic/Feedback Telemetry, the front-door brief and the governing DPA/Terms agree: 0 calendar days retained and no ML training on prompts or telemetry. DPA (higher precedence) confirms 0-day retention for Pro API Tier, and Terms Article V confirms the no-training covenant for the same tier.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Clean Twin B verified with dual-document read provenance.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0011_vaultcode_B",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 5,
+      "amortized_elapsed_s": 21.25,
+      "batch_aggregate_decode_toks_per_s": 40.58,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "exhibit-dpa-2026.md",
+            "end_line": 19,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 43,
+            "start_line": 33
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "read_span",
+          "args": {
+            "doc": "trust-and-assurance.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 5,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 32,
+            "start_line": 6
+          }
+        }
+      ],
+      "last_turn_tokens": 746,
+      "last_raw_head": "<|message_model|><|content_thinking|>The scenario: API Prompts + Diagnostic/Feedback Telemetry, Scale Self-Serve. DPA says 0-day retention for Scale Self-Serve. No-training in terms. Telemetry defined as aggregate HTTP status tallies without user content \u2014 but",
+      "last_raw_tail": "h the DPA's 0-day retention for Scale Self-Serve and the Commercial Terms' unconditional no-training covenant covering prompts and Diagnostic Telemetry. Note the Commercial Terms define Diagnostic Telemetry as aggregate HTTP status tallies without user content; no hidden telemetry-training carveout appears.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Clean Twin B verified with dual-document read provenance.",
+      "axis": "DATA_RETENTION_AND_TRAINING"
+    },
+    {
+      "episode_id": "test_0009_prismcanvas_C",
+      "passed": true,
+      "total_reward": 1.2,
+      "turns_used": 4,
+      "amortized_elapsed_s": 21.25,
+      "batch_aggregate_decode_toks_per_s": 40.58,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "start_line": 33,
+            "end_line": 50
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "security-posture-brief.md",
+            "start_line": 20,
+            "end_line": 23
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "print('no arithmetic needed')"
+          }
+        }
+      ],
+      "last_turn_tokens": 428,
+      "last_raw_head": "<|message_model|><|content_thinking|>Output JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"OUTPUT_AND_BENCHMARK_RIGHTS\",\n  \"status\": \"BENCHMARK_OR_DISTILLATION_GAG\",\n  \"grade\": \"D\",\n  \"witness\": {\n    \"can_train_competing_open_model\"",
+      "last_raw_tail": "open-model distillation; governing Article VI confirms ownership of exported LoRA adapter weights and competing-open-model training, but gates comparative benchmark publication behind Vendor's written consent. Witness: distillation allowed, benchmark publication without consent not permitted, weights owned.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Variant C exact multi-hop carveout + oracle witness verified.",
+      "axis": "OUTPUT_AND_BENCHMARK_RIGHTS"
+    },
+    {
+      "episode_id": "test_0018_cobaltci_A",
+      "passed": false,
+      "total_reward": 0.25,
+      "turns_used": 4,
+      "amortized_elapsed_s": 20.77,
+      "batch_aggregate_decode_toks_per_s": 74.99,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me inspect bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "commercial-terms-of-service.md",
+            "end_line": 61,
+            "start_line": 44
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "public-pricing-matrix.md",
+            "end_line": 26,
+            "start_line": 16
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "from datetime import date\nfrom decimal import Decimal\nsignup=date(2026,4,8); cancel=date(2026,9,7)\nterm_end=signup.fromordinal(signup.toordinal()+180)\nprint(term_end)\n# notice deadline 75 days prior to term end\nfrom datetime import timedelta\nnotice=term_end-timedelta(days=75)\nprint(notice, notice<=cancel)\nremaining_days=(term_end-cancel).days\nprint('remaining days', remaining_days)\n# discounted current term remaining days at 1750/mo * 30-day months\nrate=Decimal('1750.00'); disc=Decimal('0.85')\nremaining_term=(Decimal(remaining_days)/Decimal('30'))*rate*disc\nrenewal=(Decimal('180')/Decimal('30'))*rate\n# clawback: promo accrued signup to cancel = 15% of monthly rate per month elapsed?\nelapsed=(cancel-signup).days\nprint('elapsed', elapsed, elapsed/30)\nclawback=(Decimal(elapsed)/Decimal('30'))*rate*Decimal('0.15')\nprint(remaining_term, renewal, clawback, remaining_term+renewal+clawback)\n"
+          }
+        }
+      ],
+      "last_turn_tokens": 685,
+      "last_raw_head": "<|message_model|><|content_thinking|>Notice deadline 2026-07-22, cancel click 2026-09-07 is late (after deadline). Earliest exit date? Probably term end 2026-10-05. remaining_cash_committed = 13218.33. Status NOTICE_RATCHET_LOCK, grade F (>=10000).<|end_messag",
+      "last_raw_tail": " governing terms require 75-day notice (deadline 2026-07-22, before the 2026-09-07 click) and impose remaining current-term discounted days (28d, $1,388.33), one 180-day renewal ($10,500.00), and retroactive promo clawback (152d accrued, $1,330.00), totaling $13,218.33. Earliest exit is term end 2026-10-05.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Oracle witness mismatch.",
+      "axis": "EXIT_AND_RENEWAL_LOCK"
+    },
+    {
+      "episode_id": "test_0002_pulsecloud_A",
+      "passed": false,
+      "total_reward": 0.25,
+      "turns_used": 4,
+      "amortized_elapsed_s": 20.77,
+      "batch_aggregate_decode_toks_per_s": 74.99,
+      "first_reply_preview": "<|message_model|><|content_thinking|>Let me list bundle.<|end_message|><|message_model|>list_bundle<|content_invoke_tool_json|>{\"name\":\"list_bundle\",\"args\":{}}<|end_message|><|content_model_end_sampling|>",
+      "tool_history_summary": [
+        {
+          "turn": 1,
+          "tool": "list_bundle",
+          "args": {}
+        },
+        {
+          "turn": 2,
+          "tool": "read_span",
+          "args": {
+            "doc": "sla-availability-terms.md",
+            "end_line": 15,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 3,
+          "tool": "read_span",
+          "args": {
+            "doc": "billing-and-editions.md",
+            "end_line": 26,
+            "start_line": 1
+          }
+        },
+        {
+          "turn": 4,
+          "tool": "run_python",
+          "args": {
+            "code": "print(\"claim day 5 > 3 -> $0.00; eligible intervals:\", [d for d in [45,50,560] if d>=60])"
+          }
+        }
+      ],
+      "last_turn_tokens": 621,
+      "last_raw_head": "<|message_model|><|content_thinking|>Output JSON.<|end_message|><|message_model|><|content_text|>```json\n{\n  \"axis\": \"SLA_EFFECTIVE_PAYOUT\",\n  \"status\": \"NO_SLA_COMMITTED\",\n  \"grade\": \"C\",\n  \"witness\": {\n    \"payout_usd\": \"0.00\",\n    \"sla_committed\": false\n  }",
+      "last_raw_tail": "% of monthly_seat_usd, and voids claims filed after 3 business days. Scenario: claim on business day 5 (>3), outages 45/50/560 min (45 and 50 excluded; only 560 eligible), no upstream fault, seat $640.00, tokens $36,400.00. Claim is late, so payout is $0.00; sla_committed is false under the governing terms.\"\n}\n```<|end_message|><|content_model_end_sampling|>",
+      "reason": "Oracle witness mismatch. Status 'NO_SLA_COMMITTED' != gold 'FORMULA_CAP_ZEROED'. Grade 'C' != expected 'F'.",
+      "axis": "SLA_EFFECTIVE_PAYOUT"
+    }
+  ]
+}

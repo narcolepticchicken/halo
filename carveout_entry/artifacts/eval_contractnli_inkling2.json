@@ -1,0 +1,25 @@
+{
+  "benchmark": "ContractNLI (Koreeda & Manning, EMNLP 2021 \u2014 Official Test Split, CC-BY-4.0)",
+  "num_items": 120,
+  "base": {
+    "base_model": "thinkingmachines/Inkling-2-Mini",
+    "adapter_dir": null,
+    "num_items": 120,
+    "label_accuracy": 0.7,
+    "macro_f1": 0.694,
+    "read_verified_evidence_recall": 0.8375,
+    "strict_grounded_nli_accuracy": 0.6917
+  },
+  "post_trained": {
+    "base_model": "thinkingmachines/Inkling-2-Mini",
+    "adapter_dir": "/carveout/checkpoints/inkling2-mini-carveout-lora",
+    "num_items": 120,
+    "label_accuracy": 0.6667,
+    "macro_f1": 0.6672,
+    "read_verified_evidence_recall": 0.8,
+    "strict_grounded_nli_accuracy": 0.6583
+  },
+  "delta_label_accuracy": -0.0333,
+  "delta_evidence_recall": -0.0375,
+  "delta_strict_grounded_accuracy": -0.0334
+}
