@@ -1,22 +1,35 @@
 """Offline dataset preparation: tokenize, optionally pack, then save or shard the artifact beside its stamp."""
 
+import json
 import logging
 import os
 from dataclasses import asdict
 from typing import Any
 
+import pyarrow as pa
+import pyarrow.ipc as pa_ipc
 from datasets import Dataset, DatasetDict
+from datasets.table import InMemoryTable
 
 from halo.data.chat_render import resolve_final_turn_closers
 from halo.data.pipeline.coordinated_map import coordinated_pack, resolve_map_num_proc
 from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig, is_chat_bake
 from halo.data.preprocessed.shard_index import SHARD_INDEX_FILE, ShardIndex, ShardInfo, write_stamped_sidecar
-from halo.data.preprocessed.tokenization import resolve_label_eos_token_ids, tokenize_dataset, tokenize_vlm_dataset
+from halo.data.preprocessed.text_corpus_bake import bake_packed_text_split, can_bake_packed_text_natively
+from halo.data.preprocessed.tokenization import (
+    is_default_coordinated_map,
+    resolve_label_eos_token_ids,
+    tokenize_dataset,
+    tokenize_vlm_dataset,
+)
 from halo.data.sources.paths import METADATA_FILE, eval_split_name
 from halo.data.vlm_detection import carried_image_columns
 from halo.model_loading.tokenizer_setup import resolve_tokenizer
 
 logger = logging.getLogger(__name__)
+
+_DEFAULT_TOKENIZE_DATASET = tokenize_dataset
+_DEFAULT_COORDINATED_PACK = coordinated_pack
 
 
 def shard_dataset(
@@ -129,6 +142,14 @@ def _tokenize_splits(
     for split, split_data in splits.items():
         if split_data is None:
             continue
+        if (
+            tokenize_dataset is _DEFAULT_TOKENIZE_DATASET
+            and coordinated_pack is _DEFAULT_COORDINATED_PACK
+            and is_default_coordinated_map()
+            and can_bake_packed_text_natively(split_data, tokenizer_or_processor, config)
+        ):
+            tokenized[split] = bake_packed_text_split(split_data, tokenizer_or_processor, config, split)
+            continue
         rows = tokenize(split_data, tokenizer_or_processor, config, split, eos_token_ids=eos_token_ids)
         if config.pack_sequences:
             rows = coordinated_pack(
@@ -160,6 +181,48 @@ def _has_pixel_values(tokenized: dict[str, Dataset], config: PreprocessingConfig
     return has_pixels
 
 
+def _save_unsharded_in_memory_fast(splits: dict[str, Dataset], output_dir: str) -> bool:
+    """Write unsharded in-memory Arrow splits directly in standard HF ``datasets.save_to_disk`` format."""
+    if not splits or any(not isinstance(ds._data, InMemoryTable) or ds._indices is not None for ds in splits.values()):
+        return False
+    for ds in splits.values():
+        if ds.features is None:
+            return False
+        for feat in ds.features.values():
+            if type(feat).__name__ in {"Image", "Audio"}:
+                return False
+
+    with open(os.path.join(output_dir, "dataset_dict.json"), "w", encoding="utf-8") as fh:
+        json.dump({"splits": list(splits.keys())}, fh)
+
+    for split_name, ds in splits.items():
+        split_dir = os.path.join(output_dir, split_name)
+        os.makedirs(split_dir, exist_ok=True)
+        table = ds._data.table
+        hf_meta = json.dumps({"info": {"features": ds.features.to_dict()}}).encode("utf-8")
+        schema = table.schema.with_metadata({**(table.schema.metadata or {}), b"huggingface": hf_meta})
+        arrow_name = "data-00000-of-00001.arrow"
+        with (
+            pa.OSFile(os.path.join(split_dir, arrow_name), "wb") as sink,
+            pa_ipc.new_stream(sink, schema) as writer,
+        ):
+            for batch in table.to_batches():
+                writer.write_batch(batch)
+        ds.info.write_to_directory(split_dir)
+        state = {
+            "_data_files": [{"filename": arrow_name}],
+            "_fingerprint": ds._fingerprint,
+            "_format_columns": None,
+            "_format_kwargs": {},
+            "_format_type": None,
+            "_output_all_columns": False,
+            "_split": split_name,
+        }
+        with open(os.path.join(split_dir, "state.json"), "w", encoding="utf-8") as fh:
+            json.dump(state, fh, indent=2)
+    return True
+
+
 def _write_artifact(
     splits: dict[str, Dataset], metadata: PreprocessedDatasetMetadata, config: PreprocessingConfig, output_dir: str
 ) -> dict[str, ShardIndex] | None:
@@ -174,7 +237,7 @@ def _write_artifact(
             shard_indices[split] = index
             write_stamped_sidecar(os.path.join(output_dir, split, SHARD_INDEX_FILE), index)
         _warn_on_shard_count_ceiling(shard_indices, config.num_shards)
-    else:
+    elif not _save_unsharded_in_memory_fast(splits, output_dir):
         # No shard index: every rank loads the whole dataset and its DataLoader splits by DP rank, at any DP size.
         DatasetDict(splits).save_to_disk(output_dir)
 

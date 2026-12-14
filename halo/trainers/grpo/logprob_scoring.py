@@ -21,15 +21,34 @@ from halo.distributed.context_parallel.ulysses_model import find_ulysses_model
 from halo.distributed.expert_parallel.deepep.capacity import bump_forward_generation
 from halo.distributed.tensor_parallel.hf_plan import plan_shards_param
 from halo.distributed.tensor_parallel.local_linears import runs_local_forward
+from halo.env import grpo_head_compaction_enabled, qwen3_packed_offline_grpo_enabled
+from halo.kernels.active_logprobs import active_linear_logprobs, active_token_logprobs
+from halo.kernels.varlen_flash_attention import supports_varlen_flash_attention
 from halo.model_loading.tokenizer_setup import resolve_tokenizer
-from halo.models.attention.selection import effective_attn_implementation
+from halo.models.attention.gpt_oss_sinks import holds_unneutralized_sinks
+from halo.models.attention.layout import compressed_layer_types, resolve_qk_v_head_dims
+from halo.models.attention.selection import (
+    effective_attn_implementation,
+    fa4_varlen_refusal,
+    is_flash_attn_implementation,
+)
+from halo.models.families.qwen3_attention import (
+    apply_qwen3_patches,
+    forward_with_qwen3_checkpoint_relax,
+)
 from halo.models.forward_capture import capturing_forward_outputs
+from halo.models.introspection.config_access import model_type_matches, text_config
 from halo.models.introspection.modality import config_declares_multimodality
 from halo.models.introspection.module_tree import embedding_module, find_module_path, hidden_state_backbone
 from halo.models.introspection.unwrapping import base_transformers_model
 from halo.models.moe.balancing import iter_balancing_routers
 from halo.models.moe.family_specs import attention_reads_row_positions
-from halo.models.segment_markers import segment_markers_for
+from halo.models.segment_markers import (
+    SegmentMarkers,
+    find_unmarked_sequence_mixer,
+    packing_isolation_is_measured,
+    segment_markers_for,
+)
 from halo.runtime.collectives import barrier
 from halo.runtime.consensus import rank_consensus
 from halo.runtime.ranks import is_global_main_process
@@ -43,6 +62,66 @@ logger = logging.getLogger(__name__)
 # Bytes per logit the full-logits loss forward holds at its peak: an fp32 plane, or the bf16 logits
 # plus the bf16 log-softmax TRL's selective_log_softmax saves for backward.
 FULL_LOGITS_BYTES_PER_LOGIT = 4
+_ACTIVE_LOGPROBS_SEQ_CHUNK = 4096
+_ACTIVE_LOGPROBS_MAX_TOKENS = 16384
+_logged_qwen3_packed_decisions: set[tuple[str, bool, str]] = set()
+
+
+def _qwen3_packed_decision(unwrapped_model, input_ids: torch.Tensor | None) -> tuple[bool, str, bool]:
+    """Return ``(enabled, reason, is_qwen3)`` for packed varlen active-completion Qwen3 GRPO scoring."""
+    config = getattr(unwrapped_model, "config", None)
+    if not model_type_matches(config, "qwen3"):
+        return False, "model_type is not qwen3", False
+    if not qwen3_packed_offline_grpo_enabled():
+        return False, "HALO_QWEN3_PACKED_OFFLINE_GRPO=0", True
+    if input_ids is not None and not input_ids.is_cuda:
+        return False, "input_ids is not on CUDA", True
+    if not torch.cuda.is_available():
+        return False, "CUDA unavailable", True
+    embed = embedding_module(unwrapped_model, "input")
+    weight = getattr(embed, "weight", None)
+    if weight is None or not weight.is_cuda:
+        return False, "model weights are not on CUDA", True
+    if compressed_layer_types(config):
+        return False, "compressed_layer_types present", True
+    if not packing_isolation_is_measured(config):
+        return False, "packing_isolation_is_measured=False", True
+    if find_unmarked_sequence_mixer(config) is not None:
+        return False, "unmarked sequence mixer present", True
+    if find_ulysses_model(unwrapped_model) is not None:
+        return False, "Ulysses context parallelism active", True
+    if holds_unneutralized_sinks(unwrapped_model):
+        return False, "unneutralized attention sinks present", True
+    tower = text_config(config)
+    if unwrapped_model.training and getattr(tower, "attention_dropout", 0.0):
+        return False, "training with attention_dropout > 0", True
+    attn_impl = effective_attn_implementation(config)
+    if is_flash_attn_implementation(attn_impl):
+        if attn_impl == "flash_attention_4" and (refusal := fa4_varlen_refusal(config)) is not None:
+            return False, f"flash_attention_4 varlen refused ({refusal})", True
+        return True, f"attn_implementation={attn_impl}", True
+    if attn_impl != "sdpa":
+        return False, f"unsupported attn_implementation={attn_impl!r}", True
+    head_dim = resolve_qk_v_head_dims(config)[0]
+    if not supports_varlen_flash_attention(weight.dtype, head_dim, device=weight.device):
+        return False, f"varlen FlashAttention unsupported for dtype={weight.dtype}, head_dim={head_dim}", True
+    apply_qwen3_patches()
+    return True, f"attn_implementation=sdpa, dtype={weight.dtype}, head_dim={head_dim}", True
+
+
+def supports_qwen3_packed_offline_grpo(unwrapped_model, input_ids: torch.Tensor | None = None) -> bool:
+    """Whether ``qwen3`` rows can share one flattened varlen backbone pass with per-row ``position_ids`` restarting
+    at 0 and active-completion head projection."""
+    enabled, reason, is_qwen3 = _qwen3_packed_decision(unwrapped_model, input_ids)
+    config = getattr(unwrapped_model, "config", None)
+    model_type = str(getattr(config, "model_type", None))
+    key = (model_type, enabled, reason)
+    if key not in _logged_qwen3_packed_decisions:
+        _logged_qwen3_packed_decisions.add(key)
+        if is_qwen3 and is_global_main_process():
+            state = "enabled" if enabled else "skipped"
+            logger.info(f"Packed varlen Qwen3 GRPO scoring {state} for model_type={model_type}: {reason}")
+    return enabled
 
 
 class RowSpan(IntEnum):
@@ -127,6 +206,8 @@ def dense_row_spans(
 
 
 def _completion_window(parts: Sequence[torch.Tensor], width: int) -> torch.Tensor:
+    if len(parts) == 1 and parts[0].size(0) == width:
+        return parts[0].unsqueeze(0)
     return torch.stack([F.pad(part, (0, 0) * (part.dim() - 1) + (0, width - part.size(0))) for part in parts])
 
 
@@ -348,7 +429,9 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
         ``None``."""
         batch_size = batch_size or input_ids.size(0)
         head = self._head_projector(unwrapped_model)
-        if self._packs_microbatches and self.model.training:
+        if (self._packs_microbatches and self.model.training) or (
+            self._armed_completion_term is None and supports_qwen3_packed_offline_grpo(unwrapped_model, input_ids)
+        ):
             logps, entropies = self._packed_logps(
                 unwrapped_model, input_ids, attention_mask, logits_to_keep, compute_entropy, head
             )
@@ -398,7 +481,10 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
             raise RuntimeError("Packed micro-batches score no completion term for a loss that needs one.")
         spans, n_comps = self._row_spans_for(attention_mask, logits_to_keep)
         widths = [max(n_comp, 1) for n_comp in n_comps]
-        rows = build_packed_rows(input_ids, spans, widths, segment_markers_for(unwrapped_model.config))
+        markers = segment_markers_for(unwrapped_model.config)
+        if not markers.cu_seq_lens and supports_qwen3_packed_offline_grpo(unwrapped_model, input_ids):
+            markers = SegmentMarkers(seq_idx=markers.seq_idx, cu_seq_lens=True)
+        rows = build_packed_rows(input_ids, spans, widths, markers)
         hidden = self._packed_hidden_state(unwrapped_model, rows)
         completion_ids = self._scored_targets(input_ids[:, -logits_to_keep:], slice(None))
         targets = torch.cat([row_ids[:width] for row_ids, width in zip(completion_ids, widths, strict=True)])
@@ -412,14 +498,152 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
         """Hidden states at the rows' scored positions, from one backbone call under one EP capacity scope."""
         bump_forward_generation()
         backbone = hidden_state_backbone(unwrapped_model)
-        hidden = backbone(
-            input_ids=rows.input_ids,
-            attention_mask=None,
-            position_ids=rows.position_ids,
-            use_cache=False,
-            **rows.kwargs,
-        ).last_hidden_state
+        hidden = forward_with_qwen3_checkpoint_relax(
+            unwrapped_model,
+            int(rows.input_ids.shape[1]),
+            lambda: (
+                backbone(
+                    input_ids=rows.input_ids,
+                    attention_mask=None,
+                    position_ids=rows.position_ids,
+                    use_cache=False,
+                    **rows.kwargs,
+                ).last_hidden_state
+            ),
+        )
         return hidden[0, rows.hidden_index]
+
+    def _single_row_active_completion_logps_impl(
+        self,
+        unwrapped_model,
+        head: HeadProjector,
+        input_ids: torch.Tensor,
+        span: tuple[int, int],
+        n_comp: int,
+        logits_to_keep: int,
+    ) -> torch.Tensor | None:
+        """Zero-copy single-row active trimming path when ``B == 1`` and prompt precedes completion cleanly."""
+        start, end = span
+        seq_len = int(input_ids.shape[1])
+        width = max(n_comp, 1)
+        active_len = end - start
+        comp_start_in_active = (seq_len - logits_to_keep) - start
+        pred_start = comp_start_in_active - 1
+        pred_end = pred_start + width
+        if pred_start < 0 or pred_end > active_len:
+            return None
+        if n_comp > 0 and end != seq_len - logits_to_keep + n_comp:
+            return None
+        if n_comp == 0 and end != seq_len - logits_to_keep:
+            return None
+
+        bump_forward_generation()
+        backbone = hidden_state_backbone(unwrapped_model)
+        active_ids = input_ids if (start == 0 and end == seq_len) else input_ids[:, start:end]
+        targets = self._scored_targets(input_ids[:, -logits_to_keep:], slice(None))[0, :width]
+
+        def _forward_single_row() -> torch.Tensor:
+            hidden_all = backbone(
+                input_ids=active_ids,
+                attention_mask=None,
+                position_ids=None,
+                use_cache=False,
+            ).last_hidden_state
+            hidden = hidden_all[0, pred_start:pred_end, :].contiguous()
+            if targets.dim() > 1 or hidden.shape[0] > _ACTIVE_LOGPROBS_MAX_TOKENS:
+                lp, _ = head.logprobs(head.head_inputs(hidden), targets, self.temperature, False)
+                return lp
+            return self._project_active_token_logps(head, hidden, targets)
+
+        logps = forward_with_qwen3_checkpoint_relax(unwrapped_model, active_len, _forward_single_row)
+        return _completion_window((logps,), logits_to_keep)
+
+    def _packed_active_completion_logps(self, model, input_ids, attention_mask, logits_to_keep):
+        """Score active completion tokens via one packed varlen backbone pass and active-token head projection."""
+        unwrapped = self.accelerator.unwrap_model(model)
+        return self._chunked_forward_redirection(
+            model,
+            unwrapped,
+            self._packed_active_completion_logps_impl,
+            unwrapped,
+            input_ids,
+            attention_mask,
+            logits_to_keep,
+        )
+
+    def _packed_active_completion_logps_impl(self, unwrapped_model, input_ids, attention_mask, logits_to_keep):
+        head = self._head_projector(unwrapped_model)
+        spans, n_comps = self._row_spans_for(attention_mask, logits_to_keep)
+        if input_ids.shape[0] == 1:
+            fast = self._single_row_active_completion_logps_impl(
+                unwrapped_model, head, input_ids, spans[0], n_comps[0], logits_to_keep
+            )
+            if fast is not None:
+                return fast
+        widths = [max(n_comp, 1) for n_comp in n_comps]
+        rows = build_packed_rows(input_ids, spans, widths, SegmentMarkers(cu_seq_lens=True))
+        completion_ids = self._scored_targets(input_ids[:, -logits_to_keep:], slice(None))
+        targets = torch.cat([row_ids[:width] for row_ids, width in zip(completion_ids, widths, strict=True)])
+        bump_forward_generation()
+        backbone = hidden_state_backbone(unwrapped_model)
+
+        def _forward_packed_rows() -> torch.Tensor:
+            hidden_all = backbone(
+                input_ids=rows.input_ids,
+                attention_mask=None,
+                position_ids=rows.position_ids,
+                use_cache=False,
+                **rows.kwargs,
+            ).last_hidden_state
+            hidden = hidden_all[0, rows.hidden_index]
+            if targets.dim() > 1 or hidden.shape[0] > _ACTIVE_LOGPROBS_MAX_TOKENS:
+                lp, _ = head.logprobs(head.head_inputs(hidden), targets, self.temperature, False)
+                return lp
+            return self._project_active_token_logps(head, hidden, targets)
+
+        logps = forward_with_qwen3_checkpoint_relax(
+            unwrapped_model, int(rows.input_ids.shape[1]), _forward_packed_rows
+        )
+        return _completion_window(logps.split(widths), logits_to_keep)
+
+    def _project_active_token_logps(
+        self, head: HeadProjector, hidden: torch.Tensor, targets: torch.Tensor
+    ) -> torch.Tensor:
+        inputs = head.head_inputs(hidden)
+        compact = (
+            grpo_head_compaction_enabled()
+            and torch.is_grad_enabled()
+            and type(head) is HeadProjector
+            and not head.adapters
+            and head.bias is None
+            and head.transform.logit_scale is None
+            and head.transform.softcap is None
+            and (hidden.requires_grad or head.weight.requires_grad)
+            # Leave autocast's cached parameter cast shared across chunks when the head needs conversion.
+            and (
+                not torch.is_autocast_enabled(hidden.device.type)
+                or head.weight.dtype == torch.get_autocast_dtype(hidden.device.type)
+            )
+            and not torch.compiler.is_compiling()
+            and not (hidden.is_cuda and torch.cuda.is_current_stream_capturing())
+        )
+
+        def project(rows, labels):
+            if compact:
+                return active_linear_logprobs(rows[0], head.weight, labels, self.temperature)
+            logits = head.project(*rows)
+            if self.temperature != 1.0:
+                logits = logits / self.temperature
+            return active_token_logprobs(logits, labels)
+
+        n_tokens = hidden.shape[0]
+        if n_tokens <= _ACTIVE_LOGPROBS_SEQ_CHUNK:
+            return project(inputs, targets)
+        parts = []
+        for start in range(0, n_tokens, _ACTIVE_LOGPROBS_SEQ_CHUNK):
+            end = min(start + _ACTIVE_LOGPROBS_SEQ_CHUNK, n_tokens)
+            parts.append(project(tuple(inp[start:end] for inp in inputs), targets[start:end]))
+        return torch.cat(parts, dim=0)
 
     def _row_spans_for(self, attention_mask, logits_to_keep) -> tuple[list[tuple[int, int]], list[int]]:
         """:func:`dense_row_spans` of the whole batch, the spans a caller gave (:meth:`_scoring_with_row_spans`), or the

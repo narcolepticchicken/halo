@@ -3,17 +3,23 @@ EP/TP/FSDP/PP shards, and the primitives every clip path shares."""
 
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Callable
 
 import torch
 import torch.distributed as dist
 import torch.nn as nn
+import triton
+import triton.language as tl
 from torch.distributed.tensor import DTensor
 
 from halo.distributed.mesh import MeshDim, dp_group, mesh_dim_names, tp_group
 from halo.hardware import current_device
+from halo.optimizers.adamw_bf16 import tensor_program_slots
 from halo.trainers.parallelism.ep_layers import require_ep_config
+
+_NORM_TILE = 4096
 
 
 def require_l2(norm_type, path: str) -> None:
@@ -52,6 +58,56 @@ def local_grad_norm_sq(shards: list[torch.Tensor], *, device) -> torch.Tensor:
         return torch.zeros((), device=device, dtype=torch.float32)
     norms = torch._foreach_norm(shards, dtype=torch.float32)
     return torch.linalg.vector_norm(torch.stack(norms)).pow(2).to(device)
+
+
+@triton.jit
+def _grad_sum_squares_kernel(base, metadata, slots, partials, TILE: tl.constexpr):
+    pid = tl.program_id(0)
+    row = tl.load(slots + pid) * 3
+    offset = tl.multiple_of(tl.load(metadata + row), 8)
+    size = tl.load(metadata + row + 1)
+    first = tl.load(metadata + row + 2)
+    start = (pid - first) * TILE
+    indices = start + tl.arange(0, TILE)
+    # A ragged tail mask on every load would prevent vectorization of all the full tiles.
+    if start + TILE <= size:
+        g = tl.load(base + offset + indices, eviction_policy="evict_first").to(tl.float32)
+    else:
+        g = tl.load(base + offset + indices, mask=indices < size, other=0.0, eviction_policy="evict_first").to(
+            tl.float32
+        )
+    tl.store(partials + pid, tl.sum(g * g, axis=0))
+
+
+@functools.lru_cache(maxsize=8)
+def _grad_norm_buffers(
+    ptrs: tuple[int, ...], numels: tuple[int, ...], device: torch.device, stream: torch.cuda.Stream | None
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Key by stream so each reduction finishes reading its scratch before the next launch overwrites it."""
+    rows = []
+    first = 0
+    for ptr, n in zip(ptrs, numels, strict=True):
+        rows.append(((ptr - ptrs[0]) // torch.bfloat16.itemsize, n, first))
+        first += triton.cdiv(n, _NORM_TILE)
+    metadata = torch.tensor(rows, dtype=torch.int64, device="cpu", pin_memory=device.type == "cuda")
+    slots = tensor_program_slots(numels, _NORM_TILE, device)
+    partials = torch.empty(slots.numel(), device=device, dtype=torch.float32)
+    return metadata.to(device, non_blocking=True), slots, partials
+
+
+def _tiled_grad_norm_sq(shards: list[torch.Tensor]) -> torch.Tensor:
+    """Read every aligned bf16 gradient once, reducing in fp32 without an atomic or a per-tensor square root."""
+    device = shards[0].device
+    stream = torch.cuda.current_stream(device) if device.type == "cuda" else None
+    metadata, slots, partials = _grad_norm_buffers(
+        tuple(g.data_ptr() for g in shards), tuple(g.numel() for g in shards), device, stream
+    )
+    _grad_sum_squares_kernel[(slots.numel(),)](shards[0], metadata, slots, partials, TILE=_NORM_TILE)
+    return partials.sum()
+
+
+def _uses_single_cuda_device(device: torch.device) -> bool:
+    return device.type == "cuda" and (not dist.is_initialized() or dist.get_world_size() == 1)
 
 
 def clip_coefficient(max_norm: float | torch.Tensor, total_norm: torch.Tensor) -> torch.Tensor:
@@ -111,6 +167,16 @@ class GradientClippingMixin:
             "Tensor-parallel", self._sync_tp_replicated_grads, defer_to_optimizer=False
         )
 
+    def _install_dense_clip(self) -> None:
+        """Dense / DP clip deferring gradient scaling into :class:`AdamWBF16` so the optimizer reads and writes grads
+        once instead of adding a full-model in-place ``_foreach_mul_`` pass."""
+        device = current_device()
+        if _uses_single_cuda_device(device):
+            _tiled_grad_norm_sq([torch.zeros(_NORM_TILE, device=device, dtype=torch.bfloat16)])
+        self.accelerator.clip_grad_norm_ = self._global_norm_clip(
+            "Dense", lambda _params: None, defer_to_optimizer=True
+        )
+
     def _install_qlora_clip(self) -> None:
         """Run the QLoRA DP average, a post-backward sweep, ahead of the norm, so every rank clips by the
         same coefficient instead of its own local one."""
@@ -162,6 +228,24 @@ class GradientClippingMixin:
         """COLLECTIVE. Each bucket reduces over the group that tiles its shards once. Every reduce is gated on config,
         never on which grads exist; under PP each is stage-scoped and the chain sum adds the disjoint stages."""
         device = current_device()
+        pp_chain_group = getattr(self, "_pp_chain_group", None)
+        if self._device_mesh is None and not self._fsdp_wrapped and self._ep_config is None and pp_chain_group is None:
+            shards = local_grad_shards(params)
+            if (
+                shards
+                and _uses_single_cuda_device(device)
+                and all(
+                    g.device == device
+                    and g.dtype == torch.bfloat16
+                    and g.is_contiguous()
+                    and g.numel()
+                    and g.data_ptr() % 16 == 0
+                    and not g.requires_grad
+                    for g in shards
+                )
+            ):
+                return _tiled_grad_norm_sq(shards).sqrt()
+            return local_grad_norm_sq(shards, device=device).sqrt()
         norm_sq = {
             name: local_grad_norm_sq(shards, device=device)
             for name, shards in self._bucket_grad_shards(params).items()

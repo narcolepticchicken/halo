@@ -8,7 +8,7 @@ Qwen3.5 / Qwen3.6 share the name prefix but use a different `Qwen3_5*` class hie
 
 ## Qwen3 dense
 
-Standard transformer with GQA, RoPE, SwiGLU MLP. Stock `Qwen3ForCausalLM`, no patching.
+`Qwen3ForCausalLM` uses GQA, RoPE and a SwiGLU MLP.
 
 - FSDP2 is the default under torchrun; under `accelerate launch` the `--config_file` decides.
 - TP runs HF's native `tp_plan="auto"`, which shards attention and MLP.
@@ -16,6 +16,68 @@ Standard transformer with GQA, RoPE, SwiGLU MLP. Stock `Qwen3ForCausalLM`, no pa
 - PP is registered for the dense family; the tie gate refuses the tied 0.6B, 1.7B and 4B checkpoints, and 8B and
   up split ([Pipeline Parallelism](../parallelism/pipeline-parallelism.md#model-support)).
 - LoRA runs under FSDP/DP and CP and is rejected at construction under TP ([PEFT](../optimization/peft.md#parallelism-compatibility)).
+
+### Offline GRPO
+
+On a single CUDA device, full bf16 fine-tuning with packed SDPA scoring can place Q, K and V in adjacent rows
+of one weight matrix and the gate and up projections in another. The trainer binds the original leaves before
+optimizer construction. Four linear calls cover each layer. Backward splits the two weight gradients by row,
+so parameter names, shapes and optimizer slots stay separate. The combined input gradients can round differently
+in bf16. Reconfigure the FP8 decoder after a move or restore that separates the weights.
+
+At batch size one, the trainer warms one layer and records dense forward and backward graphs at every
+multiple of 128 from 128 through 1,792 tokens when memory permits. Full FP8 also admits 2,304 on first use.
+Longer rows run eagerly at their actual length.
+A dense row uses causal SDPA unless dense FA3 is enabled. QK normalization, rotary products and SiLU
+keep the eager bf16 rounding points.
+
+Packed batches pass reset positions and cumulative sequence lengths to varlen FlashAttention.
+With packed capture enabled, the trainer admits up to 20 full-batch shapes. It warms capacities of
+320 to 640 tokens per sequence with synthetic offsets and records other shapes on first use.
+Rows with the same sequence count and token capacity share a graph regardless of the longest segment.
+Capacity is strictly above the real length. At batch size eight, setup covers 2,560, 3,072, 3,584,
+4,096, 4,608 and 5,120 tokens. The largest capacity is 6,144. Partial batches and batches of 6,144
+tokens or more run eagerly.
+Each packed replay copies the current offsets and puts padding in its own causal segment. Both layouts
+return only real tokens and zero the output gradient on padding. The reduction shape can affect bf16 rounding.
+
+One stream runs each forward and its single backward before reusing the pool and matrix gradients.
+Retained gradients, accumulation and changes to the allowed SDPA backends use eager operations.
+Single tokens, explicit masks and layer hooks use the model's own loop. The direct training path recomputes
+checkpointed layers eagerly with the same forward kernels.
+Disable CUDA graphs for repeated backward through one forward.
+
+The plain language model head scores all active tokens. The objective applies the scheduled negative-advantage
+floor and the usual loss denominator. Backward uses the resulting nonzero log-probability gradients to select
+rows for the softmax derivative and both head products. It scatters the hidden gradient into a zero-filled
+tensor, leaving the decoder's sequence intact. Selecting the live count synchronizes once per chunk on CUDA.
+Set `HALO_GRPO_HEAD_COMPACTION=0` to compare against the original reduction shape.
+
+On Hopper SM90, eligible packed training batches use FP8 automatically and keep graph capture opt-in.
+For bf16 projections, `HALO_QWEN3_BWD_MLP_FP8=1` keeps all forward products
+in bf16 and quantizes only the gate/up and down projection backward products. Independent E4M3 scales cover
+128 output channels at a time for the input gradient and 128 tokens at a time for the weight gradient.
+The kernel sums the scaled partial products in fp32 before writing bf16 gradients.
+
+On Hopper SM90, `HALO_QWEN3_FP8_LINEAR=1` quantizes QKV, the attention output, gate/up and down projections.
+Each forward, input gradient and weight gradient uses E4M3 operands with one fp32 scale per row of the
+left operand and per column of the right. The weight gradient excludes padded activations from its scales.
+The outputs, gradients, parameters and optimizer state stay in bf16. Embeddings, the language model head,
+attention, norms, rotary embeddings and SiLU keep their usual precision.
+
+The decoder shares two FP8 copies of each projection across graph shapes, adding two bytes per weight
+plus the scales. Before the next forward after an optimizer step or a change to a leaf, it reduces both
+axes together and writes both layouts in one pass. Graph replay runs this refresh separately from the
+decoder forward and backward. Backward reads the output gradient twice. The first kernel finds partial
+maxima along both axes. The second computes the scales and writes both FP8 layouts. Only the transposed
+layout excludes the dense graph's padding. The activation transpose uses one kernel through 1,024 rows
+and a split reduction above that.
+
+The FP8 path needs a trainable bf16 stack with contiguous projection widths divisible by 16 and direct decoder
+dispatch. It supports one dense row or a packed batch with explicit segments. When any layer still uses
+checkpointing, the decoder runs eagerly and recomputes those layers in the same precision during backward.
+An explicit FP8 request raises on an unsupported stack. Check loss agreement for each precision and layout.
+See the [Qwen3 environment switches](../reference/configuration-reference.md#environment-variables).
 
 ### Configs
 

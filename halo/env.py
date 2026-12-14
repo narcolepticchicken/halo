@@ -123,6 +123,91 @@ def weight_sync_gather_ahead() -> int:
     return env_non_negative_int("HALO_WEIGHT_SYNC_GATHER_AHEAD", 1)
 
 
+def qwen3_packed_offline_grpo_enabled() -> bool:
+    """Whether ``OfflineGRPOTrainer`` packs ``qwen3`` batches into one varlen pass and scores active completions."""
+    return env_flag("HALO_QWEN3_PACKED_OFFLINE_GRPO", True)
+
+
+def qwen3_fused_qk_rope_enabled() -> bool:
+    """Whether ``Qwen3Attention`` runs the fused fp32 Triton QK-RMSNorm + split-half RoPE kernel on CUDA."""
+    return env_flag("HALO_QWEN3_FUSED_QK_ROPE", True)
+
+
+def qwen3_fused_layers_enabled() -> bool:
+    """Whether Qwen3 uses fused RMSNorm and SwiGLU on CUDA."""
+    return env_flag("HALO_QWEN3_FUSED_LAYERS", True)
+
+
+def qwen3_compiled_layer_enabled() -> bool:
+    """Whether unpadded single-sequence Qwen3 decoder layers use ``torch.compile(..., dynamic=True)`` on CUDA."""
+    return env_flag("HALO_QWEN3_COMPILED_LAYER", True)
+
+
+def qwen3_compiled_decoder_enabled() -> bool:
+    """Whether offline GRPO dispatches the Qwen3 decoder stack directly."""
+    return env_flag("HALO_QWEN3_COMPILED_DECODER", True)
+
+
+def qwen3_cuda_graph_enabled() -> bool:
+    """Capture the dense or packed Qwen3 decoder and its backward on CUDA."""
+    return env_flag("HALO_QWEN3_CUDA_GRAPH", True)
+
+
+def qwen3_packed_cuda_graph_enabled(*, fp8: bool = False) -> bool:
+    """Capture packed Qwen3 offline GRPO by default when the decoder uses explicit FP8."""
+    return env_flag("HALO_QWEN3_PACKED_CUDA_GRAPH", fp8)
+
+
+def qwen3_fp8_linear_enabled() -> bool:
+    """Request FP8 for all four Qwen3 projections. Configuration checks the device and layout."""
+    return env_flag("HALO_QWEN3_FP8_LINEAR", False)
+
+
+def qwen3_packed_fp8_linear_enabled() -> bool:
+    """Use Hopper SM90 rowwise FP8 on multi-sequence packed batches when HALO_QWEN3_FP8_LINEAR is unset."""
+    return env_flag("HALO_QWEN3_PACKED_FP8_LINEAR", True)
+
+
+def qwen3_bwd_mlp_fp8_enabled() -> bool:
+    """Request partitioned FP8 products only in Qwen3 MLP backward."""
+    return env_flag("HALO_QWEN3_BWD_MLP_FP8", False)
+
+
+def qwen3_graph_diag_enabled() -> bool:
+    """Log decoder graph usage, checkpoint relaxation and active head gradient counts."""
+    return env_flag("HALO_QWEN3_GRAPH_DIAG", False)
+
+
+def grpo_head_compaction_enabled() -> bool:
+    """Skip active-token head backward rows with a zero incoming log-probability gradient."""
+    return env_flag("HALO_GRPO_HEAD_COMPACTION", True)
+
+
+def qwen3_cpp_wrapper_enabled() -> bool:
+    """Whether compiled dense Qwen3 decoder layers use Inductor's C++ GPU wrapper to trim Python dispatch."""
+    return env_flag("HALO_QWEN3_CPP_WRAPPER", True)
+
+
+def qwen3_auto_checkpoint_relax_enabled() -> bool:
+    """Whether Qwen3 relaxes layer checkpointing when CUDA free VRAM safely accommodates activations."""
+    return env_flag("HALO_QWEN3_AUTO_CHECKPOINT_RELAX", True)
+
+
+def qwen3_fa3_enabled() -> bool:
+    """Whether Qwen3 attention and varlen kernels dispatch to Hopper FlashAttention-3 on SM90 CUDA."""
+    return env_flag("HALO_QWEN3_FA3", True)
+
+
+def qwen3_fa3_dense_enabled() -> bool:
+    """Whether dense single-sequence compiled Qwen3 layers dispatch to FA3 instead of Inductor SDPA."""
+    return env_flag("HALO_QWEN3_FA3_DENSE", False)
+
+
+def qwen3_fa3_varlen_compile_enabled() -> bool:
+    """Whether packed varlen Qwen3 layers dispatch through compiled pure-PyTorch FA3 layer wrapper."""
+    return env_flag("HALO_QWEN3_FA3_VARLEN_COMPILE", False)
+
+
 def watchdog_bounded_seconds() -> float:
     """Longest a rank may block in one rollout call, since every peer waits at the next collective."""
     return nccl_timeout().total_seconds() * WATCHDOG_WARN_FRACTION

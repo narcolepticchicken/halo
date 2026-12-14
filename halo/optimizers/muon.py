@@ -256,6 +256,9 @@ class Muon(DeviceStepSkipMixin, UpstreamMuon):
         """Upstream serializes only ``self.state``, which would drop the AdamWBF16 moments on resume."""
         sd = super().state_dict()
         if self.scalar_optimizer is not None:
+            # The combined groups bypass AdamWBF16.state_dict(), including its removal of derived indices.
+            for group in sd["param_groups"]:
+                group.pop("_halo_param_indices", None)
             index = {id(p): i for i, p in enumerate(p for g in self.param_groups for p in g["params"])}
             for p, st in self.scalar_optimizer.state.items():
                 sd["state"][index[id(p)]] = st
@@ -269,6 +272,8 @@ class Muon(DeviceStepSkipMixin, UpstreamMuon):
             live.update({k: v for k, v in saved.items() if k != "params"})
         if self.scalar_optimizer is None:
             return
+        if isinstance(self.scalar_optimizer, AdamWBF16):
+            self.scalar_optimizer.refresh_param_indices()
         scalar_ids = {id(p) for g in self.scalar_optimizer.param_groups for p in g["params"]}
         for p in [p for p in self.state if id(p) in scalar_ids]:
             self.scalar_optimizer.state[p] = self.state.pop(p)

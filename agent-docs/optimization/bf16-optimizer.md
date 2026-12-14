@@ -31,11 +31,17 @@ A resumed run restores `step` with the optimizer state, so it rounds exactly as 
 
 ## Fused launch
 
-On sm_100 and sm_103 (B200, B300) one launch steps up to 256 bf16 parameters that share a device, dtypes and launch specialization, so a step costs a few launches whatever the parameter count. A launch goes out as soon as its 256 are collected, while the host builds the rest. On any other GPU, Hopper included, each launch steps one parameter. The optimizer's build line names the step the run's bf16 parameters take: `fused Triton step, up to 256 per launch`, `up to 1 per launch`, or `eager step` off CUDA.
+On Hopper and Blackwell the trainer groups up to 256 bf16 parameters that share a device, dtypes and launch specialization. Constructed directly without a launch width, the optimizer groups tensors on sm_100 and sm_103 and steps one tensor per launch elsewhere.
 
-A per-step table, copied to the device pinned and non-blocking, holds one row per tensor: its local-shard offsets, element count, scalars, seed and first program. Each program steps up to 16 consecutive 1024-element blocks of one tensor, which it finds by binary search over the first-program column (8 probes at the cap). The block's index within its tensor keys the Philox counter, so every element draws the noise a launch over its tensor alone would, and the result is bit-identical to stepping each tensor in its own launch.
+A dense group with a gradient on every parameter and a common step can reuse its launch tables. The optimizer checks tensor layouts, addresses and gradient alignment before reuse. It refreshes moved gradient offsets, step scalars and per-name seeds without retaining the gradients. A restore clears the tables. Sharded groups resolve their local tensors each step.
 
-Every launch on a device searches a table of that device's launch width and leaves its tensor count unspecialized, so the number of tensors in a launch selects no kernel variant. A step whose set of gradient-bearing tensors changes, such as an EP rank whose local experts get no tokens in a layer, compiles a variant mid-run only for a grad dtype, divisibility or clip/skip mode no earlier step launched.
+Each slot pins separate buffers for the fp32 scalars and int64 indices. One CUDA event protects the slot until both asynchronous copies finish.
+
+Each program finds its tensor by binary search over the first program indices in the table. On Hopper a launch with at least 128 tensors assigns up to 32 consecutive 1,024-element blocks per program. Other launches assign up to 16. The block index within its tensor keys the Philox counter, so changing the launch grouping preserves the rounding draws.
+
+On Hopper the kernel requests early cache eviction for the streaming weights, gradients and moments. The smaller launch tables keep their usual cache policy.
+
+The launch width stays fixed when the set of parameters with gradients changes. The kernel leaves the tensor count unspecialized. A change in gradient dtype, divisibility or clip/skip mode can select a different kernel variant.
 
 The kernel is capped at a lone launch's 32 registers, so an SM holds as many of its programs as of a lone launch's. Each tensor gets the specialization Triton's launcher would give it alone: whether its element count is a multiple of 16, and which of its four local tensors start 16-byte aligned. It therefore compiles to its lone launch's per-element code, with the same vector widths and register layout.
 
@@ -43,7 +49,9 @@ The compiled FMA association of an element depends on its register, so a launch 
 
 ## Clipping and skipping inside the step
 
-`defer_grad_scale(coef)` hands the step a device scalar that the kernel multiplies into each gradient as it reads it. The EP clip uses it in place of a `_foreach_mul_` over every gradient, whose fp32-scalar-on-bf16 form runs one unvectorized kernel per parameter. It does so whenever the optimizer exposes the hook and the optimizer's parameters with gradients are exactly the clipped ones. The gradients stay unscaled until the step, and `zero_grad` drops a scale no step consumed. So a `TrainerCallback.on_pre_optimizer_step`, which Hugging Face documents as running after clipping, sees the unclipped gradients. The reported `grad_norm` is the pre-clip norm either way.
+On one CUDA device the dense clip sums squared gradients in 4096-element tiles when all gradients are contiguous, 16-byte aligned bf16 tensors. Both the tile sums and the final reduction use fp32. The clip caches the tile-to-tensor map by ordered tile counts, device and stream. Each call refreshes the gradient addresses. Other layouts retain the existing norm reduction.
+
+`defer_grad_scale(coef)` hands the step a device scalar that the kernel multiplies into each gradient as it reads it. The dense and EP clips can defer scaling when the optimizer exposes the hook and its parameters with gradients are exactly the clipped ones. The gradients stay unscaled until the step, and `zero_grad` drops a scale no step consumed. A `TrainerCallback.on_pre_optimizer_step` then sees the unclipped gradients. The reported `grad_norm` is the pre-clip norm either way.
 
 `skip_next_step_if(flag)` (`halo/optimizers/step_skip.py`) hands the next step a 0-dim device bool. With the flag set, the fused kernel steps no block and the eager bf16 path keeps every old value. The fp32 path carries the flag in its own ops: decay factors of one, an infinite `eps` and the gradient selected to -0.0, one select per parameter. Its weights and moments keep their values, though a -0.0 weight can turn +0.0.
 

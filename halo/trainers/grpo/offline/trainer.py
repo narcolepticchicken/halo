@@ -13,8 +13,9 @@
 checkpoints them; CP owns token shards of the same rows, and every micro-batch divides by its share of the optimizer
 step's denominator."""
 
+import contextlib
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, Union
 
 import datasets
@@ -38,9 +39,11 @@ from trl.trainer.utils import disable_dropout_in_model, selective_log_softmax
 from halo.callbacks.variable_scheduler import VariableSchedulerCallback
 from halo.configs.grpo_offline import OfflineGRPOConfig
 from halo.data.collators.offline_grpo import (
+    OFFLINE_ROW_SPANS_KEY,
     REF_PER_TOKEN_LOGPS_COLUMN,
     OfflineGRPOCPDataCollatorWithPadding,
     OfflineGRPODataCollatorWithPadding,
+    validate_offline_row_spans,
 )
 from halo.distributed.context_parallel.sequence_chunks import cp_chunk_bounds, cp_sum_rows
 from halo.distributed.parallelism_config import ParallelismConfig
@@ -48,13 +51,14 @@ from halo.kernels.logprobs import LABEL_IGNORE_INDEX, loss_token_counts_per_row
 from halo.model_loading.parallel.frozen_models import place_and_freeze
 from halo.model_loading.parallel.peft_setup import peft_bf16_autocast, prepare_policy_model
 from halo.model_loading.parallel.whole_model import resolve_trainer_model
+from halo.models.families.qwen3_attention import configure_qwen3_offline
 from halo.models.introspection.context_window import is_bounded_length
 from halo.runtime.collectives import all_gather_cat
 from halo.runtime.ranks import is_global_main_process
 from halo.trainers.construction.training_args_overrides import keep_all_dataset_columns
 from halo.trainers.distributed_trainer import DistributedTrainerMixin
 from halo.trainers.full_logits_memory import LogitsWidth
-from halo.trainers.grpo.logprob_scoring import LogprobScoringMixin
+from halo.trainers.grpo.logprob_scoring import LogprobScoringMixin, supports_qwen3_packed_offline_grpo
 from halo.trainers.grpo.objective.advantages import GROUP_ADVANTAGE_METHODS
 from halo.trainers.grpo.objective.offline_loss import (
     LOSS_TYPES,
@@ -289,7 +293,19 @@ class OfflineGRPOTrainer(
         self._cache_group_ids(train_dataset, eval_dataset)
         self._configure_distributed_modes()
         self._reject_unreproducible_chunked_head()
-        self._verify_full_logits_fit(self._loss_logits_width())
+        if self._uses_packed_qwen3_active_logps(self.model):
+            unwrapped = self.accelerator.unwrap_model(self.model)
+            self._resolve_output_embedding(unwrapped)
+            if (
+                self.optimizer is None
+                and self.accelerator.num_processes == 1
+                and not self._accelerate_manages_fsdp
+                and not self.args.torch_compile
+                and self._scores_full_logits
+            ):
+                configure_qwen3_offline(unwrapped, batch_size=self.args.per_device_train_batch_size)
+        else:
+            self._verify_full_logits_fit(self._loss_logits_width())
         if self._precompute_reference:
             self.train_dataset = self._precompute_reference_logps(self.train_dataset, "training")
             if self.eval_dataset is not None:
@@ -343,6 +359,17 @@ class OfflineGRPOTrainer(
         with peft_bf16_autocast(self._peft_has_been_casted_to_bf16, self.accelerator.device):
             return self._compute_loss_inner(model, inputs, num_items_in_batch)
 
+    def _prepare_inputs(self, inputs):
+        if isinstance(inputs, Mapping) and OFFLINE_ROW_SPANS_KEY in inputs:
+            comp_mask = inputs.get("completion_attention_mask")
+            if (
+                isinstance(comp_mask, torch.Tensor)
+                and not comp_mask.is_cuda
+                and validate_offline_row_spans(inputs, comp_mask.size(1)) is None
+            ):
+                inputs = {k: v for k, v in inputs.items() if k != OFFLINE_ROW_SPANS_KEY}
+        return super()._prepare_inputs(inputs)
+
     def _compute_loss_inner(self, model, inputs, normalizer=None):
         """``normalizer`` is the train loop's share of the step's denominator; evaluation batches normalize alone."""
         if self.parallelism_config.is_cp_mode:
@@ -350,17 +377,25 @@ class OfflineGRPOTrainer(
         input_ids, attention_mask, logits_to_keep = self._joined_rows(inputs)
         completion_mask = inputs["completion_attention_mask"]
         advantages = inputs["advantage"]  # [B], pre-computed at tokenization (no gather needed)
-        logps = self._get_per_token_logps(model, input_ids, attention_mask, logits_to_keep)
+        precomputed_spans = validate_offline_row_spans(inputs, logits_to_keep)
+        scoring_with_spans = getattr(self, "_scoring_with_row_spans", None)
+        spans_ctx = (
+            scoring_with_spans(precomputed_spans)
+            if precomputed_spans is not None and scoring_with_spans is not None
+            else contextlib.nullcontext()
+        )
+        with spans_ctx:
+            logps = self._get_per_token_logps(model, input_ids, attention_mask, logits_to_keep)
 
-        ref_logps = None
-        if self.beta != 0.0:
-            if self._precompute_reference:
-                ref_logps = inputs.get(REF_PER_TOKEN_LOGPS_COLUMN)
-                if ref_logps is None:
-                    raise RuntimeError("Offline GRPO needs the checkpointed run-start reference on every row")
-            else:
-                with torch.no_grad(), self._reference_policy() as reference:
-                    ref_logps = self._get_per_token_logps(reference, input_ids, attention_mask, logits_to_keep)
+            ref_logps = None
+            if self.beta != 0.0:
+                if self._precompute_reference:
+                    ref_logps = inputs.get(REF_PER_TOKEN_LOGPS_COLUMN)
+                    if ref_logps is None:
+                        raise RuntimeError("Offline GRPO needs the checkpointed run-start reference on every row")
+                else:
+                    with torch.no_grad(), self._reference_policy() as reference:
+                        ref_logps = self._get_per_token_logps(reference, input_ids, attention_mask, logits_to_keep)
         per_token_loss, sample_values = self._token_objective(
             logps, advantages, ref_logps, self._live_min_log_prob
         )  # [B, T]
@@ -423,8 +458,21 @@ class OfflineGRPOTrainer(
         attention_mask = torch.cat([batch["prompt_attention_mask"], batch["completion_attention_mask"]], dim=1)
         return input_ids, attention_mask, completion_ids.size(1)
 
+    def _uses_packed_qwen3_active_logps(self, model, input_ids: torch.Tensor | None = None) -> bool:
+        pc = getattr(self, "parallelism_config", None)
+        if pc is not None and pc.is_cp_mode:
+            return False
+        if getattr(self, "_pp_runner", None) is not None:
+            return False
+        accelerator = getattr(self, "accelerator", None)
+        unwrapped = model if accelerator is None else accelerator.unwrap_model(model)
+        return supports_qwen3_packed_offline_grpo(unwrapped, input_ids)
+
     def _get_per_token_logps(self, model, input_ids, attention_mask, logits_to_keep):
         if self._scores_full_logits:
+            uses_packed = getattr(self, "_uses_packed_qwen3_active_logps", None)
+            if uses_packed is not None and uses_packed(model, input_ids):
+                return self._packed_active_completion_logps(model, input_ids, attention_mask, logits_to_keep)
             # +1 because the last logit (next-token pred) is excluded below.
             logits = model(
                 input_ids=input_ids, attention_mask=attention_mask, logits_to_keep=logits_to_keep + 1
@@ -494,9 +542,21 @@ class OfflineGRPOTrainer(
             return self._cp_score_reference_batch(batch)
         if self._pp_runner is not None:
             return self._pp_score_reference_batch(batch)
-        logps = self._get_per_token_logps(
-            self.ref_model if self.ref_model is not None else self.model, *self._joined_rows(batch)
+        input_ids, attention_mask, logits_to_keep = self._joined_rows(batch)
+        precomputed_spans = validate_offline_row_spans(batch, logits_to_keep)
+        scoring_with_spans = getattr(self, "_scoring_with_row_spans", None)
+        spans_ctx = (
+            scoring_with_spans(precomputed_spans)
+            if precomputed_spans is not None and scoring_with_spans is not None
+            else contextlib.nullcontext()
         )
+        with spans_ctx:
+            logps = self._get_per_token_logps(
+                self.ref_model if self.ref_model is not None else self.model,
+                input_ids,
+                attention_mask,
+                logits_to_keep,
+            )
         return [
             values[valid.bool()].float().cpu()
             for values, valid in zip(logps, batch["completion_attention_mask"], strict=True)

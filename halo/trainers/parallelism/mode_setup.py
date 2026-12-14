@@ -136,6 +136,8 @@ class ModeSetupMixin:
         elif self._accelerate_manages_wrap:
             reject_ep_layers_under_accelerate(self._ep_layers())
             self._log_accelerate_managed_wrap()
+            if getattr(self, "_bf16_optimizer", False) and not self._accelerate_manages_fsdp:
+                self._install_dense_clip()
         elif config.stage_world_size > 1:
             if has_packed_quantized_params(self.model):
                 self._install_qlora_grad_sync("data parallel")
@@ -146,6 +148,10 @@ class ModeSetupMixin:
                     excluded_params=self._fsdp_excluded_params(),
                     dp_replicate_size=config.dp_replicate_size,
                 )
+                if getattr(self, "_bf16_optimizer", False):
+                    self._install_dense_clip()
+        elif getattr(self, "_bf16_optimizer", False):
+            self._install_dense_clip()
         if mode and is_global_main_process():
             logger.info(f"✓ {mode} mode configured")
 
