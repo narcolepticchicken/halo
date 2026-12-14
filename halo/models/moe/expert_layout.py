@@ -76,12 +76,27 @@ class ExpertLayout:
             )
 
 
-def interleave_gate_up(gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
+def interleave_gate_up(
+    gate: torch.Tensor, up: torch.Tensor, *, out: torch.Tensor | None = None
+) -> torch.Tensor:
     """``[g0, u0, g1, u1, ...]`` along the last axis, for weights ``[E, H, M]`` and biases ``[E, M]`` alike."""
-    interleaved = torch.empty(*gate.shape[:-1], 2 * gate.shape[-1], device=gate.device, dtype=gate.dtype)
-    interleaved[..., ::2] = gate
-    interleaved[..., 1::2] = up
-    return interleaved
+    if gate.shape != up.shape:
+        raise ValueError(f"interleave_gate_up requires equal shapes, got {tuple(gate.shape)} and {tuple(up.shape)}")
+    target_shape = (*gate.shape[:-1], 2 * gate.shape[-1])
+    if out is not None:
+        if (
+            tuple(out.shape) != target_shape
+            or out.dtype != gate.dtype
+            or out.device != gate.device
+            or not out.is_contiguous()
+        ):
+            raise ValueError(
+                f"interleave_gate_up out mismatch: expected shape={target_shape}, dtype={gate.dtype}, "
+                f"device={gate.device} contiguous; got shape={tuple(out.shape)}, dtype={out.dtype}, device={out.device}"
+            )
+        torch.stack((gate, up), dim=-1, out=out.view(*gate.shape, 2))
+        return out
+    return torch.stack((gate, up), dim=-1).reshape(*target_shape)
 
 
 def split_interleaved_gate_up(interleaved: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
@@ -166,8 +181,8 @@ def to_hub_expert_tensors(
 
     hub = {
         "gate_up_proj": gate_up,
-        "down_proj": down,
         "gate_up_proj_bias": gate_up_bias,
         "down_proj_bias": tensors.get("down_proj_bias"),
+        "down_proj": down,
     }
     return {f"{prefix}{name}": tensor.to(device) for name, tensor in hub.items() if tensor is not None}

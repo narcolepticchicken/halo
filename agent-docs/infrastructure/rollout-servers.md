@@ -92,21 +92,93 @@ The push is **streamed**: an update is a sequence of declared chunks inside one 
 `/start_weight_update` … N × `/update_weights` … `/finish_weight_update` on vLLM (the last closes the
 layerwise-reload phase); N × `/update_weights_from_distributed` inside a `/begin_weight_update` …
 `/end_weight_update` session between `/pause_generation` and `/continue_generation` on SGLang. The
-forwarding rank stages one chunk on its sync GPU, not the model (~800 GB at 400B): packed, double-
-buffered buffers on vLLM, typed chunks on SGLang, each the size of its chunk. A chunk is cut before
-`HALO_WEIGHT_SYNC_CHUNK_MB` (1 GiB) is exceeded, and a larger tensor rides alone. A chunk staged in
+forwarding rank stages packed bytes on vLLM and typed tensors on SGLang. The default chunk budget
+is 1 GiB. A standalone vLLM client on CUDA can declare up to six such chunks together when
+`HALO_WEIGHT_SYNC_CHUNK_MB` is unset. A larger tensor rides alone. A chunk staged in
 pinned host memory instead crosses PCIe twice before the NIC sees it: 19–24 GB/s against 53–80 GB/s
 staged on the device (8× B300 nodes over EFA; the vLLM rate measured on vLLM 0.26.0, the SGLang rate
 measured on SGLang 0.5.17).
 
-The sync's expert gather delivers each layer to the forwarding rank alone, over the EP group's ring
-(`gather_cat_to_rank`: SUM-reduced byte windows, bit exact, one window on every other rank), so no other rank
-assembles a layer. A ring reduce moves about as many bytes per link as an all-gather; the gain is the absent assembly
-on peers, the skipped repeat in other EP groups and the overlap with the send. Under deferred DP the EP groups that do
+The sync's expert gather delivers each layer to the forwarding rank alone. With two ranks,
+`gather_cat_to_rank` copies the local shard and takes the peer's bytes by CUDA IPC or broadcast.
+Larger groups reduce byte windows over the ring. Under deferred DP the EP groups that do
 not hold the forwarding rank join no expert collective, and expert-TP shards still gather across their group. Layer
 k+1's gather is issued on a side stream before layer k is forwarded (`HALO_WEIGHT_SYNC_GATHER_AHEAD`, 1 by default, 0
 for strictly in turn), in the same collective order on every rank. Each layer ahead keeps one more assembled layer on
 the forwarding GPU. Gathered checkpoint saves keep the all-rank gather.
+
+On EP2 with interleaved experts, a standalone vLLM client learns the bank order from a completed
+push. For a bare model with standard traversal the trainer reuses the registration order and the
+bucket geometry of unchanged dense shards. It reads the current parameters, ties and buffer
+storages after every reshard. Replacing a module or changing the registered names invalidates the
+plan. A change in tensor names, order, shapes or dtypes requires a new HTTP body.
+
+vLLM closes a packed group after the tensor that takes it past the threshold, or at the end of the
+declaration. Two-rank BF16 online GRPO keeps the 1 GiB threshold. On GPT-OSS 20B the fused gate
+and up bank takes 1,012.5 MiB. Both biases still fit. The down bank brings the group to 1,519.28 MiB,
+so each of the 24 layers travels in one group. The receiver rotates through three buffers by default
+(`HALO_WEIGHT_SYNC_RECV_BUFFERS`). Allow extra space for transposes, replacement allocations and
+the dense weights.
+
+For direct whole-layer pushes with automatic sizing, two NCCL trainers on the same host
+can use CUDA IPC if both GPUs support peer access. Rank 0 allocates up to 16 slots in one
+CUDA allocation. It reserves the larger of the trainer's observed peak allocation and
+its current allocation plus two chunk budgets for dense weights. The IPC allocation stays live
+between pushes (about 23.7 GiB for 16 GPT-OSS 20B layers). The trainers exchange handles
+once per ring. Every push fills each slot again from the current weights.
+
+Rank 0 records a free event after the last broadcast that read the slot. Rank 1 waits on
+that event, copies its half on a private stream and records completion. Each host signals
+the other through the process group store after recording its event. Rank 0 waits for
+completion before sending the layer. A failed copy stops the push.
+
+If setup fails or a layer lacks a matching destination, both ranks use broadcasts for the
+gather. Without an IPC ring, online EP2 uses three, four or six slots as memory permits.
+Automatic pacing waits for the broadcast three layers back after startup. Setting
+`HALO_WEIGHT_SYNC_GATHER_AHEAD` selects the collective path with a fixed window.
+
+On a learned online EP2 push, the instance check and `/pause?mode=keep` start inside the sync
+before reshard. Both must succeed before `/start_weight_update` can unload weights. If the check
+fails during a pause, the client lifts the pause without opening a session.
+
+When the first layer ends on a group boundary and the dense tail fits, all ranks gather the
+dense weights after the first six expert gathers or the first full window, whichever comes
+first. The sender stages the dense tail. While HTTP startup runs, the direct path can fill
+the remaining IPC slots and finish exporting those layers. The first snapshot and startup must both succeed before
+the sender posts `/update_weights` and broadcasts in layer order.
+
+If the last expert group crosses the threshold on its own, the dense weights share the
+declaration. The sender queues them on the same stream as soon as it queues the last expert.
+For contiguous weights with unchanged export names, the sender packs the current shards
+straight into private buffers. On GPT-OSS 20B, the embedding and output head each exceed
+the threshold. The sender places the embedding between decoder blocks so it closes the
+first dense group and the head closes the second. The declaration and byte spans follow
+the same order. If either group would exceed twice the threshold or a decoder block would
+need splitting, the sender keeps registration order.
+
+The sender can reuse the buffers after the engine reply and the last CUDA reader. A short
+last group needs its own end of declaration, so the dense transfer waits for the expert reply.
+For direct whole layers, the ranks join the sender's verdict once at close. Split groups retain
+an extra check before close.
+
+With `HALO_WEIGHT_SYNC_TIMING_LOG=1`, `client_sender_slots` counts the slots and `client_sender_depth`
+gives the steady window for direct online EP2. `expert_peer_layers` counts layers sent by
+the peer through IPC. Just before the first declaration, `expert_prefill_issued` counts
+those already queued and `expert_prefill_ready` counts those ready on both halves.
+`ep_setup_cached` marks reuse of the registration
+order. The three parts of `ep_setup_ms` are `ep_setup_bind_ms`
+for binding live weights, `ep_setup_plan_ms` for choosing the export plan and `ep_setup_forwarder_ms`
+for building the sender's name and storage checks. On a push with `client_early_dense=1`, `dense_ms`
+measures the early dense gather and preparation. The trainer subtracts it from `ep_ms`.
+`client_prestage_dense_ms` measures packing separately. `client_direct_dense=1` marks a pack
+from the live shards. `client_first_snapshot_wait_ms` and `client_open_wait_ms` measure the host
+waits left before declaration. The identity and pause times overlap each other and the trainer's
+work. `client_identity_wait_ms` measures the wait for verification after pause.
+`expert_send_envelope_ms` includes the gaps between broadcasts. `finish_ms` includes work
+already queued on CUDA, so compare whole pushes with `total_ms`. Copied groups can incur a
+host wait (`expert_host_fence_ms`) inside `expert_pack_ms`.
+With `client_combined_update=1`, `expert_combined_ack_ms` includes any remaining wait for the
+dense send.
 
 The forwarding rank's peak during a sync is the assembled EP layer being sent (about 13 GB for one 397B
 layer, and the same again for the layer issued ahead), plus the snapshot of the chunk being sent and the engine path's
@@ -125,8 +197,8 @@ threads share the forwarding rank's GPU, NICs and process, so that fan-out costs
 each push at half of one server's rate. `rollout_sync_topology: single_group` sends each chunk once
 ([below](#one-group-over-every-server)), and `auto` picks it for a homogeneous fleet.
 
-**The quiesce spans the streaming.** It opens with the first full chunk and closes when the last
-lands, so a server stops serving for as long as the gather runs (minutes at 397B). Every push pauses all servers
+**The quiesce spans the streaming.** It usually opens with the first full chunk, earlier on the
+online EP2 path above. It closes after the last chunk lands. Every push pauses all servers
 together ([single vs multi-server](../training-methods/async-grpo/setup.md#multiple-servers-and-prefetch)).
 
 - **vLLM** is paused with `/pause?mode=keep`: in-flight generations (the prefetched rounds) freeze and

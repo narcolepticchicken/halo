@@ -72,6 +72,11 @@ length 4096, batch 1, GC on, Halo 1.1.0). The driver latches it at `cuInit`, so 
 before the process starts. It does not make the racy single-domain multi-group shape safe
 ([EP grouping](#ep-grouping-what-is-reliable)).
 
+On a single node with two trainer ranks, `scripts/training/grpo/online.py` sets eight connections
+before importing CUDA dependencies when the image supplies one or the variable is unset. This lets
+the expert gather and the [weight broadcast](rollout-servers.md#streaming-and-quiesce) use separate
+queues. The rollout server has its own process environment.
+
 These must agree across every rank of the job, because a divergence is a hang or a silent drift rather than a slow
 run:
 

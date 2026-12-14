@@ -59,9 +59,11 @@ Around the kernel sit the token permutation and, for expert-bias models (GptOss)
 
 PyTorch's default backward for a duplicate-valued gather is `index_add_`, whose bf16 kernel has no native atomic add and emulates one with a CAS loop that serializes under the duplicate-row contention. On a profiled gpt-oss-20b EP step that atomic scatter took about 20% of all GPU time and lengthened the DeepEP combine wait.
 
-Never let a duplicate-valued gather fall back to the default `index_add_` backward in a training forward. Both gathers route through custom autograd Functions that keep the gather forward and replace the backward: `MoEGatherPermute` and `MoEExpertBiasGather` (`halo/kernels/moe_permute.py`).
+Keep duplicate-valued gathers off the default `index_add_` backward. `MoEGatherPermute` handles token rows. For GPT-OSS biases the grouped path can use the cumulative expert offsets it already has for the GEMM.
 
-The bias gather, `MoEExpertBiasGather` in `EPGptOssMoELayer`'s grouped path, computes `grad_bias` as one GEMM, `onehot(eids)ᵀ @ grad_out`, accumulated in fp32 on the tensor cores for a bf16 bias. It takes no atomic and is more accurate than the bf16 atomic add.
+With fused GLU enabled on CUDA, `halo/kernels/moe_segmented_bias.py` assigns each expert enough 64-row tiles to cover its segment. Tile numbering uses the cumulative offsets on device, so an empty expert needs no host check. The SwiGLU backward writes one fp32 partial sum per tile for each trainable bias, using the same rounded gradients it sends to the GEMMs. One reduction finishes both biases without rereading either gradient matrix. The down projection sums its gradient over each expert's segment separately.
+
+Without the fused path, `MoEExpertBiasGather` in `halo/kernels/moe_permute.py` computes `grad_bias` as one GEMM, `onehot(eids)ᵀ @ grad_out`, accumulated in fp32 on the tensor cores for a bf16 bias.
 
 On that gpt-oss-20b EP step the atomic-free path runs about 5× faster than the default backward, and board power rises from about 34% to about 56% of the limit. Plain FSDP with grouped GEMM runs about 1.65× faster. The loss curve is identical.
 

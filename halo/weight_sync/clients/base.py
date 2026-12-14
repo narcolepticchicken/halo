@@ -3,6 +3,7 @@ The trainer joins as rank 0 and streams the gathered parameters in byte-bounded 
 
 import atexit
 import logging
+import os
 import socket
 import time
 from abc import ABC, abstractmethod
@@ -18,15 +19,28 @@ import urllib3
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from halo.env import env_positive_float
-from halo.weight_sync.chunking import WEIGHT_SYNC_CHUNK_BYTES, resolve_sync_device, snapshot_to_sync_device
-from halo.weight_sync.clients.server_calls import AsyncCall, announced_wait, wait_announced, wait_for_calls
+from halo.env import env_flag, env_positive_float
+from halo.weight_sync.chunking import (
+    _IMPORT_WEIGHT_SYNC_CHUNK_BYTES,
+    WEIGHT_SYNC_CHUNK_BYTES,
+    resolve_sync_device,
+    snapshot_to_sync_device,
+)
+from halo.weight_sync.clients.server_calls import (
+    AsyncCall,
+    EncodedJson,
+    announced_wait,
+    wait_announced,
+    wait_for_calls,
+)
 from halo.weight_sync.staging import ChunkStager, StagedChunk
 from halo.weight_sync.transport.bounded_waits import CHUNK_SYNC_TIMEOUT_S
 from halo.weight_sync.transport.rendezvous import RendezvousListener, open_group_rendezvous
 from halo.weight_sync.update_stream import UpdateStream
 
 logger = logging.getLogger(__name__)
+# Captured at import so tests monkeypatching ``requests.request`` intercept single-shot RPCs unchanged.
+_UNPATCHED_REQUESTS_REQUEST = requests.request
 
 # Per attempt; the calls that block on the engine have their own deadlines.
 POST_TIMEOUT_S = 60
@@ -209,6 +223,11 @@ class WeightSyncClientBase(UpdateStream, ABC):
     LAUNCH_FACTS: Mapping[str, tuple[str, ...]]
     # How this engine's chunks are staged for its broadcast.
     CHUNK_STAGER: type[ChunkStager]
+    # Multiplier on the default 1 GiB logical declaration budget on CUDA when ``HALO_WEIGHT_SYNC_CHUNK_MB`` is unset,
+    # allowing packed clients to stream multiple 1 GiB alternating-stream buffers per RPC.
+    PACKED_DECLARATION_MULTIPLIER: int = 1
+    # Whether open post-first CUDA declarations keep one RPC ACK in flight while the next chunk gathers and stages.
+    PIPELINES_OPEN_DECLARATIONS: bool = False
     # Route that flushes the engine's caches of the old weights where its final chunk carries no flag for it.
     CACHE_FLUSH_ENDPOINT: str | None = None
     # What an update interrupted mid-stream leaves the engine holding, quoted in the refusal.
@@ -246,6 +265,9 @@ class WeightSyncClientBase(UpdateStream, ABC):
         adapter = HTTPAdapter(max_retries=retry_policy)
         self._session.mount("http://", adapter)
         self._session.mount("https://", adapter)
+        # Persistent non-retrying keep-alive session for collective RPCs so each chunk avoids a fresh TCP handshake;
+        # requests.Session() defaults to HTTPAdapter(max_retries=Retry(0, read=False)) without re-invoking HTTPAdapter.
+        self._no_retry_session = requests.Session()
 
         parsed = urlparse(base_url)
         if not parsed.hostname:
@@ -275,8 +297,18 @@ class WeightSyncClientBase(UpdateStream, ABC):
         self.group_releases_remote_half = False
         self._stager = self.CHUNK_STAGER()
         self._owns_stager = True
+        self._client_timing: dict[str, float] = {}
         self._reset_transport_state()
         self.check_server(connection_timeout)
+
+    @property
+    def last_client_timing(self) -> dict[str, float]:
+        """Host spans recorded for the latest push when ``HALO_WEIGHT_SYNC_TIMING_LOG`` is set."""
+        return dict(getattr(self, "_client_timing", {}))
+
+    def _add_client_timing(self, key: str, value_ms: float) -> None:
+        if env_flag("HALO_WEIGHT_SYNC_TIMING_LOG"):
+            self._client_timing[key] = self._client_timing.get(key, 0.0) + value_ms
 
     @abstractmethod
     def read_engine_layout(self, *, require: bool) -> tuple[int, int]:
@@ -383,6 +415,8 @@ class WeightSyncClientBase(UpdateStream, ABC):
         try:
             if retry:
                 resp = self._session.request(method, url, timeout=timeout, **kwargs)
+            elif requests.request is _UNPATCHED_REQUESTS_REQUEST:
+                resp = self._no_retry_session.request(method, url, timeout=timeout, **kwargs)
             else:
                 resp = requests.request(method, url, timeout=timeout, **kwargs)
         except requests.exceptions.ConnectionError as e:
@@ -649,6 +683,17 @@ class WeightSyncClientBase(UpdateStream, ABC):
         self._group_instance = None
         self._reset_transport_state()
 
+    def _effective_chunk_budget(self) -> int:
+        if (
+            self.PACKED_DECLARATION_MULTIPLIER > 1
+            and self._sync_device is not None
+            and self._sync_device.type == "cuda"
+            and WEIGHT_SYNC_CHUNK_BYTES == _IMPORT_WEIGHT_SYNC_CHUNK_BYTES
+            and "HALO_WEIGHT_SYNC_CHUNK_MB" not in os.environ
+        ):
+            return self.PACKED_DECLARATION_MULTIPLIER * WEIGHT_SYNC_CHUNK_BYTES
+        return WEIGHT_SYNC_CHUNK_BYTES
+
     def update_named_param(self, name: str, weights: torch.Tensor, *, owned: bool = False):
         """Buffer a snapshot of one gathered param, sending the pending chunk first when it would overflow; ``owned``
         marks a tensor made for this push, which needs no copy."""
@@ -657,7 +702,7 @@ class WeightSyncClientBase(UpdateStream, ABC):
             weights,
             device=self.sync_device,
             buffered_bytes=self._buffered_bytes,
-            budget=WEIGHT_SYNC_CHUNK_BYTES,
+            budget=self._effective_chunk_budget(),
             flush=self.flush_chunk,
             owned=owned,
         )
@@ -666,6 +711,7 @@ class WeightSyncClientBase(UpdateStream, ABC):
     def abort_weight_update(self):
         """Close an update the sync opened but cannot finish and drop the buffer; never raises. Once a chunk went
         out there is no state to return to, so the engine stays paused (:meth:`_mark_unusable`)."""
+        self._inflight_declared = None
         self.drain_param_buffer()
         self.release_chunk_staging()
         if not self._update_open:
@@ -706,26 +752,66 @@ class WeightSyncClientBase(UpdateStream, ABC):
 
     def close_http_session(self) -> None:
         self._session.close()
+        self._no_retry_session.close()
 
     def _served_model_cards(self) -> list[dict]:
         return list(self.request("GET", "/v1/models", retry=True, timeout=HTTP_PROBE_TIMEOUT_S).json().get("data", []))
 
-    def _start_collective_rpc(self, path: str, *, timeout: float, json: dict) -> AsyncCall:
+    def _start_collective_rpc(self, path: str, *, timeout: float, json: dict | EncodedJson) -> AsyncCall:
         """A single-shot POST on a background thread, for a route answered once the engine's collective returned."""
-        return AsyncCall(name=path, fn=lambda: self.request("POST", path, retry=False, timeout=timeout, json=json))
+        body = (
+            {"data": json.body, "headers": {"Content-Type": "application/json"}}
+            if isinstance(json, EncodedJson)
+            else {"json": json}
+        )
+        return AsyncCall(name=path, fn=lambda: self.request("POST", path, retry=False, timeout=timeout, **body))
 
-    def _start_engine_update(self) -> None:
-        # Before the pause and the session, which unload a restarted engine's model: its first chunk would find no group.
+    def _timed_identity_check(self) -> float:
+        t0 = time.perf_counter()
         self.verify_engine_identity()
+        return (time.perf_counter() - t0) * 1e3
+
+    def _start_engine_update(self, *, identity: AsyncCall | None = None) -> None:
+        # Before the pause and the session, which unload a restarted engine's model: its first chunk would find no group.
+        if identity is None:
+            elapsed = self._timed_identity_check()
+        else:
+            identity.wait(timeout=CHUNK_SYNC_TIMEOUT_S)
+            elapsed = identity.result
         self.verify_transport()
+        self._add_client_timing("verify_id_ms", elapsed)
         self.open_engine_update()
 
-    def open_engine_update(self) -> None:
+    def open_engine_update(self, *, identity: AsyncCall | None = None) -> None:
         """Quiesce the engine and open its update, unwinding both if either fails: nothing is sent yet."""
+        timed = env_flag("HALO_WEIGHT_SYNC_TIMING_LOG")
+        if identity is not None and identity.error is not None:
+            raise identity.error
         try:
-            self._quiesce()
+            t0 = time.perf_counter() if timed else 0.0
+            try:
+                self._quiesce()
+            except Exception:
+                if identity is not None:
+                    # Resume shares the single-shot HTTP session with the probe.
+                    identity.join(CHUNK_SYNC_TIMEOUT_S)
+                raise
+            t1 = time.perf_counter() if timed else 0.0
+            if identity is not None:
+                # Only a reversible pause can overlap the probe. Opening a vLLM session unloads weights.
+                identity.wait(timeout=CHUNK_SYNC_TIMEOUT_S)
+                self._add_client_timing("verify_id_ms", identity.result)
+                if timed:
+                    self._add_client_timing("identity_wait_ms", (time.perf_counter() - t1) * 1e3)
+            opening = time.perf_counter() if timed else 0.0
             self.open_update_session()
+            t2 = time.perf_counter() if timed else 0.0
+            if timed:
+                self._add_client_timing("quiesce_ms", (t1 - t0) * 1e3)
+                self._add_client_timing("session_open_ms", (t2 - opening) * 1e3)
         except Exception:
+            if identity is not None and identity.is_alive():
+                self._mark_unusable()
             self.cancel_engine_update("after a failed pause")
             raise
 
@@ -833,13 +919,64 @@ class WeightSyncClientBase(UpdateStream, ABC):
         except Exception as e:  # a paused server wedges later rollouts, but so does raising
             logger.warning(f"Failed to resume paused {self.BACKEND_NAME} server {context}: {e}")
 
-    def _broadcast_chunk(self, chunk: list[tuple[str, torch.Tensor]], final: bool) -> None:
-        """Declare and broadcast one chunk, returning once the engine has it; ``final`` marks the last."""
-        self.prepare_chunk_send(chunk)
-        declared = self.declare_chunk(chunk, final)
+    def _reset_buffer_state(self) -> None:
+        super()._reset_buffer_state()
+        self._inflight_declared: AsyncCall | None = None
+
+    def _should_pipeline_declaration(self) -> bool:
+        return (
+            self.PIPELINES_OPEN_DECLARATIONS
+            and self._chunks_sent >= 1
+            and self._sync_device is not None
+            and self._sync_device.type == "cuda"
+        )
+
+    def _drain_inflight_declaration(self) -> None:
+        if self._inflight_declared is None:
+            return
+        declared, self._inflight_declared = self._inflight_declared, None
         try:
-            self.send_chunk(chunk)
             declared.wait(timeout=CHUNK_SYNC_TIMEOUT_S)
+        except Exception as e:
+            self._fail_chunk(e, declared)
+
+    def stage_chunk_for_send(self, chunk: list[tuple[str, torch.Tensor]]) -> StagedChunk | None:
+        """Optional pre-drain hook to prepare GPU staging buffers while the previous declaration ACK is draining."""
+        return None
+
+    def _broadcast_chunk(self, chunk: list[tuple[str, torch.Tensor]], final: bool) -> None:
+        """Declare and broadcast one chunk; on pipelined CUDA updates, stage the next chunk on GPU before draining
+        the prior declaration's ACK, keeping at most one declaration ACK in flight at a time."""
+        timed = env_flag("HALO_WEIGHT_SYNC_TIMING_LOG")
+        t0 = time.perf_counter() if timed else 0.0
+        staged = self.stage_chunk_for_send(chunk)
+        t1 = time.perf_counter() if timed else 0.0
+        self._drain_inflight_declaration()
+        t2 = time.perf_counter() if timed else 0.0
+        if staged is None:
+            self.prepare_chunk_send(chunk)
+        declared = self.declare_chunk(chunk, final)
+        t3 = time.perf_counter() if timed else 0.0
+        try:
+            if staged is None:
+                self.send_chunk(chunk)
+            else:
+                self.send_staged(staged)
+            t4 = time.perf_counter() if timed else 0.0
+            if not final and self._should_pipeline_declaration():
+                self._inflight_declared = declared
+                if timed:
+                    self._add_client_timing("dense_stage_ms", (t1 - t0) * 1e3)
+                    self._add_client_timing("dense_declare_ms", (t3 - t2) * 1e3)
+                    self._add_client_timing("dense_send_ms", (t4 - t3) * 1e3)
+                return
+            declared.wait(timeout=CHUNK_SYNC_TIMEOUT_S)
+            if timed:
+                t5 = time.perf_counter()
+                self._add_client_timing("dense_stage_ms", (t1 - t0) * 1e3)
+                self._add_client_timing("dense_declare_ms", (t3 - t2) * 1e3)
+                self._add_client_timing("dense_send_ms", (t4 - t3) * 1e3)
+                self._add_client_timing("dense_ack_ms", (t5 - t4) * 1e3)
         except Exception as e:
             self._fail_chunk(e, declared)
 
@@ -914,9 +1051,14 @@ class WeightSyncClientBase(UpdateStream, ABC):
 
     def _finish_engine_update(self, tail: list[tuple[str, torch.Tensor]]) -> None:
         """Send ``tail`` and close the update; the resume follows."""
+        timed = env_flag("HALO_WEIGHT_SYNC_TIMING_LOG")
         try:
+            self._drain_inflight_declaration()
             self._transmit_chunk(tail, final=True)
             self.release_send_buffers()
+            t_cls = time.perf_counter() if timed else 0.0
             self.end_engine_update(flushed=bool(tail))
+            if timed:
+                self._add_client_timing("close_ms", (time.perf_counter() - t_cls) * 1e3)
         finally:
             self.abandon_update_session()

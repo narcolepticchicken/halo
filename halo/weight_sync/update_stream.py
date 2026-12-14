@@ -72,7 +72,8 @@ class UpdateStream(ABC):
 
     def scope_co_load_groups(self, module_names: Iterable[str]) -> None:
         """Narrow the co-load groups to the members the pushed model's modules declare."""
-        self._co_load_groups = declared_co_load_groups(self.CO_LOADED_PARAM_GROUPS, module_names)
+        groups = self.CO_LOADED_PARAM_GROUPS
+        self._co_load_groups = declared_co_load_groups(groups, module_names) if groups else ()
 
     def buffer_param(self, name: str, snapshot: torch.Tensor) -> None:
         """Buffer a snapshot by reference for the next chunk; a pool shares it across streams, read-only."""
@@ -95,13 +96,22 @@ class UpdateStream(ABC):
         if self._snapshot_event is not None:
             self._snapshot_event.synchronize()
 
+    def _synchronize_snapshots_for_flush(self) -> None:
+        """Before the update opens, synchronize on the host so a sticky CUDA error surfaces before pausing the engine.
+        Once open, a CUDA stream handoff orders staging after the copies without stalling the host thread."""
+        if not self._update_open:
+            self.complete_snapshots()
+            return
+        if self._snapshot_event is not None and torch.cuda.is_available():
+            torch.cuda.current_stream().wait_event(self._snapshot_event)
+
     def flush_chunk(self) -> None:
         """Send what is buffered as one chunk into the open update; an incomplete co-load group stays buffered."""
         chunk, held = split_co_loaded(self._param_buffer, self._co_load_groups)
         if not chunk:
             return
         # Completed before the quiesce, so a sticky CUDA error here leaves the engine serving.
-        self.complete_snapshots()
+        self._synchronize_snapshots_for_flush()
         self._open_update()
         self._transmit_chunk(chunk)
         # Dropped only once on the wire, as a replayable failed chunk is re-sent by the reconnect path.

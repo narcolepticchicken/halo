@@ -5,6 +5,7 @@ import contextlib
 import logging
 import types
 from collections.abc import Iterator
+from functools import partial
 from typing import Any
 
 import torch
@@ -15,7 +16,10 @@ from trl import GRPOTrainer
 from halo.configs.grpo import EarlyStopConfig, RLRRConfig
 from halo.diagnostics.phase_timers import Phase
 from halo.environments.rollout_config import VLLM_BACKEND
+from halo.models.moe.expert_layout import ExpertLayoutKind
+from halo.models.moe.family_specs import find_moe_family_spec_for_config
 from halo.runtime.ranks import is_global_main_process
+from halo.trainers.construction.ctor_slots import get_ctor_arg
 from halo.trainers.distributed_trainer import DistributedTrainerMixin
 from halo.trainers.full_logits_memory import LogitsWidth
 from halo.trainers.grpo.early_stop import SAMPLING_LOGP_GAP_KEY, build_early_stop_callback
@@ -41,7 +45,7 @@ from halo.trainers.grpo.objective.loss_inputs import (
     record_token_mass,
 )
 from halo.trainers.grpo.objective.relative_rewards import rlrr_advantages_grouped
-from halo.trainers.grpo.on_policy import GenerationRoundMixin, OnPolicyGRPOInitMixin
+from halo.trainers.grpo.on_policy import GRPO_CTOR_POSITIONS, GenerationRoundMixin, OnPolicyGRPOInitMixin
 from halo.trainers.grpo.online_loss_forward import OnlineLossForwardMixin
 from halo.trainers.grpo.phase_timing import PhaseTimedMixin
 from halo.trainers.grpo.rollout.completions_logging import DecoupledCompletionsLogMixin
@@ -55,6 +59,7 @@ from halo.trainers.grpo.rounds.row_order import reject_trainer_refusal
 from halo.trainers.grpo.row_span_stash import RowSpanStashMixin
 from halo.trainers.metrics.token_metrics import effective_loss_mask
 from halo.trainers.metrics.world_metrics import world_sums
+from halo.weight_sync.expert_stream import release_peer_ring
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +118,17 @@ class DistributedOnlineGRPOTrainer(
 
         self._last_rewards_per_func: torch.Tensor | None = None
 
-        with self._installing_trl_vllm_client(), self._supplying_kl_reference():
+        # TRL forms the group in its constructor. The first push must use the same geometry as every replay.
+        model = get_ctor_arg(args, kwargs, "model", GRPO_CTOR_POSITIONS)
+        family = find_moe_family_spec_for_config(getattr(model, "config", None))
+        parallel = self.parallelism_config
+        whole_layer_ep2 = (
+            parallel.ep_size == parallel.world_size == 2
+            and family is not None
+            and family.expert_layout.kind is ExpertLayoutKind.INTERLEAVED_GLU
+            and self._rollout_weight_precision == "bf16"
+        )
+        with self._installing_trl_vllm_client(whole_layer_ep2), self._supplying_kl_reference():
             super().__init__(*args, **kwargs)
         if early_stop is not None:
             self.add_callback(early_stop)
@@ -170,7 +185,7 @@ class DistributedOnlineGRPOTrainer(
 
     @staticmethod
     @contextlib.contextmanager
-    def _installing_trl_vllm_client() -> Iterator[None]:
+    def _installing_trl_vllm_client(whole_layer_ep2: bool = False) -> Iterator[None]:
         """Force TRL's ``is_vllm_available`` True during TRL's ctor, since vLLM is not installed here; server mode, the
         only shape TRL builds that client for, is required first."""
         originals = (
@@ -179,7 +194,9 @@ class DistributedOnlineGRPOTrainer(
             _trl_vllm_generation.VLLMClient,
         )
         _trl_vllm_generation.is_vllm_available = _trl_vllm_client.is_vllm_available = lambda: True
-        _trl_vllm_generation.VLLMClient = TrlVLLMClient
+        _trl_vllm_generation.VLLMClient = (
+            partial(TrlVLLMClient, whole_layer_ep2=True) if whole_layer_ep2 else TrlVLLMClient
+        )
         try:
             yield
         finally:
@@ -214,6 +231,11 @@ class DistributedOnlineGRPOTrainer(
                 f"(ep={config.has_ep_group}, tp={config.is_tp_mode}, "
                 f"expert_tp={config.is_expert_tp_mode})"
             )
+
+    def cleanup_ep(self):
+        """COLLECTIVE. Retire the trainer IPC mapping before destroying its EP group."""
+        release_peer_ring()
+        super().cleanup_ep()
 
     def _distributed_sync_weights(self) -> None:
         """COLLECTIVE. The client TRL holds on ``vllm_generation`` forwards from the main process."""

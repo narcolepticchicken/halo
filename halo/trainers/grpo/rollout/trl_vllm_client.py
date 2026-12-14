@@ -4,10 +4,17 @@ TRL's own client imports vLLM, which the training image does not carry."""
 import logging
 
 from halo.env import env_positive_float, nccl_timeout, watchdog_bounded_seconds
+from halo.models.introspection.config_access import get_config_field
+from halo.models.moe.config_fields import resolve_expert_count, resolve_expert_ffn_width
 from halo.weight_sync.clients.base import POST_TIMEOUT_S
 from halo.weight_sync.clients.vllm import VLLMWeightSyncClient
+from halo.weight_sync.expert_stream import EXPERT_WIRE_SLOTS
+from halo.weight_sync.staging import PackedChunkStager
+from halo.weight_sync.transport.packed_broadcast import PACKED_BUFFER_BYTES
 
 logger = logging.getLogger(__name__)
+
+_SPLIT_BANK_BYTES = 400 << 20
 
 _TEXT_ONLY = (
     "This client's /v1/completions path is text-only — VLM online GRPO with images is unsupported "
@@ -16,7 +23,9 @@ _TEXT_ONLY = (
 
 
 class TrlVLLMClient(VLLMWeightSyncClient):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, ep2_config=None, whole_layer_ep2: bool = False, **kwargs):
+        if whole_layer_ep2 and ep2_config is not None:
+            raise ValueError("Choose either whole-layer EP2 or an explicit split-bank configuration")
         # Under the collective watchdog: a generation blocks every peer at the next collective.
         self._generation_timeout = env_positive_float(
             "HALO_VLLM_GENERATION_TIMEOUT_SECONDS", watchdog_bounded_seconds()
@@ -30,6 +39,18 @@ class TrlVLLMClient(VLLMWeightSyncClient):
                 f"DIST_NCCL_TIMEOUT_MINUTES."
             )
         super().__init__(*args, **kwargs)
+        # The online trainer keeps the default 1 GiB threshold. An explicit split-bank
+        # configuration remains available to callers that need smaller receiver allocations.
+        self._whole_layer_ep2 = whole_layer_ep2
+        if whole_layer_ep2 or ep2_config is not None:
+            self._default_receivers = EXPERT_WIRE_SLOTS
+        if ep2_config is not None:
+            hidden = get_config_field(ep2_config, "hidden_size", 0)
+            width = resolve_expert_ffn_width(ep2_config) or 0
+            down_bytes = 2 * resolve_expert_count(ep2_config) * hidden * width
+            if down_bytes > _SPLIT_BANK_BYTES and 2 * down_bytes <= PACKED_BUFFER_BYTES:
+                self._stager = PackedChunkStager(buffer_size_bytes=_SPLIT_BANK_BYTES)
+                self._default_receivers = 4
 
     def image_features(
         self, images: list[list | None], max_concurrent_requests: int | None = None

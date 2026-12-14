@@ -330,14 +330,100 @@ def _tensors_per_launch(device: torch.device) -> int:
     return 1
 
 
-def _fused_adam_bf16_step(updates: Sequence[_FusedUpdate], grad_scale: Tensor | None, skip: Tensor | None) -> None:
+_HPARAM_ROWS = _ROW_ONE_MINUS_BETA2.value + 1
+_MAX_PINNED_TABLE_SLOTS = 16
+
+
+class _PinnedTableSlot:
+    """Reusable flat pinned host buffers for one launch's ``(index, hparams)`` H2D DMA, fenced by ``h2d_done``."""
+
+    def __init__(self, max_tensors: int = _MAX_TENSORS_PER_LAUNCH) -> None:
+        self.index_flat = torch.empty(_INDEX_ROWS * max_tensors, dtype=torch.int64).pin_memory()
+        self.hparams_flat = torch.empty(_HPARAM_ROWS * max_tensors, dtype=torch.float32).pin_memory()
+        self.h2d_done: Any = None
+
+    def is_free(self) -> bool:
+        return self.h2d_done is None or bool(self.h2d_done.query())
+
+
+class _PinnedTablePool:
+    """Event-fenced pool of flat 1-D pinned host buffers so ``_fused_adam_bf16_step`` avoids ``cuMemHostAlloc``
+    page-pinning syscalls (~1-1.5 ms each) on every step while guaranteeing contiguous ``[rows, num_tensors]`` strides
+    and never overwriting host bytes before an asynchronous H2D DMA completes."""
+
+    def __init__(self, max_slots: int = _MAX_PINNED_TABLE_SLOTS) -> None:
+        self._slots: list[_PinnedTableSlot] = []
+        self._max_slots = max_slots
+        self._cursor = 0
+
+    def stage_to_device(self, index_cpu: Tensor, hparams_cpu: Tensor, device: torch.device) -> tuple[Tensor, Tensor]:
+        cols = index_cpu.shape[1]
+        if device.type != "cuda" or cols > _MAX_TENSORS_PER_LAUNCH:
+            return (
+                index_cpu.pin_memory().to(device, non_blocking=True),
+                hparams_cpu.pin_memory().to(device, non_blocking=True),
+            )
+        chosen: _PinnedTableSlot | None = None
+        n_slots = len(self._slots)
+        for offset in range(n_slots):
+            candidate = self._slots[(self._cursor + offset) % n_slots]
+            if candidate.is_free():
+                self._cursor = (self._cursor + offset + 1) % n_slots
+                chosen = candidate
+                break
+        if chosen is None:
+            if n_slots >= self._max_slots:
+                return (
+                    index_cpu.pin_memory().to(device, non_blocking=True),
+                    hparams_cpu.pin_memory().to(device, non_blocking=True),
+                )
+            chosen = _PinnedTableSlot(_MAX_TENSORS_PER_LAUNCH)
+            self._slots.append(chosen)
+            self._cursor = len(self._slots) % max(len(self._slots), 1)
+
+        index_pinned = chosen.index_flat[: _INDEX_ROWS * cols].view(_INDEX_ROWS, cols)
+        hparams_pinned = chosen.hparams_flat[: _HPARAM_ROWS * cols].view(_HPARAM_ROWS, cols)
+        index_pinned.copy_(index_cpu)
+        hparams_pinned.copy_(hparams_cpu)
+        index_dev = index_pinned.to(device, non_blocking=True)
+        hparams_dev = hparams_pinned.to(device, non_blocking=True)
+        if chosen.h2d_done is None:
+            chosen.h2d_done = torch.cuda.Event()
+        chosen.h2d_done.record(torch.cuda.current_stream(device))
+        return index_dev, hparams_dev
+
+
+_PINNED_TABLE_POOL = _PinnedTablePool()
+
+
+def _validate_tensors_per_launch(tensors_per_launch: int | None) -> int | None:
+    if tensors_per_launch is None:
+        return None
+    if (
+        isinstance(tensors_per_launch, bool)
+        or not isinstance(tensors_per_launch, int)
+        or not (1 <= tensors_per_launch <= _MAX_TENSORS_PER_LAUNCH)
+        or (tensors_per_launch & (tensors_per_launch - 1)) != 0
+    ):
+        raise ValueError(
+            f"tensors_per_launch must be a power of two in [1, {_MAX_TENSORS_PER_LAUNCH}], got {tensors_per_launch!r}"
+        )
+    return tensors_per_launch
+
+
+def _fused_adam_bf16_step(
+    updates: Sequence[_FusedUpdate],
+    grad_scale: Tensor | None,
+    skip: Tensor | None,
+    table_size: int | None = None,
+) -> None:
     """Step non-empty ``updates``, at most :func:`_tensors_per_launch` sharing a group key, in one kernel launch."""
-    index, hparams, num_programs = _launch_tables(updates)
+    index_cpu, hparams_cpu, num_programs = _launch_tables(updates)
     device = updates[0].tensors[0].device
-    # A pageable copy would synchronize the stream at the step's head.
-    index = index.pin_memory().to(device, non_blocking=True)
-    hparams = hparams.pin_memory().to(device, non_blocking=True)
-    _launch_fused(updates, index, hparams, num_programs, grad_scale, skip, _tensors_per_launch(device))
+    # Staged through pre-pinned host memory so neither pageable H2D sync nor per-step cuMemHostAlloc stalls the host.
+    index, hparams = _PINNED_TABLE_POOL.stage_to_device(index_cpu, hparams_cpu, device)
+    resolved_table = _tensors_per_launch(device) if table_size is None else table_size
+    _launch_fused(updates, index, hparams, num_programs, grad_scale, skip, resolved_table)
 
 
 def _scaled_grad(grad: Tensor, grad_scale: Tensor | None) -> Tensor:
@@ -398,6 +484,7 @@ class AdamWBF16(DeviceStepSkipMixin, torch.optim.Optimizer):
         eps: float = 1e-8,
         weight_decay: float = 0.01,
         use_triton: bool = True,
+        tensors_per_launch: int | None = None,
     ):
         if lr < 0.0:
             raise ValueError(f"Invalid learning rate: {lr}")
@@ -407,11 +494,17 @@ class AdamWBF16(DeviceStepSkipMixin, torch.optim.Optimizer):
             raise ValueError(f"Invalid beta1: {betas[0]}")
         if not 0.0 <= betas[1] < 1.0:
             raise ValueError(f"Invalid beta2: {betas[1]}")
+        self._tensors_per_launch_override = _validate_tensors_per_launch(tensors_per_launch)
 
         super().__init__(params, {"lr": lr, "betas": betas, "eps": eps, "weight_decay": weight_decay})
         require_param_names(self.param_groups, type(self).__name__)
         self._use_triton = use_triton
         self._grad_scale: Tensor | None = None
+
+    def _launch_width(self, device: torch.device) -> int:
+        if self._tensors_per_launch_override is None:
+            return _tensors_per_launch(device)
+        return self._tensors_per_launch_override
 
     def defer_grad_scale(self, scale: Tensor) -> None:
         """Multiply every gradient by ``scale`` (a device fp32 scalar) once, inside the next :meth:`step`. Each is
@@ -457,8 +550,13 @@ class AdamWBF16(DeviceStepSkipMixin, torch.optim.Optimizer):
                         continue
                     launch = pending[update.group_key]
                     launch.append(update)
-                    if len(launch) == _tensors_per_launch(update.tensors[0].device):
-                        _fused_adam_bf16_step(launch, grad_scale, skip)
+                    if len(launch) == self._launch_width(update.tensors[0].device):
+                        if self._tensors_per_launch_override is None:
+                            _fused_adam_bf16_step(launch, grad_scale, skip)
+                        else:
+                            _fused_adam_bf16_step(
+                                launch, grad_scale, skip, table_size=self._launch_width(update.tensors[0].device)
+                            )
                         launch.clear()
                     continue
                 beta1, beta2, step_size, bc2_sqrt, eps, wd_factor = _step_hparams(group, state["step"])
@@ -504,13 +602,24 @@ class AdamWBF16(DeviceStepSkipMixin, torch.optim.Optimizer):
 
         for launch in pending.values():
             if launch:
-                _fused_adam_bf16_step(launch, grad_scale, skip)
+                if self._tensors_per_launch_override is None:
+                    _fused_adam_bf16_step(launch, grad_scale, skip)
+                else:
+                    _fused_adam_bf16_step(
+                        launch, grad_scale, skip, table_size=self._launch_width(launch[0].tensors[0].device)
+                    )
         if fused_params:
             torch.autograd.graph.increment_version(fused_params)
         return loss
 
 
-def adamw_bf16_optimizer_from_args(model: torch.nn.Module, args: Any, decay_parameters: Sequence[str]):
+def adamw_bf16_optimizer_from_args(
+    model: torch.nn.Module,
+    args: Any,
+    decay_parameters: Sequence[str],
+    *,
+    tensors_per_launch: int | None = None,
+):
     # Two groups even when one is empty, as the count defines the index space of a saved state dict.
     grouped = decay_groups(model.named_parameters(), decay_parameters, args.weight_decay, keep_empty=True)
     optimizer = AdamWBF16(
@@ -519,17 +628,15 @@ def adamw_bf16_optimizer_from_args(model: torch.nn.Module, args: Any, decay_para
         betas=(args.adam_beta1, args.adam_beta2),
         eps=args.adam_epsilon,
         weight_decay=args.weight_decay,
+        tensors_per_launch=tensors_per_launch,
     )
     if is_global_main_process():
         bf16_params = [p for g in grouped for p in g["params"] if p.dtype == torch.bfloat16]
         bf16_count = sum(p.numel() for p in bf16_params)
         fp32_count = sum(p.numel() for g in grouped for p in g["params"] if p.dtype == torch.float32)
         launch_device = next((p.device for p in bf16_params if p.is_cuda), None)
-        bf16_step = (
-            "eager step"
-            if launch_device is None
-            else f"fused Triton step, up to {_tensors_per_launch(launch_device)} per launch"
-        )
+        width = optimizer._launch_width(launch_device) if launch_device is not None else None
+        bf16_step = "eager step" if launch_device is None else f"fused Triton step, up to {width} per launch"
         logger.info(
             f"✓ AdamWBF16 optimizer: {bf16_count / 1e6:.1f}M bf16 params (SR, {bf16_step}), "
             f"{fp32_count / 1e6:.1f}M fp32 params (standard)"

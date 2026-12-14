@@ -3,22 +3,40 @@
 import functools
 import itertools
 import pickle
-from collections.abc import Callable, Iterator
-from typing import Any, TypeVar
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any
 
 import torch
 import torch.distributed as dist
 
 from halo.env import nccl_timeout
 from halo.hardware import current_device
+from halo.runtime.peer_dma import PeerLayer
 from halo.runtime.ranks import has_process_group, is_multi_rank_run
 
 # NCCL has no 16-bit-integer type; such tensors ride the wire as a lossless uint8 bit view.
 _NCCL_UNSUPPORTED_DTYPES = (torch.int16, torch.uint16)
 # Per-round bytes :func:`gather_on_rank0` holds on each rank's collective device; a larger gather takes more rounds.
 _GATHER_WINDOW_BYTES = 64 * 1024 * 1024
+# Per-call cap for 2-rank peer-rooted broadcast in :func:`gather_cat_to_rank`: fits a 506.25 MiB GPT-OSS expert bank in
+# one collective while staying well below the >=1 GiB ``gathered.clear()`` frees before an OOM discard drain.
+_EP2_PEER_BROADCAST_BYTES = 512 * 1024 * 1024
 
-_Combined = TypeVar("_Combined")
+
+@dataclass(frozen=True)
+class GatherDestination:
+    """Where the forwarding rank receives a gather's tensors in place of fresh allocations, by gathered attribute.
+
+    ``views`` are whole-tensor destinations (the group-concatenated shape); a gather uses one only when its shape,
+    dtype, device and contiguity match the assembly, and allocates otherwise. ``after`` are CUDA events the writing
+    stream must pass before it first writes a view (the previous reader of reused storage). Only ``dst`` ever holds
+    one: a peer joins the same collectives with none."""
+
+    views: Mapping[str, torch.Tensor]
+    after: Sequence[torch.cuda.Event] = ()
+    # Covers the optimizer writes and the last allocation in this push's ring.
+    producer_ready: torch.cuda.Event | None = None
 
 
 def collective_device(group: dist.ProcessGroup | None = None) -> torch.device:
@@ -145,7 +163,7 @@ def group_holds_rank(group: dist.ProcessGroup | None, rank: int) -> bool:
     return group is None or rank in dist.get_process_group_ranks(group)
 
 
-def combine_across_ranks(payload: Any, combine: Callable[[list[Any]], _Combined], *, what: str) -> _Combined:
+def combine_across_ranks[T](payload: Any, combine: Callable[[list[Any]], T], *, what: str) -> T:
     """COLLECTIVE: ``combine`` every rank's ``payload`` on rank 0 and return the result on every rank; its failure
     raises on every rank. An all-gather would leave every rank holding one payload per rank."""
     if not has_process_group():
@@ -193,20 +211,138 @@ def all_gather_cat(tensor: torch.Tensor, dim: int, group, world_size: int) -> to
     return gathered
 
 
+def _two_rank_peer_gather_cat(
+    tensor: torch.Tensor,
+    sends: torch.Tensor,
+    group: dist.ProcessGroup | None,
+    *,
+    dst: int,
+    receive: bool,
+    out: torch.Tensor | None = None,
+    allow_preplaced: bool = False,
+    peer: PeerLayer | None = None,
+) -> torch.Tensor | None:
+    """Two-rank specialization of :func:`gather_cat_to_rank` over ``group``'s existing ring communicator.
+
+    ``dst`` copies its own half locally in HBM and receives only the peer's half via ``dist.broadcast`` rooted at the
+    peer's global rank unless a negotiated layer transfer already placed it by DMA. Both ranks agree to use
+    that transfer before any bank, so a failed allocation or discard still joins every broadcast.
+
+    ``out`` is ``dst``'s optional destination for the assembly. It changes where bytes land, never which collectives
+    run: a peer, a call without ``receive`` and an ``out`` that does not match the assembly (shape, dtype, device,
+    contiguity) all take the allocating or discarding path unchanged.
+    """
+    ranks = list(range(2)) if group is None else list(dist.get_process_group_ranks(group))
+    if len(ranks) != 2 or dst not in ranks:
+        raise ValueError(f"Expected a 2-rank group containing dst={dst}, got ranks={ranks}")
+    dst_pos = ranks.index(dst)
+    peer_pos = 1 - dst_pos
+    peer_global_rank = ranks[peer_pos]
+    my_rank = dist.get_rank()
+    nbytes = sends.numel()
+
+    result = None
+    wire = None
+    if receive and my_rank == dst:
+        shape = (tensor.shape[0] * 2, *tensor.shape[1:])
+        already_placed = False
+        if out is not None and _is_destination(out, tensor, shape):
+            result = out
+        elif allow_preplaced and out is not None and _is_preplaced_destination(out, tensor, shape, dst_pos):
+            result = out
+            already_placed = True
+        elif peer is not None:
+            raise RuntimeError("EP2 destination changed after the peer copy was issued")
+        else:
+            result = torch.empty(shape, dtype=tensor.dtype, device=tensor.device)
+        wire = result.view(-1).view(torch.uint8)
+        if not already_placed:
+            local_begin = dst_pos * nbytes
+            wire[local_begin : local_begin + nbytes].copy_(sends)
+
+    if peer is not None:
+        if not peer.copied or dst_pos != 0 or my_rank != dst or result is None:
+            raise RuntimeError("EP2 peer transfer requires a completed handoff to rank zero")
+        return result
+
+    discard = None
+    if my_rank == dst and wire is None and nbytes > 0:
+        discard = torch.empty(min(nbytes, _EP2_PEER_BROADCAST_BYTES), dtype=torch.uint8, device=tensor.device)
+
+    peer_begin = peer_pos * nbytes
+    for start in range(0, nbytes, _EP2_PEER_BROADCAST_BYTES):
+        stop = min(start + _EP2_PEER_BROADCAST_BYTES, nbytes)
+        span = stop - start
+        if my_rank == peer_global_rank:
+            buf = sends[start:stop]
+        elif wire is not None:
+            buf = wire[peer_begin + start : peer_begin + stop]
+        else:
+            buf = discard[:span]
+        dist.broadcast(buf, src=peer_global_rank, group=group)
+    return result
+
+
+def _is_destination(out: torch.Tensor, like: torch.Tensor, shape: tuple[int, ...]) -> bool:
+    return (
+        tuple(out.shape) == shape
+        and out.dtype == like.dtype
+        and out.device == like.device
+        and out.is_contiguous()
+        and out.untyped_storage().data_ptr() != like.untyped_storage().data_ptr()
+    )
+
+
+def _is_preplaced_destination(out: torch.Tensor, like: torch.Tensor, shape: tuple[int, ...], dst_pos: int) -> bool:
+    """Narrow validation for a caller-prepared local slice sitting at exact ``dst_pos`` inside ``out``."""
+    if (
+        tuple(out.shape) != shape
+        or out.dtype != like.dtype
+        or out.device != like.device
+        or not out.is_contiguous()
+        or not like.is_contiguous()
+    ):
+        return False
+    nbytes = like.numel() * like.element_size()
+    if nbytes == 0:
+        return False
+    out_ptr = out.data_ptr()
+    like_ptr = like.data_ptr()
+    return (
+        out.untyped_storage().data_ptr() == like.untyped_storage().data_ptr()
+        and like_ptr == out_ptr + dst_pos * nbytes
+        and like_ptr + nbytes <= out_ptr + out.nbytes
+    )
+
+
 def gather_cat_to_rank(
-    tensor: torch.Tensor, group: dist.ProcessGroup | None, world_size: int, *, dst: int, receive: bool = True
+    tensor: torch.Tensor,
+    group: dist.ProcessGroup | None,
+    world_size: int,
+    *,
+    dst: int,
+    receive: bool = True,
+    out: torch.Tensor | None = None,
+    allow_preplaced: bool = False,
+    peer: PeerLayer | None = None,
 ) -> torch.Tensor | None:
     """COLLECTIVE over ``group``, which must hold global rank ``dst``: every rank's equal-shaped ``tensor`` concatenated
     along dim 0 in group-rank order, on ``dst`` only (None elsewhere, and on ``dst`` without ``receive``). Like
     :func:`gather_on_rank0` it SUM-reduces windows of the bytes over the communicator's existing ring, each rank
     contributing zeros outside its own span, so the result is bit exact and no rank but ``dst`` holds more than a window.
+    On a two-rank group it copies ``dst``'s half locally and broadcasts the peer's half unless already handed off by IPC.
     ``dst`` allocates its result before the collective, so a raise out of it means it never entered and a caller can
-    free memory and call again with ``receive=False`` in step with its peers, which discards the result."""
+    free memory and call again with ``receive=False`` in step with its peers, which discards the result. On a two-rank
+    group ``dst`` may pass ``out``, a matching tensor it receives into (and returns) instead of allocating."""
     if world_size <= 1:
         return tensor
     tensor = tensor.contiguous()
-    position = dist.get_rank(group)
     sends = tensor.view(-1).view(torch.uint8)
+    if world_size == 2:
+        return _two_rank_peer_gather_cat(
+            tensor, sends, group, dst=dst, receive=receive, out=out, allow_preplaced=allow_preplaced, peer=peer
+        )
+    position = dist.get_rank(group)
     total = sends.numel() * world_size
     begin, end = position * sends.numel(), (position + 1) * sends.numel()
     result = None

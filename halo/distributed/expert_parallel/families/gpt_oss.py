@@ -9,6 +9,7 @@ import torch.nn.functional as F
 from halo.distributed.expert_parallel.moe_layer.layer import EPMoELayerBase
 from halo.kernels.fused_glu import GluCombine, fused_glu_enabled
 from halo.kernels.moe_permute import MoEExpertBiasGather
+from halo.kernels.moe_segmented_bias import fused_gptoss_biased_glu, moe_segmented_bias_add
 from halo.models.moe.balancing import BALANCING_BIASES_ATTR
 from halo.models.moe.expert_layout import split_interleaved_gate_up
 from halo.models.moe.family_specs import GPT_OSS
@@ -145,10 +146,57 @@ class EPGptOssMoELayer(EPMoELayerBase):
     ) -> torch.Tensor:
         """Three grouped GEMM calls (gate, up, down) with de-interleaved weights, each plus its expert bias."""
         gate_attr, up_attr = self._deinterleaved_gate_up_attrs()
+        if fused_glu_enabled() and sorted_tokens.is_cuda:
+            gate_mm = self._expert_proj(sorted_tokens, gate_attr, offs, output_dtype)
+            up_mm = self._expert_proj(sorted_tokens, up_attr, offs, output_dtype)
+            gate_bias = getattr(self, f"{gate_attr}_bias", None)
+            up_bias = getattr(self, f"{up_attr}_bias", None)
+            return self._glu_down(gate_mm, up_mm, gate_bias, up_bias, offs, output_dtype)
         gate = self._grouped_proj_with_bias(sorted_tokens, gate_attr, offs, output_dtype, sorted_expert_ids)
         up = self._grouped_proj_with_bias(sorted_tokens, up_attr, offs, output_dtype, sorted_expert_ids)
         gated = self._gptoss_glu(gate, up)
         return self._grouped_proj_with_bias(gated.to(output_dtype), "down_proj", offs, output_dtype, sorted_expert_ids)
+
+    def _glu_down(
+        self,
+        gate: torch.Tensor,
+        up: torch.Tensor,
+        gate_bias: torch.Tensor | None,
+        up_bias: torch.Tensor | None,
+        offs: torch.Tensor,
+        output_dtype: torch.dtype,
+    ) -> torch.Tensor:
+        # Only a plain grouped projection can consume the replayed activation directly.
+        # Keep replay off on small H=2880+ batches where activations fit comfortably in memory.
+        replay = (
+            torch.is_grad_enabled()
+            and self.ep_size > 1
+            and self.expert_tp_size == 1
+            and not self.has_expert_lora
+            and self._lowp is None
+            and not self.fp32_experts
+            and self.down_proj.requires_grad
+            and self.down_proj.dtype == output_dtype == torch.bfloat16
+            and (gate_bias is None or gate_bias.dtype == output_dtype)
+            and (up_bias is None or up_bias.dtype == output_dtype)
+            and (self.hidden_dim < 2048 or gate.shape[0] > 13312)
+        )
+        out = fused_gptoss_biased_glu(
+            gate,
+            up,
+            gate_bias,
+            up_bias,
+            offs,
+            self._gptoss_glu.alpha,
+            self._gptoss_glu.limit,
+            down_proj=self.down_proj if replay else None,
+        )
+        down = out if replay else self._expert_proj(out.to(output_dtype), "down_proj", offs, output_dtype)
+        bias = getattr(self, "down_proj_bias", None)
+        if bias is None:
+            return down
+        # Replay owns a fresh GEMM result and never needs its pre-bias values in backward.
+        return moe_segmented_bias_add(down, bias, offs, inplace=replay and bias.dtype == down.dtype)
 
     def _grouped_proj_with_bias(
         self, x: torch.Tensor, weight_attr: str, offs: torch.Tensor, out_dtype: torch.dtype, eids: torch.Tensor

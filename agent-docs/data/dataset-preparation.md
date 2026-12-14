@@ -77,6 +77,24 @@ Over-length rows are dropped in `chat` and `--is_vlm` mode. `--mode text` instea
 truncates each document to `--max_length` (reserving the last slot for the appended EOS), unless
 `--pack_sequences` is set.
 
+For a local ByteLevel text bake, two compilers start in parallel. The small library
+locates vocabulary and merge ranges in the memory-mapped `tokenizer.json` and decodes
+Parquet headers and levels. Page workers use Arrow's Snappy and Zstd codecs. They
+return the decoded pages in file order. The second library builds the BPE tables,
+encodes text and includes the packer when the bake requests packing.
+
+Each encoder worker takes another range of documents when it finishes one. A short
+piece fits in a 16-byte cache entry for one to seven bytes or a 32-byte entry for
+eight to 16 bytes. A hit checks the length and every byte before copying one or two
+ids. The workers also share a table for misses. Both caches last for one encoding call.
+
+Packing keeps the original document order. For large in-memory packed text splits,
+Halo balances whole Arrow batches across up to four files. Each additional writer
+requires another 64 MiB of input. The split's `state.json` lists the files in batch
+order. With `num_shards: 1` every rank still reads the whole split. The
+[cold text preparation profile](../optimization/c11-text-preparation.md) covers
+compiler waits, encoding, packing and Arrow writes.
+
 If dropping empties a split the script raises and names the usual cause: a wrong
 `--conversation_field`, or an `--assistant_message_template` that does not match the rendered
 assistant turn. The same two causes are caught again after the label bake, where a probe of the first
@@ -276,9 +294,11 @@ A map's callable is pickled once per map, not per worker task (`_PickledOnceCall
 rows and 50 s as packed text.
 
 The pack runs on the `--num_proc` workers too. TRL packs each 1000-row batch on its own, so every worker
-packs whole batches and the artifact holds the same rows at any worker count. Packed rows store no
-`attention_mask` (the packing collator builds its own and drops it), so a packed full-sequence text artifact
-holds `input_ids` and `seq_lengths` alone, about 4 bytes per token.
+packs whole batches and the artifact holds the same rows at any worker count. Single-process packed
+`--mode text` bakes (`halo/data/preprocessed/text_corpus_bake.py`) tokenize and pack directly in memory
+without intermediate Arrow cache files. Packed rows store no `attention_mask` (the packing collator builds
+its own and drops it), so a packed full-sequence text artifact holds `input_ids` and `seq_lengths` alone,
+about 4 bytes per token.
 
 Hub and S3 `--overwrite` both delete the marker first and re-upload it after the payload, so an
 interrupted upload reads as raw (a loud failure) instead of as a silently truncated preprocessed

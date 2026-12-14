@@ -883,6 +883,9 @@ MANIFEST: dict[str, TestSpec] = {
         ),
         timeout=1200,
     ),
+    "parallelism/ep/test_ep2_peer_dma.py": TestSpec(
+        nproc=2, markers=("gpu", "core", "2gpu", "ep", "moe", "gptoss"), timeout=300
+    ),
     "parallelism/ep/test_ep2_weight_sync_values.py": TestSpec(
         nproc=2, markers=("gpu", "core", "2gpu", "ep", "moe", "gptoss"), timeout=1200
     ),

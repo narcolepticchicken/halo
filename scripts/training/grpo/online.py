@@ -2,6 +2,15 @@
 """RLVR online GRPO against a vLLM server, scored by the config's ``rewards`` terms. Modes: EP, TP, ETP (no CP); the
 rollout server takes its own GPUs, so size the launch to the remaining ones."""
 
+import os
+
+# cuInit latches the queue count, including when a dependency initializes CUDA during import.
+# The two local trainers can receive from their peer while rank zero sends to the separate engine.
+if __name__ == "__main__" and os.environ.get("WORLD_SIZE") == os.environ.get("LOCAL_WORLD_SIZE") == "2":
+    if os.environ.get("CUDA_DEVICE_MAX_CONNECTIONS", "1") == "1":
+        os.environ["CUDA_DEVICE_MAX_CONNECTIONS"] = "8"
+    os.environ.setdefault("NCCL_LAUNCH_ORDER_IMPLICIT", "1")
+
 from datasets import DatasetDict, Features, Value
 from trl import GRPOConfig
 

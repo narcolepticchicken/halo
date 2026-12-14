@@ -22,6 +22,11 @@ from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
+from halo.data.preprocessed.text_corpus_bake import (
+    native_text_bake_scope,
+    start_native_text_bake_compile,
+    try_load_lazy_local_fast_tokenizer,
+)
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
 from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
@@ -34,6 +39,7 @@ logger = logging.getLogger(__name__)
 
 # CPUs the bake's default worker count leaves to the tool's own process and the host.
 _BAKE_RESERVED_CPUS = 2
+_DEFAULT_LOAD_DATASET_FROM_SOURCE = load_dataset_from_source
 
 
 @dataclass
@@ -83,6 +89,13 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
 
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+    start_native_text_bake_compile(config)
+    lazy_tokenizer = try_load_lazy_local_fast_tokenizer(config)
+    if lazy_tokenizer is not None:
+        start_native_text_bake_compile(config, lazy_tokenizer)
+        logger.info(f"Pad token: {lazy_tokenizer.pad_token}")
+        logger.info(f"EOS token: {lazy_tokenizer.eos_token}")
+        return lazy_tokenizer  # type: ignore[return-value]
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)
 
@@ -107,11 +120,29 @@ def load_vlm_processor(config: PreprocessingConfig):
     return processor
 
 
-def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
+def _required_text_bake_columns(config: PreprocessingConfig) -> tuple[str, ...] | None:
+    """Columns needed by a single-process raw-text bake so local Parquet loads skip unused columns like ``id``."""
+    text_field = getattr(config, "text_field", None)
+    if getattr(config, "is_vlm", False) or getattr(config, "mode", None) != "text" or not text_field:
+        return None
+    cols = [text_field]
+    for knob in (*TEMPLATE_COLUMN_KNOBS, "images_field"):
+        col = getattr(config, knob, None)
+        if col:
+            cols.append(col)
+    return tuple(dict.fromkeys(cols))
+
+
+def load_input_dataset(
+    args: PrepareDatasetArguments, *, columns: tuple[str, ...] | None = None
+) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
-    dataset = load_dataset_from_source(args.input)
+    if columns is not None and load_dataset_from_source is _DEFAULT_LOAD_DATASET_FROM_SOURCE:
+        dataset = load_dataset_from_source(args.input, columns=columns)
+    else:
+        dataset = load_dataset_from_source(args.input)
 
     if isinstance(dataset, Dataset):
         if args.test_size:
@@ -283,6 +314,7 @@ def bake(
     logger.info("=" * 60)
 
 
+@native_text_bake_scope()
 def run_dataset_preparation(args: PrepareDatasetArguments, config: PreprocessingConfig) -> None:
     """Refused under a multi-process launch and while another run bakes the same output; a dry run stops after the
     summary. The destination is checked before the input loads; a local output is baked beside it and swapped in."""
@@ -299,6 +331,8 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
 
     if args.allow_cross_document_linear_attention and not config.pack_sequences:
         raise ValueError("--allow_cross_document_linear_attention needs --pack_sequences: only packed rows cross.")
+    if not args.dry_run:
+        start_native_text_bake_compile(config, include_pack=config.pack_sequences)
     if config.pack_sequences:
         hf_config = AutoConfig.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
         reject_unpackable_family(
@@ -345,7 +379,12 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
         tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-        dataset = load_input_dataset(args)
+        start_native_text_bake_compile(config, tokenizer_or_processor)
+        req_cols = _required_text_bake_columns(config)
+        if req_cols is not None and load_input_dataset is _DEFAULT_LOAD_INPUT_DATASET:
+            dataset = load_input_dataset(args, columns=req_cols)
+        else:
+            dataset = load_input_dataset(args)
         require_declared_columns(dataset, config, args.input)
         try:
             bake(dataset, tokenizer_or_processor, config, staged, scratch)
@@ -358,3 +397,6 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             publish_remote_output(staged, output_type, output_key, args)
 
     logger.info("Done!")
+
+
+_DEFAULT_LOAD_INPUT_DATASET = load_input_dataset

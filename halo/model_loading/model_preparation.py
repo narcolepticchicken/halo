@@ -2,7 +2,6 @@
 policies every loaded model takes."""
 
 import logging
-import os
 
 from transformers import (
     AutoConfig,
@@ -21,6 +20,7 @@ import halo.models.upstream.seq_cls_heads  # noqa: F401  registers the heads bef
 from halo.checkpoint.model_card import HUB_TAGS
 from halo.model_loading.checkpoint_coverage import from_pretrained_verified, reject_adapter_directory
 from halo.model_loading.remote_code import apply_remote_code_compat_shims
+from halo.model_loading.tokenizer_setup import allow_missing_generation_config
 from halo.models.attention.backend_setup import (
     ensure_cudnn_sdpa_off_on_affected_hopper,
     install_fa4_varlen_softcap_refusal,
@@ -40,6 +40,7 @@ from halo.models.attention.selection import (
     is_flash_attn_implementation,
     verify_live_sinks_carried,
 )
+from halo.models.families.gpt_oss import apply_gpt_oss_patches
 from halo.models.families.inkling2 import apply_inkling2_patches
 from halo.models.families.muse_spark import apply_muse_spark_patches
 from halo.models.families.nemotron_h import apply_nemotron_h_patches
@@ -135,12 +136,9 @@ def resolve_build_config(
 def find_generation_config(model_name_or_path: str, *, revision: str | None = None) -> GenerationConfig | None:
     """The checkpoint's ``generation_config.json``, ``None`` where it ships none. A local file that does not parse
     raises: the stops it lists would be lost in silence."""
-    try:
+    with allow_missing_generation_config(model_name_or_path):
         return GenerationConfig.from_pretrained(model_name_or_path, revision=revision)
-    except OSError:
-        if os.path.isfile(os.path.join(model_name_or_path, "generation_config.json")):
-            raise
-        return None
+    return None
 
 
 def declared_load_ignores(config) -> tuple[str, ...]:
@@ -187,6 +185,9 @@ def apply_family_patches(model_config, attn_implementation: str | None) -> str |
     # again in the checkpoint recompute.
     if is_flash_attn_implementation(attn_implementation):
         patch_transformers_flash_unpad_memo()
+    # Else GptOss materializes full [B*S, 201088] logits during SFT instead of active-token fused CE.
+    if model_type_matches(model_config, "gpt_oss"):
+        apply_gpt_oss_patches()
     # Load recording for the native balancing buffer, the GC refusal, and the packed-document plumbing
     # its model forward lacks (it never passes position_ids down to attention or the CCA convs).
     if model_type_matches(model_config, "zaya"):

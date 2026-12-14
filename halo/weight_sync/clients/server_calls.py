@@ -1,9 +1,10 @@
 """A blocking server call run on a background thread, joined later, and the wait over several at once."""
 
+import json
 import logging
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from typing import Any
@@ -54,6 +55,23 @@ def wait_announced(call: "AsyncCall", server: str, what: str, bound_s: float) ->
                 raise call.error
     except _TIMEOUTS:
         pass
+
+
+class EncodedJson(Mapping):
+    """A reusable HTTP body. Decode only for inspection, so callers never share mutable lists."""
+
+    def __init__(self, **fields):
+        self._keys = tuple(fields)
+        self.body = json.dumps(fields, separators=(",", ":"), allow_nan=False).encode()
+
+    def __getitem__(self, key):
+        return json.loads(self.body)[key]
+
+    def __iter__(self):
+        return iter(self._keys)
+
+    def __len__(self):
+        return len(self._keys)
 
 
 class AsyncCall:

@@ -186,6 +186,16 @@ def reject_unrendered_reasoning_effort(processing_class, reasoning_effort_field:
     )
 
 
+@contextlib.contextmanager
+def allow_missing_generation_config(model_name_or_path: str):
+    """An absent generation config is optional. A local file that fails to load can hold extra stop ids."""
+    try:
+        yield
+    except OSError:
+        if os.path.isfile(os.path.join(model_name_or_path, "generation_config.json")):
+            raise
+
+
 def _record_token_id(level, field: str, token_id) -> None:
     """A level that lists several ids, ``token_id`` among them, keeps its list: GLM names the role markers that end a
     turn beside its eos, and a scalar there would end no span at them and export a model that stops at none."""

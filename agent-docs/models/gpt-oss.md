@@ -11,11 +11,11 @@ Every axis runs on both sizes ([Compatibility matrix](README.md#compatibility-ma
 - Routing: custom router returning `(logits, weights, experts)`; softmax top-k with FP32 weights for DeepEP.
 - Storage: interleaved `gate_up_proj [E, H, 2M]` (`[g0, u0, g1, u1, …]`), `down_proj [E, M, H]`, plus the optional expert biases `gate_up_proj_bias [E, 2M]` (interleaved the same way) and `down_proj_bias [E, H]`.
 - Compute: **Grouped GEMM** (default on SM90+) reads de-interleaved `gate_proj_gmm` / `up_proj_gmm` stored as separate contiguous tensors at init, avoiding NaN gradients on the stride-2 slice; under ETP it reads the sharded pair ETP stores as `gate_proj` / `up_proj`. The **loop fallback** iterates per expert with `index_add_`.
-- Activation: clamped SwiGLU, `(clamp(up) + 1) * clamp(gate) * sigmoid(alpha * clamp(gate))`. Every path (grouped GEMM, ETP and the per-expert loop) runs the same fused Triton kernel forward and backward with fp32 accumulation: `GluCombine.gptoss` in `halo/kernels/fused_glu.py`, latched once per layer and logged as `glu_combine=gptoss`.
+- The activation is clamped SwiGLU, `(clamp(up) + 1) * clamp(gate) * sigmoid(alpha * clamp(gate))`. The gate has only an upper bound. The up projection has both bounds. Each layer reads `alpha` and `limit` from `GptOssExperts`.
 
-    A fixed kernel runs in place of `torch.compile`, which would recompile on the per-step routed-token count and whose float arguments go stale once shapes are dynamic. The loop path splits the halves out of its interleaved projection output first.
+    With fused GLU enabled, CUDA grouped GEMM uses `fused_gptoss_biased_glu` in `halo/kernels/moe_segmented_bias.py`. Each tile belongs to one expert. It adds both biases before clamping, rounds each bf16 sum and evaluates SwiGLU in fp32. Backward reduces the two bias gradients while writing the projection gradients ([Grouped GEMM](../optimization/grouped-gemm.md#the-duplicate-index-gather-trap)). The loop path splits the interleaved projection and calls `GluCombine.gptoss`.
 
-    All three paths read `alpha`/`limit` off `GptOssExperts` and reproduce its one fixed formula, so none needs the activation probe that arms the plain-SwiGLU kernel ([GLM-4](glm4.md#fused-swiglu)). GptOss owns these compute paths and never reaches the base `_glu_combine` seam.
+    For plain bf16 EP training with a trainable down projection, forward adds the bf16 down bias directly into the projection output. Backward rebuilds the SwiGLU output for the down weight gradient. Each tile reuses the input gradient buffer once it has read its rows. That saves `2 × routed rows × intermediate width` bytes of retained activations per layer on each rank. Expert LoRA, expert TP, fp32 experts and low-precision compute keep a separate down projection.
 
 ## Packing needs a flash backend
 
@@ -66,6 +66,14 @@ GptOss attention adds a per-head learnable scalar to the attention logits before
 - **Sink-free trainer, live engine.** `reject_unsyncable_model` refuses on-policy RL when the FA2 reset removed the sinks Parameter (`reset_sinks: true` + FA2): the sync sends the trainer's named parameters, so the engine would keep serving the pretrained sinks against a sink-free trainer, off-policy for the whole run with no error at sync time.
 - **Hopper FA2** runs the image's build, whose split-K kernels are stubbed and never picked by a forward Halo runs ([Docker → Building](../infrastructure/docker.md#building)).
 - **Variable-length RL** (async GRPO) runs FA4 through a per-row dense forward ([Flash Attention](../optimization/flash-attention.md#model-specific-handling)).
+
+### SFT loss
+
+With `skip_logits`, a plain trainable head projects just the supervised tokens. Halo resolves their positions before running the backbone. For shifted targets in a batch of several sequences, the gather skips the last hidden state of each sequence without copying the full batch.
+
+The loss keeps the logits when the buffer fits both limits (2 GiB and a quarter of free CUDA memory). Matching dtypes then need one GEMM for the whole vocabulary. A mixed-precision head casts at most 16,384 rows of weights at a time. If the buffer exceeds either limit, backward recomputes each stripe. CUDA reduces 2,048-column tiles in parallel and merges their maxima and exponential sums in fp32. A tie goes to the lowest token ID.
+
+The router loss still counts every attended token, including prompt tokens. A single mask broadcasts across layers and top-k positions. Each position has a separate expert histogram, and the loss sums the histograms before normalizing.
 
 ## Configs
 
