@@ -22,6 +22,12 @@ from halo.data.conversation import TEMPLATE_COLUMN_KNOBS
 from halo.data.pipeline.coordinated_map import dataset_num_proc_override, ensure_cache_dir, scratch_dataset_maps
 from halo.data.preprocessed.metadata import PreprocessingConfig
 from halo.data.preprocessed.preparation import preprocess_dataset
+from halo.data.preprocessed.text_corpus_bake import (
+    native_compile_scope,
+    start_native_pack_compile,
+    start_native_text_bake_compile,
+    try_load_lazy_local_fast_tokenizer,
+)
 from halo.data.render_columns import reject_missing_render_column
 from halo.data.sources.loading import load_dataset_from_source, split_train_test
 from halo.data.sources.paths import EVAL_SPLIT_NAMES, METADATA_FILE, parse_dataset_destination, parse_s3_uri
@@ -81,8 +87,15 @@ def apply_tokenizer_overrides(tokenizer, config: PreprocessingConfig) -> None:
         tokenizer.pad_token = tokenizer.eos_token
 
 
+@native_compile_scope(transfer_on_success=True)
 def load_tokenizer(config: PreprocessingConfig) -> PreTrainedTokenizer:
     logger.info(f"Loading tokenizer from {config.model_name_or_path}")
+    start_native_text_bake_compile(config)
+    lazy_tokenizer = try_load_lazy_local_fast_tokenizer(config)
+    if lazy_tokenizer is not None:
+        logger.info(f"Pad token: {lazy_tokenizer.pad_token}")
+        logger.info(f"EOS token: {lazy_tokenizer.eos_token}")
+        return lazy_tokenizer  # type: ignore[return-value]
     tokenizer = AutoTokenizer.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     apply_tokenizer_overrides(tokenizer, config)
 
@@ -283,6 +296,7 @@ def bake(
     logger.info("=" * 60)
 
 
+@native_compile_scope()
 def run_dataset_preparation(args: PrepareDatasetArguments, config: PreprocessingConfig) -> None:
     """Refused under a multi-process launch and while another run bakes the same output; a dry run stops after the
     summary. The destination is checked before the input loads; a local output is baked beside it and swapped in."""
@@ -299,6 +313,10 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
 
     if args.allow_cross_document_linear_attention and not config.pack_sequences:
         raise ValueError("--allow_cross_document_linear_attention needs --pack_sequences: only packed rows cross.")
+    if not args.dry_run:
+        start_native_text_bake_compile(config)
+        if config.pack_sequences:
+            start_native_pack_compile()
     if config.pack_sequences:
         hf_config = AutoConfig.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
         reject_unpackable_family(
@@ -345,6 +363,7 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
         tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
+        start_native_text_bake_compile(config, tokenizer_or_processor)
         dataset = load_input_dataset(args)
         require_declared_columns(dataset, config, args.input)
         try:

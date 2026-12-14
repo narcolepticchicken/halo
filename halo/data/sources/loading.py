@@ -5,7 +5,9 @@ import os
 import pickle
 from collections.abc import Mapping
 
-from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
+import pyarrow as pa
+from datasets import Dataset, DatasetDict, NamedSplit, concatenate_datasets, load_dataset, load_from_disk
+from datasets.table import InMemoryTable
 
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
 from halo.data.pipeline.map_cache_key import stamp_cache_key
@@ -17,6 +19,7 @@ from halo.data.render_columns import (
     render_column_checks_across_ranks,
     resolve_declared_render_columns,
 )
+from halo.data.sources._parquet_native import open_local_parquet, read_mapped_parquet_table_fast
 from halo.data.sources.corpus import build_corpus, placeholder_test_split, resolve_dataset_ratios, subset_dataset_dict
 from halo.data.sources.paths import (
     DATA_FILE_BUILDERS,
@@ -34,6 +37,7 @@ from halo.data.sources.paths import (
 from halo.data.sources.replica_identity import reject_divergent_replicas
 from halo.data.sources.s3_dataset_store import load_dataset_from_s3_uri, share_control_files
 from halo.data.sources.sharded_dataset import ShardedDatasetLoader
+from halo.hardware import available_cpu_count
 from halo.log import info_logger
 from halo.runtime.collectives import combine_across_ranks
 from halo.runtime.consensus import (
@@ -44,7 +48,7 @@ from halo.runtime.consensus import (
     store_join_recorded_failure,
 )
 from halo.runtime.filesystem import agree_input_probe_across_ranks, is_fs_load_rank, is_input_shared_filesystem
-from halo.runtime.ranks import get_node_rank, is_global_main_process
+from halo.runtime.ranks import get_node_rank, is_global_main_process, launcher_global_world_size
 
 # INFO: this module's lines are the run's only record of what data actually loaded.
 logger = info_logger(__name__)
@@ -56,6 +60,40 @@ _DEFAULT_DATA_SEED = 42
 
 # Separates the ``conversation`` fallback from a declared column, the only one worth failing on.
 _UNDECLARED = object()
+
+_DEFAULT_LOAD_DATASET = load_dataset
+_PARQUET_FINGERPRINT_TAIL_BYTES = 65536
+
+
+def _parquet_file_fingerprint(path: str, file_buf: pa.Buffer) -> str:
+    """Deterministic 16-hex-char fingerprint from resolved path, size, mtime and Parquet footer bytes."""
+    abs_path = os.path.abspath(path)
+    stat_res = os.stat(abs_path)
+    digest = hashlib.md5(f"{abs_path}|{stat_res.st_size}|{stat_res.st_mtime_ns}|".encode())
+    digest.update(file_buf.slice(max(0, len(file_buf) - _PARQUET_FINGERPRINT_TAIL_BYTES)))
+    return digest.hexdigest()[:16]
+
+
+def _load_local_parquet(path: str) -> DatasetDict | None:
+    """Read a single local Parquet file directly into an Arrow-backed ``DatasetDict`` when single-process."""
+    if not os.path.isfile(path):
+        return None
+    with open_local_parquet(path) as (pf, file_buf):
+        hf_meta = (pf.schema_arrow.metadata or {}).get(b"huggingface", b"")
+        if b'"Image"' in hf_meta or b'"Audio"' in hf_meta:
+            return None
+        n_cpus = max(1, available_cpu_count())
+        pa.set_cpu_count(n_cpus)
+        table = read_mapped_parquet_table_fast(pf, file_buf, num_threads=n_cpus)
+        if table is None:
+            table = pf.read()
+        fingerprint = _parquet_file_fingerprint(path, file_buf)
+    split_ds = Dataset(
+        InMemoryTable(table),
+        split=NamedSplit("train"),
+        fingerprint=fingerprint,
+    )
+    return DatasetDict({"train": split_ds})
 
 
 def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
@@ -90,10 +128,14 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
         if is_global_main_process():
             logger.info(f"Loading dataset from local {'file' if builder else 'path'}: {key}")
         try:
+            if builder == "parquet" and launcher_global_world_size() == 1 and load_dataset is _DEFAULT_LOAD_DATASET:
+                direct = _load_local_parquet(key)
+                if direct is not None:
+                    return direct
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)
-        except (FileNotFoundError, OSError, ValueError) as e:
+        except (FileNotFoundError, OSError, ValueError, pa.ArrowException) as e:
             raise FileNotFoundError(
                 f"Could not load dataset from local path '{path}'. A path ending in "
                 f"{'/'.join(DATA_FILE_BUILDERS)} is read as a data file; anything else must be a "

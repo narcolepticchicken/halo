@@ -1,22 +1,43 @@
 """Offline dataset preparation: tokenize, optionally pack, then save or shard the artifact beside its stamp."""
 
+import contextlib
+import json
 import logging
 import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
 from typing import Any
 
+import pyarrow as pa
+import pyarrow.ipc as pa_ipc
 from datasets import Dataset, DatasetDict
+from datasets.table import InMemoryTable
 
 from halo.data.chat_render import resolve_final_turn_closers
 from halo.data.pipeline.coordinated_map import coordinated_pack, resolve_map_num_proc
 from halo.data.preprocessed.metadata import PreprocessedDatasetMetadata, PreprocessingConfig, is_chat_bake
 from halo.data.preprocessed.shard_index import SHARD_INDEX_FILE, ShardIndex, ShardInfo, write_stamped_sidecar
-from halo.data.preprocessed.tokenization import resolve_label_eos_token_ids, tokenize_dataset, tokenize_vlm_dataset
+from halo.data.preprocessed.text_corpus_bake import (
+    bake_packed_text_split,
+    can_bake_packed_text_natively,
+    native_compile_scope,
+)
+from halo.data.preprocessed.tokenization import (
+    is_default_coordinated_map,
+    resolve_label_eos_token_ids,
+    tokenize_dataset,
+    tokenize_vlm_dataset,
+)
 from halo.data.sources.paths import METADATA_FILE, eval_split_name
 from halo.data.vlm_detection import carried_image_columns
 from halo.model_loading.tokenizer_setup import resolve_tokenizer
 
 logger = logging.getLogger(__name__)
+
+_DEFAULT_TOKENIZE_DATASET = tokenize_dataset
+_DEFAULT_COORDINATED_PACK = coordinated_pack
+_MIN_IPC_PART_BYTES = 32 << 20
+_MAX_IPC_WRITERS = 8
 
 
 def shard_dataset(
@@ -123,11 +144,22 @@ def _tokenize_splits(
     tokenizer_or_processor: Any,
     config: PreprocessingConfig,
     eos_token_ids: frozenset[int] | None,
+    native_pool: ThreadPoolExecutor | None,
 ) -> dict[str, Dataset]:
     tokenize = tokenize_vlm_dataset if config.is_vlm else tokenize_dataset
     tokenized = {}
     for split, split_data in splits.items():
         if split_data is None:
+            continue
+        if (
+            tokenize_dataset is _DEFAULT_TOKENIZE_DATASET
+            and coordinated_pack is _DEFAULT_COORDINATED_PACK
+            and is_default_coordinated_map()
+            and can_bake_packed_text_natively(split_data, tokenizer_or_processor, config)
+        ):
+            tokenized[split] = bake_packed_text_split(
+                split_data, tokenizer_or_processor, config, split, native_pool=native_pool
+            )
             continue
         rows = tokenize(split_data, tokenizer_or_processor, config, split, eos_token_ids=eos_token_ids)
         if config.pack_sequences:
@@ -160,6 +192,66 @@ def _has_pixel_values(tokenized: dict[str, Dataset], config: PreprocessingConfig
     return has_pixels
 
 
+def _write_arrow_streams(table: pa.Table, split_dir: str, workers: int) -> list[dict[str, str]]:
+    """Write consecutive batches as independent IPC streams, in the order HF reloads them."""
+    count = min(workers, _MAX_IPC_WRITERS, table.nbytes // _MIN_IPC_PART_BYTES)
+    batches = table.to_batches() if count > 1 else []
+    count = max(1, min(count, len(batches)))
+
+    def write_part(index: int) -> dict[str, str]:
+        name = f"data-{index:05d}-of-{count:05d}.arrow"
+        with pa.OSFile(os.path.join(split_dir, name), "wb") as sink, pa_ipc.new_stream(sink, table.schema) as writer:
+            if count == 1:
+                writer.write_table(table)
+            else:
+                start = len(batches) * index // count
+                end = len(batches) * (index + 1) // count
+                for batch in batches[start:end]:
+                    writer.write_batch(batch)
+        return {"filename": name}
+
+    if count == 1:
+        return [write_part(0)]
+    with ThreadPoolExecutor(max_workers=count) as pool:
+        return list(pool.map(write_part, range(count)))
+
+
+def _save_unsharded_in_memory_fast(splits: dict[str, Dataset], output_dir: str, workers: int) -> bool:
+    """Write unsharded in-memory Arrow splits directly in standard HF ``datasets.save_to_disk`` format."""
+    if not splits or any(not isinstance(ds._data, InMemoryTable) or ds._indices is not None for ds in splits.values()):
+        return False
+    for ds in splits.values():
+        if ds.features is None:
+            return False
+        for feat in ds.features.values():
+            if type(feat).__name__ in {"Image", "Audio"}:
+                return False
+
+    with open(os.path.join(output_dir, "dataset_dict.json"), "w", encoding="utf-8") as fh:
+        json.dump({"splits": list(splits.keys())}, fh)
+
+    for split_name, ds in splits.items():
+        split_dir = os.path.join(output_dir, split_name)
+        os.makedirs(split_dir, exist_ok=True)
+        table = ds._data.table
+        hf_meta = json.dumps({"info": {"features": ds.features.to_dict()}}).encode("utf-8")
+        table = table.replace_schema_metadata({**(table.schema.metadata or {}), b"huggingface": hf_meta})
+        files = _write_arrow_streams(table, split_dir, workers)
+        ds.info.write_to_directory(split_dir)
+        state = {
+            "_data_files": files,
+            "_fingerprint": ds._fingerprint,
+            "_format_columns": None,
+            "_format_kwargs": {},
+            "_format_type": None,
+            "_output_all_columns": False,
+            "_split": split_name,
+        }
+        with open(os.path.join(split_dir, "state.json"), "w", encoding="utf-8") as fh:
+            json.dump(state, fh, indent=2)
+    return True
+
+
 def _write_artifact(
     splits: dict[str, Dataset], metadata: PreprocessedDatasetMetadata, config: PreprocessingConfig, output_dir: str
 ) -> dict[str, ShardIndex] | None:
@@ -174,7 +266,7 @@ def _write_artifact(
             shard_indices[split] = index
             write_stamped_sidecar(os.path.join(output_dir, split, SHARD_INDEX_FILE), index)
         _warn_on_shard_count_ceiling(shard_indices, config.num_shards)
-    else:
+    elif not _save_unsharded_in_memory_fast(splits, output_dir, resolve_map_num_proc(config.num_proc)):
         # No shard index: every rank loads the whole dataset and its DataLoader splits by DP rank, at any DP size.
         DatasetDict(splits).save_to_disk(output_dir)
 
@@ -183,6 +275,7 @@ def _write_artifact(
     return shard_indices
 
 
+@native_compile_scope()
 def preprocess_dataset(
     dataset: Dataset | DatasetDict,
     tokenizer_or_processor: Any,
@@ -208,32 +301,35 @@ def preprocess_dataset(
         resolve_label_eos_token_ids(config, tokenizer) if is_chat_bake(config.mode, config.is_vlm) else None
     )
     splits = {"train": train_data, "test": test_data}
-    tokenized = _tokenize_splits(splits, tokenizer_or_processor, config, eos_token_ids)
-    metadata = PreprocessedDatasetMetadata(
-        model_name=config.model_name_or_path,
-        tokenizer_vocab_size=len(tokenizer),
-        # The processor's for a VLM bake: it renders with a template of its own.
-        rendered_chat_template=tokenizer_or_processor.chat_template if config.mode == "chat" else None,
-        eos_token_ids=sorted(eos_token_ids) if eos_token_ids is not None else None,
-        final_turn_closer_ids=(
-            resolve_final_turn_closers(tokenizer, eos_token_ids, template_owner=tokenizer_or_processor)
-            if eos_token_ids is not None
-            else None
-        ),
-        max_length=config.max_length,
-        packed=config.pack_sequences,
-        packing_strategy=config.packing_strategy if config.pack_sequences else None,
-        train_on_completions_only=config.train_on_completions_only,
-        is_vlm=config.is_vlm,
-        has_pixel_values=_has_pixel_values(tokenized, config),
-        num_shards=config.num_shards,
-        total_train_examples=len(tokenized.get("train", [])),
-        total_test_examples=len(tokenized.get("test", [])),
-        config=asdict(config),
-    )
-    result = {**tokenized, "metadata": metadata}
-    if output_dir is not None:
-        shard_indices = _write_artifact(tokenized, metadata, config, output_dir)
-        if shard_indices is not None:
-            result["shard_indices"] = shard_indices
-    return result
+    # The background work belongs to this bake, including on a failed write.
+    parallel_io = output_dir is not None and config.pack_sequences and not config.is_vlm
+    with ThreadPoolExecutor(max_workers=1) if parallel_io else contextlib.nullcontext() as native_pool:
+        tokenized = _tokenize_splits(splits, tokenizer_or_processor, config, eos_token_ids, native_pool)
+        metadata = PreprocessedDatasetMetadata(
+            model_name=config.model_name_or_path,
+            tokenizer_vocab_size=len(tokenizer),
+            # The processor's for a VLM bake: it renders with a template of its own.
+            rendered_chat_template=tokenizer_or_processor.chat_template if config.mode == "chat" else None,
+            eos_token_ids=sorted(eos_token_ids) if eos_token_ids is not None else None,
+            final_turn_closer_ids=(
+                resolve_final_turn_closers(tokenizer, eos_token_ids, template_owner=tokenizer_or_processor)
+                if eos_token_ids is not None
+                else None
+            ),
+            max_length=config.max_length,
+            packed=config.pack_sequences,
+            packing_strategy=config.packing_strategy if config.pack_sequences else None,
+            train_on_completions_only=config.train_on_completions_only,
+            is_vlm=config.is_vlm,
+            has_pixel_values=_has_pixel_values(tokenized, config),
+            num_shards=config.num_shards,
+            total_train_examples=len(tokenized.get("train", [])),
+            total_test_examples=len(tokenized.get("test", [])),
+            config=asdict(config),
+        )
+        result = {**tokenized, "metadata": metadata}
+        if output_dir is not None:
+            shard_indices = _write_artifact(tokenized, metadata, config, output_dir)
+            if shard_indices is not None:
+                result["shard_indices"] = shard_indices
+        return result
