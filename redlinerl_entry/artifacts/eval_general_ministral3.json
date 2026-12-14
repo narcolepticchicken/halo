@@ -1,0 +1,229 @@
+{
+  "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "adapter_dir": "narcolepticchicken/litil-clause-redliner-ministral-8b",
+  "num_prompts": 20,
+  "passed": 17,
+  "pass_rate": 0.85,
+  "elapsed_seconds": 19.02,
+  "results": [
+    {
+      "id": "math_gcd",
+      "passed": false,
+      "reply_preview": "66"
+    },
+    {
+      "id": "math_compound",
+      "passed": true,
+      "reply_preview": "To calculate the total number of requests processed by the server, we can use the following steps:\n\n1. Convert 4 minutes to seconds:\n   4 minutes \u00d7 60 seconds/minute = 240 seconds.\n\n2. Multiply the nu"
+    },
+    {
+      "id": "ifeval_three_bullets",
+      "passed": true,
+      "reply_preview": "- No separate server process required, making it lightweight and easy to integrate\n- Single self-contained file for the entire database, simplifying storage and deployment\n- Serverless and single-thre"
+    },
+    {
+      "id": "ifeval_no_letter_z",
+      "passed": true,
+      "reply_preview": "The ocean tides rise and fall due to the gravitational pull of the moon and sun."
+    },
+    {
+      "id": "code_palindrome",
+      "passed": true,
+      "reply_preview": "Here's a Python function `is_pal(s: str) -> bool` that checks if the alphanumeric characters in `s` form a case-insensitive palindrome:\n\n```python\nimport re\n\ndef is_pal(s: str) -> bool:\n    # Extract "
+    },
+    {
+      "id": "code_binary_search",
+      "passed": true,
+      "reply_preview": "Here's a concise Python function for binary search:\n\n```python\ndef bsearch(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid"
+    },
+    {
+      "id": "json_kv_extract",
+      "passed": true,
+      "reply_preview": "{\"city\": \"Sapporo\", \"temperature_c\": -4}"
+    },
+    {
+      "id": "sql_group_by",
+      "passed": true,
+      "reply_preview": "Here's the SQL query to return the `customer_id` and sum of `total_cents` for customers with a total over 50,000 cents:\n\n```sql\nSELECT customer_id, SUM(total_cents) AS total_cents\nFROM orders\nGROUP BY"
+    },
+    {
+      "id": "physics_unit",
+      "passed": false,
+      "reply_preview": "19.999999999999998"
+    },
+    {
+      "id": "algo_complexity",
+      "passed": true,
+      "reply_preview": "The worst-case time complexity of Merge Sort on `n` elements in Big-O notation is **O(n log n)**. Merge Sort has a consistent O(n log n) time complexity for all cases: best, average, and worst."
+    },
+    {
+      "id": "regex_ipv4_anchor",
+      "passed": true,
+      "reply_preview": "In regular expressions, the characters that anchor a pattern to the start and end of a line are:\n\n- **Start of line:** `^`\n- **End of line:** `$`"
+    },
+    {
+      "id": "http_status_429",
+      "passed": true,
+      "reply_preview": "HTTP status code **429 Too Many Requests** indicates that the server is refusing to process a request because the user has sent too many requests in a given amount of time (\"rate limiting\").\n\nThe comm"
+    },
+    {
+      "id": "ifeval_all_caps_word",
+      "passed": true,
+      "reply_preview": "Git commit hashes use cryptographic digests to ensure data integrity and detect tampering with the repository. The IMMUTABLE hash uniquely identifies each commit, guaranteeing its content cannot be al"
+    },
+    {
+      "id": "csv_transform",
+      "passed": true,
+      "reply_preview": "Here is the two-line CSV with the header and data:\n\n```\nname,role,years\nAda,Engineer,5\n```"
+    },
+    {
+      "id": "combinatorics",
+      "passed": true,
+      "reply_preview": "To determine how many ways 3 distinct books can be chosen from a shelf of 7 distinct books where the order does not matter, we use combinations.\n\nThe formula for combinations is:\n\n\\[ C(n, k) = \\frac{n"
+    },
+    {
+      "id": "linux_permissions",
+      "passed": true,
+      "reply_preview": "The octal `chmod 750` grants the following symbolic permissions:\n\n- **Owner (user)**: read (r), write (w), and execute (x) \u2192 `rwx`\n- **Group**: read (r) and execute (x) \u2192 `r-x`\n- **Others**: no permis"
+    },
+    {
+      "id": "linear_algebra_trace",
+      "passed": true,
+      "reply_preview": "The trace of a matrix is the sum of the elements on its main diagonal (from the top-left to the bottom-right corner).\n\nFor the given 3x3 matrix:\n```\n[[4, 1, 0],\n [2, -3, 5],\n [9, 0, 7]]\n```\nThe main d"
+    },
+    {
+      "id": "probability_dice",
+      "passed": false,
+      "reply_preview": "To determine the probability that the sum of two fair 6-sided dice equals 7, follow these steps:\n\n1. **Total number of possible outcomes**:\n   Each die has 6 faces, so the total number of outcomes whe"
+    },
+    {
+      "id": "networking_cidr",
+      "passed": true,
+      "reply_preview": "In a `/26` subnet, there are **64** total IPv4 addresses (including network and broadcast). This is calculated as \\(2^{32-26} = 64\\). The first address is the network address, the last is the broadcas"
+    },
+    {
+      "id": "ifeval_haiku_lines",
+      "passed": true,
+      "reply_preview": "Code turns to machine with a clever art,\nOptimizing speed, making it smart.\nFrom source to binary, it does impart."
+    }
+  ],
+  "base": {
+    "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+    "adapter_dir": null,
+    "num_prompts": 20,
+    "passed": 18,
+    "pass_rate": 0.9,
+    "elapsed_seconds": 22.59
+  },
+  "base_results": [
+    {
+      "id": "math_gcd",
+      "passed": false,
+      "reply_preview": "66"
+    },
+    {
+      "id": "math_compound",
+      "passed": true,
+      "reply_preview": "To calculate the total number of requests processed by the server, we can follow these steps:\n\n1. **Convert the time duration to seconds**:\n   - 4 minutes = 4 \u00d7 60 seconds = **240 seconds**.\n\n2. **Mul"
+    },
+    {
+      "id": "ifeval_three_bullets",
+      "passed": true,
+      "reply_preview": "- **Lightweight and self-contained**: SQLite is a single, serverless file (typically `.db` or `.sqlite`) that doesn\u2019t require separate processes or network connections, making it ideal for resource-co"
+    },
+    {
+      "id": "ifeval_no_letter_z",
+      "passed": true,
+      "reply_preview": "The powerful pull of the moon and sun creates daily shifts in sea levels, known as ocean tides."
+    },
+    {
+      "id": "code_palindrome",
+      "passed": true,
+      "reply_preview": "Here's a Python function `is_pal(s: str) -> bool` that checks if the alphanumeric characters in the string `s` form a case-insensitive palindrome:\n\n```python\nimport re\n\ndef is_pal(s: str) -> bool:\n   "
+    },
+    {
+      "id": "code_binary_search",
+      "passed": true,
+      "reply_preview": "Here's a concise Python function for binary search:\n\n```python\ndef bsearch(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid"
+    },
+    {
+      "id": "json_kv_extract",
+      "passed": true,
+      "reply_preview": "Here is the extracted information as a JSON object:\n\n```json\n{\n  \"city\": \"Sapporo\",\n  \"temperature_c\": -4\n}\n```"
+    },
+    {
+      "id": "sql_group_by",
+      "passed": true,
+      "reply_preview": "Here's a SQL query that returns the `customer_id` and the sum of `total_cents` for customers with a total exceeding 50,000 cents (which is equivalent to $500.00):\n\n```sql\nSELECT\n    customer_id,\n    S"
+    },
+    {
+      "id": "physics_unit",
+      "passed": true,
+      "reply_preview": "20"
+    },
+    {
+      "id": "algo_complexity",
+      "passed": true,
+      "reply_preview": "The worst-case time complexity of **Merge Sort** on `n` elements in **Big-O notation** is:\n\n**O(n log n)**\n\nThis holds for all cases (best, average, and worst), as Merge Sort is a **divide-and-conquer"
+    },
+    {
+      "id": "regex_ipv4_anchor",
+      "passed": true,
+      "reply_preview": "In regular expressions, the characters that anchor a pattern to the **start** and **end** of a line are:\n\n- **`^`** (caret) \u2013 Matches the **start of a line** (or the start of the string if the multili"
+    },
+    {
+      "id": "http_status_429",
+      "passed": true,
+      "reply_preview": "The **HTTP status code 429 Too Many Requests** indicates that the server has rejected the request due to the client (or its proxy) exceeding a specified rate limit.\n\n### **Common Response Headers for "
+    },
+    {
+      "id": "ifeval_all_caps_word",
+      "passed": true,
+      "reply_preview": "Git commit hashes use cryptographic digests to ensure data integrity and detect any unauthorized alterations to the repository\u2019s history, as even a single character change would produce a completely d"
+    },
+    {
+      "id": "csv_transform",
+      "passed": true,
+      "reply_preview": "Here is the converted two-line CSV with the header:\n\n```\nname,role,years\nAda,Engineer,5\n```"
+    },
+    {
+      "id": "combinatorics",
+      "passed": true,
+      "reply_preview": "To determine the number of ways to choose 3 distinct books from a shelf of 7 distinct books where the order does not matter, you can use the concept of **combinations**.\n\nThe formula for combinations "
+    },
+    {
+      "id": "linux_permissions",
+      "passed": true,
+      "reply_preview": "The octal `chmod 750` permission grants the following symbolic permissions to the owner, group, and others:\n\n- **Owner (user)**:\n  - **Read (r)**: 4\n  - **Write (w)**: 2\n  - **Execute (x)**: 1\n  - **T"
+    },
+    {
+      "id": "linear_algebra_trace",
+      "passed": true,
+      "reply_preview": "The **trace** of a square matrix is the sum of the elements on its main diagonal (from the top-left to the bottom-right corner).\n\nFor the given 3\u00d73 matrix:\n```\n[[4, 1, 0],\n [2, -3, 5],\n [9, 0, 7]]\n```"
+    },
+    {
+      "id": "probability_dice",
+      "passed": false,
+      "reply_preview": "To determine the probability that the sum of two fair 6-sided dice equals 7, follow these steps:\n\n1. **Total number of possible outcomes**:\n   Each die has 6 faces, so when two dice are rolled, the to"
+    },
+    {
+      "id": "networking_cidr",
+      "passed": true,
+      "reply_preview": "In a `/26` subnet, the number of total IPv4 addresses (including network and broadcast addresses) is **64**.\n\nHere's the breakdown:\n- A `/26` subnet mask corresponds to **255.255.255.192** (binary: `1"
+    },
+    {
+      "id": "ifeval_haiku_lines",
+      "passed": true,
+      "reply_preview": "Code turns bright in lines so neat,\nA whisper hums\u2014then logic sleeps.\nThe world ignites at final beat."
+    }
+  ],
+  "post_trained": {
+    "base_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+    "adapter_dir": "narcolepticchicken/litil-clause-redliner-ministral-8b",
+    "num_prompts": 20,
+    "passed": 17,
+    "pass_rate": 0.85,
+    "elapsed_seconds": 19.02
+  },
+  "delta_pass_rate": -0.05
+}

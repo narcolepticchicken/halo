@@ -1,0 +1,16 @@
+{
+  "num_val_prompts_checked": 8,
+  "r_sft": 16,
+  "r_dapo": 16,
+  "r_composed": 32,
+  "alpha_composed": 64,
+  "max_delta_w_abs_diff_after_bf16_export": 2.67e-06,
+  "max_delta_w_rel_diff_after_bf16_export": 0.00565407,
+  "exact_two_stage_fp32_max_abs_next_token_logit_diff": 0.008268,
+  "exact_two_stage_fp32_mean_abs_next_token_logit_diff": 0.000334,
+  "exact_two_stage_fp32_top1_agreement_rate": 1.0,
+  "bf16_merged_stage1_max_abs_next_token_logit_diff": 0.53125,
+  "bf16_merged_stage1_mean_abs_next_token_logit_diff": 0.032991,
+  "bf16_merged_stage1_top1_agreement_rate": 1.0,
+  "parity_lt_1e2": true
+}

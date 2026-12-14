@@ -1,0 +1,60 @@
+# RedlineRL v3 Stage 2 — Ministral-3-8B BF16 Conservative-KL 1:1 Near-Miss LoRA Offline DAPO GRPO (Track: ft-mistral)
+# Trained on top of the merged Stage 1 v3 SFT checkpoint (`--model_name_or_path=<sft_merged_dir>`),
+# then composed with Stage 1 LoRA via `combine_peft_lora_adapters.py` (`r=32 + r=32 -> r=64, alpha=128`).
+# Uses 180 strictly balanced 1:1 length-matched valid-JSON near-miss contrast groups (360 completions,
+# group_reward_std=0.50, neg/pos word ratio in [0.94, 1.03]) strictly from `train.jsonl` with zero val/test leakage.
+
+model_name_or_path: mistralai/Ministral-3-8B-Instruct-2512-BF16
+model_revision: fb3313d27dd71163eb24636a1845883489b542f2
+use_liger_kernel: false
+
+dataset:
+- redlinerl_entry/data/halo_offline_grpo/redlinerl_ministral3_v3_dapo.jsonl
+test_size: 0.05
+dataset_num_proc: 4
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules: '.*language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))'
+
+loss_type: dapo
+policy_gradient_formulation: reinforce
+advantage_method: z_norm
+best_completion_emphasis: 0.0
+drop_degenerate_groups: true
+kl_beta: 0.12
+min_log_prob: -3.0
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 6
+num_train_epochs: 1.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 4.5e-06
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 6
+
+max_prompt_length: 1280
+max_completion_length: 1024
+generate_eval_examples: false
+bf16: true
+
+output_dir: checkpoints/ministral3-8b-redlinerl-v3-grpo-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+seed: 42

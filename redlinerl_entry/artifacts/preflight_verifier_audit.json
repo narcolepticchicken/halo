@@ -1,0 +1,22 @@
+{
+  "benchmark": "RedlineRL",
+  "track": "ft-mistral",
+  "target_model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "target_revision": "fb3313d27dd71163eb24636a1845883489b542f2",
+  "splits": {
+    "train_clauses": 180,
+    "train_templates": 36,
+    "val_clauses": 40,
+    "val_templates": 8,
+    "test_clauses": 90,
+    "test_templates": 18
+  },
+  "zero_leakage_verified": true,
+  "template_entity_anchor_overlap": 0,
+  "deterministic_verifier_separation_on_test_90": {
+    "unchanged_clause_pass_rate": 0.0,
+    "naive_boilerplate_pass_rate": 0.0,
+    "dumb_regex_script_pass_rate": 0.0,
+    "gold_surgical_oracle_pass_rate": 1.0
+  }
+}

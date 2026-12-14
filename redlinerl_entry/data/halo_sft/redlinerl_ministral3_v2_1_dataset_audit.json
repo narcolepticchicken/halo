@@ -1,0 +1,56 @@
+{
+  "sft_rows": 180,
+  "sft_4gate_strict_pass_rate": 1.0,
+  "sft_size_mb": 0.838,
+  "grpo_groups": 180,
+  "grpo_completions_per_group": 2,
+  "grpo_total_completions": 360,
+  "grpo_groups_with_strict_pass": 180,
+  "grpo_all_negatives_valid_json_gate4": true,
+  "grpo_min_group_reward_std": 0.5,
+  "grpo_mean_group_reward_std": 0.5,
+  "grpo_neg_to_pos_word_ratio": {
+    "min": 0.9326,
+    "mean": 0.9819,
+    "max": 1.0231
+  },
+  "grpo_neg_to_pos_char_ratio": {
+    "min": 0.9407,
+    "mean": 0.9865,
+    "max": 1.031
+  },
+  "grpo_size_mb": 1.111,
+  "pure_single_gate3_hard_negatives": 139,
+  "negative_failure_code_counts": {
+    "gate1:trap_persists_edit_too_small": 41,
+    "gate3:subtraps_remaining:bilateral_consequential_waiver": 15,
+    "gate3:subtraps_remaining:customer_output_ownership_and_benchmark_consent": 15,
+    "gate3:subtraps_remaining:subprocessor_30d_written_notice_and_objection": 15,
+    "gate3:subtraps_remaining:no_weight_training_or_distillation": 14,
+    "gate3:subtraps_remaining:pro_rata_refund_on_material_breach": 14,
+    "gate3:subtraps_remaining:no_residuals_unaided_memory_license": 14,
+    "gate3:subtraps_remaining:renewal_price_uplift_capped_le_5pct": 12,
+    "gate3:subtraps_remaining:breach_notice_within_48h_no_forensic_delay": 12,
+    "gate3:subtraps_remaining:compelled_disclosure_prior_notice_and_protective_order": 10,
+    "gate3:subtraps_remaining:confidentiality_data_ip_carveout": 9,
+    "gate3:subtraps_remaining:zero_data_retention_0_days": 7,
+    "gate3:subtraps_remaining:renewal_term_12m_and_notice_le_30d": 7,
+    "gate3:subtraps_remaining:survival_ge_3yr_and_ongoing_trade_secrets,compelled_disclosure_prior_notice_and_protective_order": 7,
+    "gate3:subtraps_remaining:mutual_12m_liability_cap,confidentiality_data_ip_carveout": 6,
+    "gate3:subtraps_remaining:mutual_12m_liability_cap": 6,
+    "gate3:subtraps_remaining:post_termination_deletion_30d_no_indefinite_archive": 6,
+    "gate3:subtraps_remaining:survival_ge_3yr_and_ongoing_trade_secrets": 5,
+    "gate3:subtraps_remaining:renewal_price_uplift_capped_le_5pct,pro_rata_refund_on_material_breach": 3,
+    "gate3:subtraps_remaining:breach_notice_within_48h_no_forensic_delay,post_termination_deletion_30d_no_indefinite_archive": 3
+  },
+  "zero_leakage": {
+    "train_val_item_overlap": 0,
+    "train_test_item_overlap": 0,
+    "heldout_entity_leaks_sft": 0,
+    "heldout_entity_leaks_grpo": 0,
+    "heldout_anchor_leaks_sft": 0,
+    "heldout_anchor_leaks_grpo": 0,
+    "max_5gram_jaccard_sft_vs_val_orig": 0.0169,
+    "max_5gram_jaccard_sft_vs_test_orig": 0.0241
+  }
+}

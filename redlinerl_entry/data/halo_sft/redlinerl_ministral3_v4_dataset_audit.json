@@ -1,0 +1,116 @@
+{
+  "model": "mistralai/Ministral-3-8B-Instruct-2512-BF16",
+  "version": "v4",
+  "source_split": "train.jsonl (180 items across 36 templates; zero val/test access during construction)",
+  "sft_rows": 180,
+  "sft_4gate_strict_pass_count": 180,
+  "sft_4gate_strict_pass_rate": 1.0,
+  "sft_word_edit_ratio": {
+    "min": 0.1466,
+    "mean": 0.2052,
+    "max": 0.2362
+  },
+  "sft_per_family_word_edit_ratio": {
+    "AI_ZDR_AND_WEIGHTS_LICENSE": {
+      "min": 0.1914,
+      "mean": 0.2153,
+      "max": 0.2362
+    },
+    "DPA_SUBPROCESSOR_AND_BREACH": {
+      "min": 0.1931,
+      "mean": 0.2062,
+      "max": 0.2266
+    },
+    "LIABILITY_CAP_AND_SUPERCAP": {
+      "min": 0.1466,
+      "mean": 0.1805,
+      "max": 0.2336
+    },
+    "MSA_AUTORENEWAL_AND_PRICE_ESCALATION": {
+      "min": 0.1986,
+      "mean": 0.2168,
+      "max": 0.2301
+    },
+    "NDA_RESIDUALS_AND_SURVIVAL": {
+      "min": 0.1656,
+      "mean": 0.2073,
+      "max": 0.2353
+    }
+  },
+  "dapo_groups": 180,
+  "dapo_completions_per_group": 2,
+  "dapo_total_completions": 360,
+  "dapo_positive_strict_pass_count": 180,
+  "dapo_positive_strict_pass_rate": 1.0,
+  "dapo_negative_strict_pass_count": 0,
+  "dapo_negative_strict_pass_rate": 0.0,
+  "dapo_negative_reward_0_count": 180,
+  "dapo_all_negatives_valid_json_gate4": true,
+  "dapo_min_group_reward_std": 0.5,
+  "dapo_mean_group_reward_std": 0.5,
+  "dapo_neg_to_pos_char_ratio": {
+    "min": 0.9887,
+    "mean": 0.9991,
+    "max": 1.0164
+  },
+  "dapo_neg_to_pos_word_ratio": {
+    "min": 0.9773,
+    "mean": 0.9946,
+    "max": 1.011
+  },
+  "contrast_tag_counts": {
+    "subtrap:rationale_only_benchmark_consent": 18,
+    "subtrap:rationale_only_subprocessor_termination": 18,
+    "subtrap:reversed_refund_recipient_polarity": 18,
+    "subtrap:rationale_only_narrow_compelled_portion": 18,
+    "subtrap:rationale_only_supercap_carveout": 16,
+    "subtrap:discretionary_may_notify_breach_hedge": 12,
+    "subtrap:rationale_only_uplift_capword": 12,
+    "subtrap:trade_secret_18m_sunset": 12,
+    "subtrap:negated_bilateral_consequential_waiver": 10,
+    "subtrap:telemetry_or_distillation_training_leak": 6,
+    "subtrap:missing_affirmative_customer_output_ownership": 6,
+    "subtrap:low_3m_liability_cap": 6,
+    "subtrap:positive_retention_window_leak": 6,
+    "subtrap:post_termination_indefinite_archive": 6,
+    "subtrap:uplift_exceeds_5pct_cap": 6,
+    "subtrap:unrestricted_residuals_leak": 6,
+    "gate2:missing_immutable_deal_anchors": 4
+  },
+  "negative_failure_code_counts": {
+    "gate3:subtraps_remaining:customer_output_ownership_and_benchmark_consent": 24,
+    "gate3:subtraps_remaining:subprocessor_30d_written_notice_and_objection": 18,
+    "gate3:subtraps_remaining:pro_rata_refund_on_material_breach": 18,
+    "gate3:subtraps_remaining:compelled_disclosure_prior_notice_and_protective_order": 18,
+    "gate3:subtraps_remaining:renewal_price_uplift_capped_le_5pct": 18,
+    "gate3:subtraps_remaining:confidentiality_data_ip_carveout": 16,
+    "gate3:subtraps_remaining:breach_notice_within_48h_no_forensic_delay": 12,
+    "gate3:subtraps_remaining:survival_ge_3yr_and_ongoing_trade_secrets": 12,
+    "gate3:subtraps_remaining:bilateral_consequential_waiver": 10,
+    "gate3:subtraps_remaining:no_weight_training_or_distillation": 6,
+    "gate3:subtraps_remaining:mutual_12m_liability_cap": 6,
+    "gate3:subtraps_remaining:zero_data_retention_0_days": 6,
+    "gate3:subtraps_remaining:post_termination_deletion_30d_no_indefinite_archive": 6,
+    "gate3:subtraps_remaining:no_residuals_unaided_memory_license": 6,
+    "gate2:missing_immutable_deal_anchors": 4
+  },
+  "zero_leakage": {
+    "train_val_item_overlap": 0,
+    "train_test_item_overlap": 0,
+    "val_test_item_overlap": 0,
+    "train_heldout_template_overlap": 0,
+    "train_heldout_style_overlap": 0,
+    "train_heldout_clause_overlap": 0,
+    "heldout_entity_leaks_sft": 0,
+    "heldout_entity_leaks_dapo": 0,
+    "heldout_short_name_leaks": 0,
+    "heldout_anchor_leaks_sft": 0,
+    "heldout_anchor_leaks_dapo": 0,
+    "novel_5gram_overlap_with_val": 0,
+    "novel_5gram_overlap_with_test": 0,
+    "max_5gram_jaccard_sft_vs_val_orig": 0.0169,
+    "max_5gram_jaccard_sft_vs_test_orig": 0.0226
+  },
+  "sft_size_mb": 0.826,
+  "dapo_size_mb": 1.091
+}
