@@ -1,0 +1,284 @@
+{
+  "base_model": "Qwen/Qwen3-8B",
+  "base_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "adapter_dir": "/tmp/ft_hf_v6_tail/adapter_v6",
+  "enable_thinking": false,
+  "temperature": 0.0,
+  "max_new_tokens": 1024,
+  "seed": 42,
+  "num_prompts": 20,
+  "passed": 18,
+  "pass_rate": 0.9,
+  "elapsed_seconds": 24.26,
+  "results": [
+    {
+      "id": "math_gcd",
+      "passed": true,
+      "num_generated_tokens": 207,
+      "reply_preview": "To compute the **greatest common divisor (GCD)** of 252 and 198, we can use the **Euclidean algorithm**.\n\n---\n\n### Step 1: Divide 252 by 198\n$$\n252 = 198 \\times 1 + 54\n$$\n\n---\n\n### Step 2: Divide 198 "
+    },
+    {
+      "id": "math_compound",
+      "passed": true,
+      "num_generated_tokens": 114,
+      "reply_preview": "To find the total number of requests processed by the server, we multiply the rate of requests per second by the total time in seconds.\n\n### Step 1: Convert time to seconds\n- 4 minutes = 4 \u00d7 60 = **24"
+    },
+    {
+      "id": "ifeval_three_bullets",
+      "passed": true,
+      "num_generated_tokens": 38,
+      "reply_preview": "- - Lightweight and resource-efficient, requiring minimal system resources  \n- - Self-contained and does not need a separate server process  \n- - Easy to integrate and deploy within applications witho"
+    },
+    {
+      "id": "ifeval_no_letter_z",
+      "passed": true,
+      "num_generated_tokens": 25,
+      "reply_preview": "The moon's gravitational pull influences the rising and falling of ocean waters, creating predictable patterns of high and low tides."
+    },
+    {
+      "id": "code_palindrome",
+      "passed": true,
+      "num_generated_tokens": 275,
+      "reply_preview": "Here's a Python function `is_pal(s: str) -> bool` that checks whether the **alphanumeric characters** in the string `s` form a **case-insensitive palindrome**:\n\n```python\ndef is_pal(s: str) -> bool:\n "
+    },
+    {
+      "id": "code_binary_search",
+      "passed": true,
+      "num_generated_tokens": 142,
+      "reply_preview": "Here's a concise Python function for binary search:\n\n```python\ndef bsearch(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid"
+    },
+    {
+      "id": "json_kv_extract",
+      "passed": true,
+      "num_generated_tokens": 16,
+      "reply_preview": "{\"city\": \"Sapporo\", \"temperature_c\": -4}"
+    },
+    {
+      "id": "sql_group_by",
+      "passed": true,
+      "num_generated_tokens": 193,
+      "reply_preview": "Here's a SQL query that returns the `customer_id` and the sum of `total_cents` for customers whose total spending across all their orders is greater than 50,000 cents (i.e., $500.00):\n\n```sql\nSELECT c"
+    },
+    {
+      "id": "physics_unit",
+      "passed": true,
+      "num_generated_tokens": 216,
+      "reply_preview": "To convert **72 kilometers per hour (km/h)** into **meters per second (m/s)**, follow these steps:\n\n1. **Convert kilometers to meters**:  \n   $ 1 \\text{ km} = 1000 \\text{ m} $  \n   So, $ 72 \\text{ km}"
+    },
+    {
+      "id": "algo_complexity",
+      "passed": false,
+      "num_generated_tokens": 250,
+      "reply_preview": "The **worst-case time complexity** of **Merge Sort** on `n` elements is:\n\n$$\n\\boxed{O(n \\log n)}\n$$\n\n### Explanation:\n- **Merge Sort** is a **divide-and-conquer** algorithm.\n- It divides the array int"
+    },
+    {
+      "id": "regex_ipv4_anchor",
+      "passed": true,
+      "num_generated_tokens": 235,
+      "reply_preview": "In regular expressions, the characters that anchor a pattern to the **start** and **end** of a line are:\n\n- `^` \u2013 anchors the pattern to the **start** of a line.\n- `$` \u2013 anchors the pattern to the **e"
+    },
+    {
+      "id": "http_status_429",
+      "passed": true,
+      "num_generated_tokens": 139,
+      "reply_preview": "HTTP status code **429 Too Many Requests** indicates that the client has sent too many requests in a given amount of time, exceeding the server's rate limit.\n\nThe response header that commonly tells t"
+    },
+    {
+      "id": "ifeval_all_caps_word",
+      "passed": true,
+      "num_generated_tokens": 56,
+      "reply_preview": "Git commit hashes use cryptographic digests to ensure data integrity and uniqueness, as the hash is a fixed-size representation of the commit's content. This makes the commit **IMMUTABLE**, as any cha"
+    },
+    {
+      "id": "csv_transform",
+      "passed": true,
+      "num_generated_tokens": 13,
+      "reply_preview": "name,role,years\nAda,Engineer,5"
+    },
+    {
+      "id": "combinatorics",
+      "passed": true,
+      "num_generated_tokens": 361,
+      "reply_preview": "To find how many ways 3 **distinct books** can be chosen from a shelf of **7 distinct books**, where **order does not matter**, we use the concept of **combinations**.\n\n### Formula for combinations:\n$"
+    },
+    {
+      "id": "linux_permissions",
+      "passed": true,
+      "num_generated_tokens": 231,
+      "reply_preview": "The octal permission `chmod 750` grants the following symbolic permissions:\n\n- **Owner (user):** `7` \u2192 **read, write, execute** (rwx)\n- **Group:** `5` \u2192 **read, execute** (r-x)\n- **Others:** `0` \u2192 **n"
+    },
+    {
+      "id": "linear_algebra_trace",
+      "passed": true,
+      "num_generated_tokens": 143,
+      "reply_preview": "The **trace** of a square matrix is the sum of the elements on its **main diagonal** (from the top-left to the bottom-right).\n\nFor the matrix:\n\n$$\n\\begin{bmatrix}\n4 & 1 & 0 \\\\\n2 & -3 & 5 \\\\\n9 & 0 & 7\n"
+    },
+    {
+      "id": "probability_dice",
+      "passed": false,
+      "num_generated_tokens": 277,
+      "reply_preview": "We are given two fair 6-sided dice and asked to find the **simplified fraction** probability that their **sum equals 7**.\n\n---\n\n### Step 1: Total number of outcomes\nEach die has 6 faces, so the total "
+    },
+    {
+      "id": "networking_cidr",
+      "passed": true,
+      "num_generated_tokens": 280,
+      "reply_preview": "To determine how many **total IPv4 addresses** are in a `/26` subnet (including network and broadcast addresses), follow these steps:\n\n---\n\n### 1. **Understand the subnet notation:**\n- A `/26` subnet "
+    },
+    {
+      "id": "ifeval_haiku_lines",
+      "passed": true,
+      "num_generated_tokens": 28,
+      "reply_preview": "Translating code from source to machine,  \nThey parse each line with silent grace,  \nA bridge between human thought and steel."
+    }
+  ],
+  "base": {
+    "base_model": "Qwen/Qwen3-8B",
+    "base_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "adapter_dir": null,
+    "enable_thinking": false,
+    "temperature": 0.0,
+    "max_new_tokens": 1024,
+    "seed": 42,
+    "num_prompts": 20,
+    "passed": 18,
+    "pass_rate": 0.9,
+    "elapsed_seconds": 23.9
+  },
+  "base_results": [
+    {
+      "id": "math_gcd",
+      "passed": true,
+      "num_generated_tokens": 202,
+      "reply_preview": "To compute the **greatest common divisor (GCD)** of 252 and 198, we can use the **Euclidean algorithm**.\n\n### Step 1: Divide 252 by 198\n$$\n252 = 198 \\times 1 + 54\n$$\n\n### Step 2: Divide 198 by 54\n$$\n1"
+    },
+    {
+      "id": "math_compound",
+      "passed": true,
+      "num_generated_tokens": 165,
+      "reply_preview": "To find the total number of requests processed by the server, we can use the formula:\n\n$$\n\\text{Total requests} = \\text{Requests per second} \\times \\text{Time in seconds}\n$$\n\n### Step 1: Convert time "
+    },
+    {
+      "id": "ifeval_three_bullets",
+      "passed": true,
+      "num_generated_tokens": 33,
+      "reply_preview": "- - Lightweight and requires no separate server process  \n- - Easy to integrate and deploy with minimal setup  \n- - Efficient storage and fast performance for local data access"
+    },
+    {
+      "id": "ifeval_no_letter_z",
+      "passed": true,
+      "num_generated_tokens": 21,
+      "reply_preview": "The moon's gravitational pull causes the ocean tides to rise and fall with the Earth's rotation."
+    },
+    {
+      "id": "code_palindrome",
+      "passed": true,
+      "num_generated_tokens": 279,
+      "reply_preview": "Here's a Python function `is_pal(s: str) -> bool` that checks whether the **alphanumeric characters** in the string `s` form a **case-insensitive palindrome**:\n\n```python\ndef is_pal(s: str) -> bool:\n "
+    },
+    {
+      "id": "code_binary_search",
+      "passed": true,
+      "num_generated_tokens": 157,
+      "reply_preview": "Here's a concise Python function for binary search:\n\n```python\ndef bsearch(arr, target):\n    left, right = 0, len(arr) - 1\n    while left <= right:\n        mid = (left + right) // 2\n        if arr[mid"
+    },
+    {
+      "id": "json_kv_extract",
+      "passed": true,
+      "num_generated_tokens": 24,
+      "reply_preview": "```json\n{\n  \"city\": \"Sapporo\",\n  \"temperature_c\": -4\n}\n```"
+    },
+    {
+      "id": "sql_group_by",
+      "passed": true,
+      "num_generated_tokens": 195,
+      "reply_preview": "To write a SQL query that returns the `customer_id` and the sum of `total_cents` for customers whose total spending (sum of `total_cents`) is greater than 50,000, you can use the `GROUP BY` and `HAVIN"
+    },
+    {
+      "id": "physics_unit",
+      "passed": true,
+      "num_generated_tokens": 216,
+      "reply_preview": "To convert **72 kilometers per hour (km/h)** into **meters per second (m/s)**, follow these steps:\n\n1. **Convert kilometers to meters**:  \n   $ 1 \\text{ km} = 1000 \\text{ m} $  \n   So, $ 72 \\text{ km}"
+    },
+    {
+      "id": "algo_complexity",
+      "passed": false,
+      "num_generated_tokens": 319,
+      "reply_preview": "The **worst-case time complexity** of **Merge Sort** on `n` elements is:\n\n$$\n\\boxed{O(n \\log n)}\n$$\n\n### Explanation:\n\nMerge Sort is a **divide-and-conquer** algorithm that works as follows:\n\n1. **Div"
+    },
+    {
+      "id": "regex_ipv4_anchor",
+      "passed": true,
+      "num_generated_tokens": 130,
+      "reply_preview": "In regular expressions, the characters that anchor a pattern to the **start** and **end** of a line are:\n\n- `^` to anchor the pattern to the **start** of a line.\n- `$` to anchor the pattern to the **e"
+    },
+    {
+      "id": "http_status_429",
+      "passed": true,
+      "num_generated_tokens": 133,
+      "reply_preview": "HTTP status code **429 Too Many Requests** indicates that the client has sent too many requests in a given amount of time, exceeding the server's allowed rate limit.\n\nThe response header that commonly"
+    },
+    {
+      "id": "ifeval_all_caps_word",
+      "passed": true,
+      "num_generated_tokens": 52,
+      "reply_preview": "Git commit hashes use cryptographic digests to ensure data integrity and uniqueness, as the hash is derived from the commit's content and metadata. This makes each commit **IMMUTABLE**, meaning once c"
+    },
+    {
+      "id": "csv_transform",
+      "passed": true,
+      "num_generated_tokens": 13,
+      "reply_preview": "name,role,years\nAda,Engineer,5"
+    },
+    {
+      "id": "combinatorics",
+      "passed": true,
+      "num_generated_tokens": 272,
+      "reply_preview": "To find how many ways 3 **distinct books** can be chosen from a shelf of **7 distinct books**, where **order does not matter**, we use the concept of **combinations**.\n\n### Formula for combinations:\n$"
+    },
+    {
+      "id": "linux_permissions",
+      "passed": true,
+      "num_generated_tokens": 278,
+      "reply_preview": "The octal `chmod 750` grants the following symbolic permissions:\n\n- **Owner (user):** `7`  \n  - **Read (r):** 4  \n  - **Write (w):** 2  \n  - **Execute (x):** 1  \n  - **Total:** 4 + 2 + 1 = **7**  \n  -"
+    },
+    {
+      "id": "linear_algebra_trace",
+      "passed": true,
+      "num_generated_tokens": 135,
+      "reply_preview": "The **trace** of a matrix is the sum of the elements on its **main diagonal** (from the top-left to the bottom-right).\n\nFor the matrix:\n\n$$\n\\begin{bmatrix}\n4 & 1 & 0 \\\\\n2 & -3 & 5 \\\\\n9 & 0 & 7\n\\end{bm"
+    },
+    {
+      "id": "probability_dice",
+      "passed": false,
+      "num_generated_tokens": 271,
+      "reply_preview": "We are given two fair 6-sided dice, and we want to find the **probability** that their **sum equals 7**.\n\n---\n\n### Step 1: Total number of possible outcomes\n\nEach die has 6 faces, so the total number "
+    },
+    {
+      "id": "networking_cidr",
+      "passed": true,
+      "num_generated_tokens": 279,
+      "reply_preview": "To determine how many total IPv4 addresses are in a `/26` subnet (including network and broadcast addresses), follow these steps:\n\n### 1. **Understand the subnet notation:**\n- A `/26` subnet means the"
+    },
+    {
+      "id": "ifeval_haiku_lines",
+      "passed": true,
+      "num_generated_tokens": 33,
+      "reply_preview": "Transformers of code, they parse with care,  \nTranslating thoughts into machine's lair.  \nSilent workers, unseen, yet ever near."
+    }
+  ],
+  "post_trained": {
+    "base_model": "Qwen/Qwen3-8B",
+    "base_revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    "adapter_dir": "/tmp/ft_hf_v6_tail/adapter_v6",
+    "enable_thinking": false,
+    "temperature": 0.0,
+    "max_new_tokens": 1024,
+    "seed": 42,
+    "num_prompts": 20,
+    "passed": 18,
+    "pass_rate": 0.9,
+    "elapsed_seconds": 24.26
+  },
+  "delta_pass_rate": 0.0
+}

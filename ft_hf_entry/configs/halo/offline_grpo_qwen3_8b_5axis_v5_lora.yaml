@@ -1,0 +1,67 @@
+# CARVEOUT — Qwen/Qwen3-8B 5-Axis v5 Plan-Scope Contrastive 1:1 Offline GRPO (Track: ft-hf)
+# Stage 2 delta LoRA (r=16, alpha=32) trained atop merged v4 BF16 weights (`r=64, alpha=128`),
+# then composed exactly via `combine_peft_lora_adapters.py` into standalone `r=80, alpha=160` LoRA.
+# Pairs Z3-verified + White-Circle-verified `CARVE-OUT` winners (1.0) 1:1 against length-matched
+# (`0.93-1.05x` BPE tokens) `CONSISTENT` false-clearance and rank-inversion near-misses (0.0),
+# alongside balanced `CONSISTENT` clean-twin, peer-rank `CONTRADICTION`, and gated `UNKNOWN` pairs.
+
+model_name_or_path: Qwen/Qwen3-8B
+use_liger_kernel: false
+
+dataset:
+- data/halo_5axis_qwen3_v5/offline_grpo_train.jsonl
+test_size: 0.05
+dataset_num_proc: 4
+
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+loss_type: dapo
+policy_gradient_formulation: reinforce
+advantage_method: z_norm
+best_completion_emphasis: 0.0
+drop_degenerate_groups: true
+kl_beta: 0.12
+min_log_prob: -3.0
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 12
+num_train_epochs: 1.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 3.5e-06
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 3
+
+max_prompt_length: 7168
+max_completion_length: 1024
+generate_eval_examples: false
+bf16: true
+
+output_dir: checkpoints/carveout-qwen3-8b-5axis-v5-offline-grpo-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+seed: 42

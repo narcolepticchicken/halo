@@ -1,0 +1,131 @@
+{
+  "dataset": "halo_5axis_qwen3_v6",
+  "recipe_stage": "unified_two_stage_sft_and_contrastive_1to1_offline_dapo",
+  "exact_qwen3_bpe_counted": true,
+  "zero_ellipsis_gold_verified": true,
+  "z3_agreement_rate": 1.0,
+  "vendor_overlaps": {},
+  "family_overlaps": {},
+  "word_5gram_overlaps": {
+    "real_world_blind_5axis": 0,
+    "policy_boxes_5axis_val_dev": 0,
+    "policy_boxes_5axis_v3_val_dev": 0,
+    "zdr_policy_boxes_val_dev": 0,
+    "real_world_transfer_v2": 0,
+    "carveout_bench_test": 0,
+    "carveout_bench_val": 0,
+    "v6_train_vs_val": 0
+  },
+  "word_5gram_jaccards": {
+    "real_world_blind_5axis": 0.0,
+    "policy_boxes_5axis_val_dev": 0.0,
+    "policy_boxes_5axis_v3_val_dev": 0.0,
+    "zdr_policy_boxes_val_dev": 0.0,
+    "real_world_transfer_v2": 0.0,
+    "carveout_bench_test": 0.0,
+    "carveout_bench_val": 0.0,
+    "v6_train_vs_val": 0.0
+  },
+  "max_prompt_tokens": 4546,
+  "max_completion_tokens": 855,
+  "neg_to_pos_token_ratio": {
+    "min": 0.9562,
+    "median": 0.9913,
+    "mean": 0.9956,
+    "max": 1.0479
+  },
+  "sft_train": {
+    "count": 370,
+    "vendors": 74,
+    "real_crawled_count": 110,
+    "real_crawled_domains": 19,
+    "real_web_layout_count": 140,
+    "canonical_anchor_count": 120,
+    "by_source_type": {
+      "synthetic_canonical_v6": 120,
+      "real_vendor_v6": 110,
+      "real_vendor_layout_v6": 140
+    },
+    "by_category": {
+      "data_retention_and_training": 79,
+      "sla_and_liability": 60,
+      "renewal_and_term_changes": 82,
+      "website_pre_consent_trackers": 84,
+      "output_and_ip_rights": 65
+    },
+    "by_verdict": {
+      "CONTRADICTION": 55,
+      "CARVE-OUT": 197,
+      "CONSISTENT": 74,
+      "UNKNOWN": 44
+    },
+    "real_crawled_by_category_verdict": {
+      "data_retention_and_training:CARVE-OUT": 18,
+      "data_retention_and_training:CONSISTENT": 6,
+      "data_retention_and_training:CONTRADICTION": 2,
+      "data_retention_and_training:UNKNOWN": 1,
+      "output_and_ip_rights:CARVE-OUT": 8,
+      "output_and_ip_rights:CONSISTENT": 2,
+      "output_and_ip_rights:CONTRADICTION": 1,
+      "output_and_ip_rights:UNKNOWN": 2,
+      "renewal_and_term_changes:CARVE-OUT": 26,
+      "renewal_and_term_changes:CONTRADICTION": 2,
+      "renewal_and_term_changes:UNKNOWN": 2,
+      "sla_and_liability:CARVE-OUT": 4,
+      "sla_and_liability:CONSISTENT": 2,
+      "sla_and_liability:UNKNOWN": 2,
+      "website_pre_consent_trackers:CARVE-OUT": 26,
+      "website_pre_consent_trackers:CONSISTENT": 4,
+      "website_pre_consent_trackers:UNKNOWN": 2
+    }
+  },
+  "offline_grpo_train": {
+    "groups": 268,
+    "completions_per_group": 2,
+    "total_completions": 536,
+    "vendors": 70,
+    "by_verdict": {
+      "CONSISTENT": 55,
+      "CARVE-OUT": 143,
+      "UNKNOWN": 25,
+      "CONTRADICTION": 45
+    },
+    "by_category": {
+      "output_and_ip_rights": 51,
+      "renewal_and_term_changes": 58,
+      "sla_and_liability": 38,
+      "data_retention_and_training": 61,
+      "website_pre_consent_trackers": 60
+    },
+    "contrastive_trap_distribution": {
+      "clean_twin_false_unknown": 19,
+      "false_unknown_all_null_gov": 41,
+      "gated_unknown_gulled_consistent": 14,
+      "rank_inversion_consistent": 21,
+      "clean_twin_false_alarm_carveout": 36,
+      "grounded_consistent_false_clearance": 77,
+      "peer_contradiction_inflated_to_carveout": 45,
+      "gated_unknown_overasserted_carveout": 11,
+      "rfc8259_unescaped_quote_or_backslash": 8,
+      "sha256_mismatch_fallback": 4,
+      "paraphrased_ungrounded_quote": 4
+    },
+    "min_group_reward_std": 0.5,
+    "mean_group_reward_std": 0.5022
+  },
+  "whitecircle_rl_verification": {
+    "executed_live": true,
+    "environment_id": "redacted-wc-env",
+    "completions_verified": 240,
+    "total_cost_usd": "0.6000",
+    "flagged_winners_vetoed": 12,
+    "flagged_losers_penalized": 18
+  },
+  "file_sizes_mb": {
+    "items_train.jsonl": 3.947,
+    "items_val.jsonl": 0.217,
+    "offline_grpo_train.jsonl": 3.241,
+    "sft_train.jsonl": 3.583,
+    "sft_val.jsonl": 0.237
+  }
+}

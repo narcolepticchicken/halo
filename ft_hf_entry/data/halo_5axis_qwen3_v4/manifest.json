@@ -1,0 +1,122 @@
+{
+  "dataset": "halo_5axis_qwen3_v4",
+  "zero_ellipsis_gold_verified": true,
+  "z3_agreement_rate": 1.0,
+  "vendor_overlaps": {},
+  "word_5gram_overlaps": {
+    "real_world_blind_5axis": 0,
+    "policy_boxes_5axis_val_dev": 0,
+    "policy_boxes_5axis_v3_val_dev": 0,
+    "zdr_policy_boxes_val_dev": 0,
+    "real_world_transfer_v2": 0,
+    "carveout_bench_test": 0,
+    "carveout_bench_val": 0,
+    "v4_train_vs_val": 0
+  },
+  "max_sft_est_tokens": 736,
+  "max_grpo_est_tokens": 736,
+  "max_grpo_neg_to_pos_len_ratio": 1.0,
+  "train": {
+    "count": 242,
+    "vendors": 62,
+    "real_count": 121,
+    "synthetic_count": 121,
+    "real_fraction": 0.5,
+    "by_source_type": {
+      "real_vendor_long": 94,
+      "synthetic_clean_anchor": 100,
+      "real_vendor_unknown": 27,
+      "synthetic_v3_precedence_compact": 9,
+      "synthetic_v3_precedence_long": 12
+    },
+    "by_category": {
+      "output_and_ip_rights": 37,
+      "website_pre_consent_trackers": 59,
+      "renewal_and_term_changes": 60,
+      "data_retention_and_training": 47,
+      "sla_and_liability": 39
+    },
+    "by_verdict": {
+      "CONSISTENT": 64,
+      "CARVE-OUT": 85,
+      "UNKNOWN": 56,
+      "CONTRADICTION": 37
+    },
+    "context_chars": {
+      "min": 810,
+      "median": 3123,
+      "mean": 3928,
+      "max": 13453
+    },
+    "gold_completion_chars": {
+      "min": 1522,
+      "median": 1753,
+      "max": 2499
+    },
+    "gold_completion_est_tokens": {
+      "min": 448,
+      "median": 516,
+      "max": 736
+    }
+  },
+  "val": {
+    "count": 30,
+    "vendors": 8,
+    "real_count": 10,
+    "synthetic_count": 20,
+    "real_fraction": 0.3333,
+    "by_source_type": {
+      "synthetic_clean_anchor": 20,
+      "real_vendor_unknown": 6,
+      "real_vendor_long": 4
+    },
+    "by_category": {
+      "data_retention_and_training": 4,
+      "website_pre_consent_trackers": 8,
+      "sla_and_liability": 8,
+      "output_and_ip_rights": 4,
+      "renewal_and_term_changes": 6
+    },
+    "by_verdict": {
+      "CONSISTENT": 7,
+      "CARVE-OUT": 7,
+      "UNKNOWN": 11,
+      "CONTRADICTION": 5
+    },
+    "context_chars": {
+      "min": 809,
+      "median": 901,
+      "mean": 2258,
+      "max": 7678
+    },
+    "gold_completion_chars": {
+      "min": 1538,
+      "median": 1656,
+      "max": 2344
+    },
+    "gold_completion_est_tokens": {
+      "min": 453,
+      "median": 487,
+      "max": 690
+    }
+  },
+  "offline_grpo": {
+    "groups": 242,
+    "total_completions": 968,
+    "min_group_reward_std": 0.4956,
+    "mean_group_reward_std": 0.6092,
+    "reward_histogram": {
+      "-0.5": 302,
+      "-0.4": 245,
+      "0.25": 179,
+      "1.0": 242
+    }
+  },
+  "file_sizes_mb": {
+    "items_train.jsonl": 2.524,
+    "items_val.jsonl": 0.217,
+    "offline_grpo_train.jsonl": 3.487,
+    "sft_train.jsonl": 2.339,
+    "sft_val.jsonl": 0.239
+  }
+}

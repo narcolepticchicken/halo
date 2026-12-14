@@ -1,0 +1,58 @@
+# CARVEOUT — Qwen/Qwen3-8B 5-Axis v6 Unified Leak-Free Real-Web + Canonical LoRA SFT (Track: ft-hf)
+# Stage 1 BF16 LoRA (`r=64, alpha=128`) trained on zero-leakage `halo_5axis_qwen3_v6/sft_train.jsonl`
+# combining 25 non-heldout crawled vendor domains across all 5 categories, 30 real-web-layout multi-clause
+# & RFC-8259 JSON-escape domains, and 25 canonical 3-doc structural anchor domains (0 vendor overlap,
+# 0 word 5-gram overlap vs blind/dev/val), merged onto `Qwen/Qwen3-8B`
+# (`b968826d9c46dd6066d109eabc6255188de91218`) prior to Stage 2 v6 Offline DAPO.
+
+model_name_or_path: Qwen/Qwen3-8B
+use_liger_kernel: false
+
+dataset:
+- data/halo_5axis_qwen3_v6/sft_train.jsonl
+conversation_field: messages
+train_on_completions_only: true
+assistant_message_template: "<|im_start|>assistant\n"
+test_size: 0.08
+dataset_num_proc: 4
+
+use_peft: true
+lora_r: 64
+lora_alpha: 128
+lora_dropout: 0.0
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+gradient_accumulation_steps: 2
+num_train_epochs: 3.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 8.0e-05
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+max_length: 8192
+packing: false
+bf16: true
+seed: 42
+
+output_dir: checkpoints/carveout-qwen3-8b-5axis-v6-sft-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2

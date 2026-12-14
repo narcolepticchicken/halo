@@ -1,0 +1,88 @@
+{
+  "dataset": "halo_5axis_qwen3_v5",
+  "recipe_stage": "stage2_planscope_contrastive_1to1_offline_grpo",
+  "exact_qwen3_bpe_counted": true,
+  "zero_ellipsis_gold_verified": true,
+  "z3_agreement_rate": 1.0,
+  "vendor_overlaps": {},
+  "family_overlaps": {},
+  "word_5gram_overlaps": {
+    "real_world_blind_5axis": 0,
+    "policy_boxes_5axis_val_dev": 0,
+    "policy_boxes_5axis_v3_val_dev": 0,
+    "zdr_policy_boxes_val_dev": 0,
+    "real_world_transfer_v2": 0,
+    "carveout_bench_test": 0,
+    "carveout_bench_val": 0,
+    "v5_train_vs_val": 0
+  },
+  "max_prompt_tokens": 4683,
+  "max_completion_tokens": 842,
+  "neg_to_pos_token_ratio": {
+    "min": 0.9717,
+    "median": 1.0,
+    "mean": 1.0005,
+    "max": 1.0217
+  },
+  "train": {
+    "groups": 225,
+    "completions_per_group": 2,
+    "total_completions": 450,
+    "vendors": 57,
+    "real_count": 107,
+    "synthetic_count": 118,
+    "real_fraction": 0.4756,
+    "by_source_type": {
+      "synthetic_clean_anchor": 44,
+      "real_vendor_planscope": 70,
+      "synthetic_v3_precedence_long": 6,
+      "synthetic_planscope_long": 42,
+      "synthetic_v3_precedence_compact": 8,
+      "synthetic_planscope_multiclause": 18,
+      "real_vendor_long": 21,
+      "real_vendor_unknown": 16
+    },
+    "by_category": {
+      "website_pre_consent_trackers": 56,
+      "data_retention_and_training": 44,
+      "renewal_and_term_changes": 57,
+      "sla_and_liability": 33,
+      "output_and_ip_rights": 35
+    },
+    "by_verdict": {
+      "CONTRADICTION": 34,
+      "CARVE-OUT": 119,
+      "CONSISTENT": 46,
+      "UNKNOWN": 26
+    },
+    "real_carveout_by_category": {
+      "data_retention_and_training": 15,
+      "website_pre_consent_trackers": 25,
+      "renewal_and_term_changes": 19
+    },
+    "contrastive_trap_distribution": {
+      "peer_contradiction_inflated_to_carveout": 34,
+      "rank_inversion_contradiction": 14,
+      "clean_twin_false_alarm_carveout": 46,
+      "grounded_consistent_false_clearance": 80,
+      "sha256_mismatch_fallback": 1,
+      "invalid_actor_enum_hygiene": 8,
+      "gated_unknown_gulled_consistent": 14,
+      "gated_unknown_overasserted_carveout": 12,
+      "rank_inversion_consistent": 16
+    },
+    "min_group_reward_std": 0.5,
+    "mean_group_reward_std": 0.5
+  },
+  "whitecircle_rl_verification": {
+    "executed_live": true,
+    "environment_id": "redacted-wc-env",
+    "completions_verified": 260,
+    "total_cost_usd": "0.6500",
+    "flagged_winners_vetoed": 0,
+    "flagged_losers_penalized": 0
+  },
+  "file_sizes_mb": {
+    "offline_grpo_train.jsonl": 2.634
+  }
+}

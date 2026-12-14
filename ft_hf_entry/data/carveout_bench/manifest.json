@@ -1,0 +1,27 @@
+{
+  "benchmark": "CarveoutBench",
+  "version": "1.1.0",
+  "seed": 20261202,
+  "zero_vendor_overlap_verified": true,
+  "split_disjoint_templates_and_params": true,
+  "splits": {
+    "train": {
+      "path": "data/carveout_bench/train.jsonl",
+      "episodes": 330,
+      "triplets": 110,
+      "size_mb": 3.262
+    },
+    "val": {
+      "path": "data/carveout_bench/val.jsonl",
+      "episodes": 60,
+      "triplets": 20,
+      "size_mb": 0.571
+    },
+    "test": {
+      "path": "data/carveout_bench/test.jsonl",
+      "episodes": 90,
+      "triplets": 30,
+      "size_mb": 0.888
+    }
+  }
+}

@@ -1,0 +1,57 @@
+# CARVEOUT — Qwen/Qwen3-8B 5-Axis v4 Exact-Quote Balanced Long-Context LoRA SFT (Track: ft-hf)
+# Trained on `data/halo_5axis_qwen3_v4/sft_train.jsonl`: 50% clean 5-axis synthetic anchors
+# (zero-5gram-leakage 2-3 doc clean twins/carve-outs/contradictions/UNKNOWN gates + v3 precedence traps)
+# + 50% real crawled non-blind long-context vendor bundles (19 train vendors, 0 overlap vs blind/dev/val).
+# Zero `...` ellipsis poisoning, 100% Z3-verified, compact active-category JSON (< 900 tokens).
+
+model_name_or_path: Qwen/Qwen3-8B
+use_liger_kernel: false
+
+dataset:
+- data/halo_5axis_qwen3_v4/sft_train.jsonl
+conversation_field: messages
+train_on_completions_only: true
+assistant_message_template: "<|im_start|>assistant\n"
+test_size: 0.1
+dataset_num_proc: 4
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_dropout: 0.0
+lora_target_modules:
+- q_proj
+- k_proj
+- v_proj
+- o_proj
+- gate_proj
+- up_proj
+- down_proj
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 8
+num_train_epochs: 3.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 8.0e-05
+weight_decay: 0.01
+max_grad_norm: 1.0
+lr_scheduler_type: cosine
+warmup_steps: 6
+
+max_length: 8192
+packing: false
+bf16: true
+seed: 42
+
+output_dir: checkpoints/carveout-qwen3-8b-5axis-v4-sft-lora
+save_strategy: epoch
+eval_strategy: epoch
+save_total_limit: 2
+save_only_model: true
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2

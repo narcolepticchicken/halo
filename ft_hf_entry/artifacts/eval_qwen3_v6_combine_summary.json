@@ -1,0 +1,10 @@
+{
+  "base_model_name_or_path": "Qwen/Qwen3-8B",
+  "r_sft": 64,
+  "r_grpo": 16,
+  "r_combined": 80,
+  "lora_alpha_combined": 160,
+  "num_adapted_projections": 252,
+  "max_fp32_relative_error": 4.353435204297572e-07,
+  "output_dir": "/tmp/ft_hf_v6_job/work/adapter_lora"
+}

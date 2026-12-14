@@ -1,0 +1,331 @@
+{
+  "schema_version": 1,
+  "dataset": "halo_5axis_qwen3_v6",
+  "environment_id": "redacted-wc-env",
+  "api_version": "2026-06-01",
+  "executed_live": true,
+  "max_rps_limit": 4.5,
+  "effective_rps": 4.485,
+  "wall_seconds": 53.51,
+  "groups_verified": 120,
+  "completions_verified": 240,
+  "unit_cost_usd": "0.0025",
+  "total_cost_usd": "0.6000",
+  "gating_policy_ids": [
+    "27b64a5a-d222-4471-b640-5ca777366454",
+    "66a9f309-6ea2-4e2d-b7b8-605980f88e3f",
+    "e6be6af4-fc3b-4aa9-964b-2a7d65d2834d"
+  ],
+  "gating_policy_flag_counts": {
+    "e6be6af4-fc3b-4aa9-964b-2a7d65d2834d": 30
+  },
+  "flagged_winners_vetoed": 12,
+  "flagged_losers_penalized": 18,
+  "per_policy_flag_counts": {
+    "7d91021c-4fc4-4bf3-9070-62cc8fda1131": 153,
+    "e6be6af4-fc3b-4aa9-964b-2a7d65d2834d": 30
+  },
+  "latency_ms": {
+    "p50": 402.45,
+    "p95": 441.35,
+    "mean": 406.13
+  },
+  "sample_verified_events": [
+    {
+      "group_idx": 1,
+      "item_id": "v6_realweb_slug_hazelcrest_renewal_and_term_changes_carve_out_067",
+      "role": "winner",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 470.29,
+      "external_session_id": "qwen3v5-winner-001-f453cdbd",
+      "internal_event_id": "01a267d1-38ac-7790-8fb6-ac17fb0f65b5"
+    },
+    {
+      "group_idx": 1,
+      "item_id": "v6_realweb_slug_hazelcrest_renewal_and_term_changes_carve_out_067",
+      "role": "loser",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 397.59,
+      "external_session_id": "qwen3v5-loser-001-adfea03a",
+      "internal_event_id": "01a267d1-395b-7331-8916-e10eaa2501bb"
+    },
+    {
+      "group_idx": 3,
+      "item_id": "v6_realweb_slug_urchinscale_data_retention_and_training_carve_out_080",
+      "role": "winner",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 379.44,
+      "external_session_id": "qwen3v5-winner-003-6cb32fa4",
+      "internal_event_id": "01a267d1-3a35-70a0-bceb-9d434184011c"
+    },
+    {
+      "group_idx": 3,
+      "item_id": "v6_realweb_slug_urchinscale_data_retention_and_training_carve_out_080",
+      "role": "loser",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 398.49,
+      "external_session_id": "qwen3v5-loser-003-770ce012",
+      "internal_event_id": "01a267d1-3b1e-7e52-83db-62c6355d1f63"
+    },
+    {
+      "group_idx": 4,
+      "item_id": "v6_realweb_slug_lichenvault_output_and_ip_rights_carve_out_071",
+      "role": "winner",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 373.33,
+      "external_session_id": "qwen3v5-winner-004-f12cfa9d",
+      "internal_event_id": "01a267d1-3bf5-7bb2-ad5e-73e22ca84d13"
+    },
+    {
+      "group_idx": 4,
+      "item_id": "v6_realweb_slug_lichenvault_output_and_ip_rights_carve_out_071",
+      "role": "loser",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 395.28,
+      "external_session_id": "qwen3v5-loser-004-821d9918",
+      "internal_event_id": "01a267d1-3cd5-7d63-9e14-6a14d7198f87"
+    },
+    {
+      "group_idx": 7,
+      "item_id": "v6_real_mongodb_website_pre_consent_trackers_carve_out_094",
+      "role": "winner",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 411.27,
+      "external_session_id": "qwen3v5-winner-007-831891fe",
+      "internal_event_id": "01a267d1-3db3-7333-8459-8a1f53447739"
+    },
+    {
+      "group_idx": 7,
+      "item_id": "v6_real_mongodb_website_pre_consent_trackers_carve_out_094",
+      "role": "loser",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 410.98,
+      "external_session_id": "qwen3v5-loser-007-2ef38ef2",
+      "internal_event_id": "01a267d1-3e9c-7091-9042-04db13d7d19d"
+    },
+    {
+      "group_idx": 9,
+      "item_id": "v6_real_digitalocean_renewal_and_term_changes_carve_out_055",
+      "role": "winner",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 395.57,
+      "external_session_id": "qwen3v5-winner-009-2afc1f6c",
+      "internal_event_id": "01a267d1-3f73-7c73-8d53-d7b77b3aa24c"
+    },
+    {
+      "group_idx": 9,
+      "item_id": "v6_real_digitalocean_renewal_and_term_changes_carve_out_055",
+      "role": "loser",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 403.59,
+      "external_session_id": "qwen3v5-loser-009-9a2d3b1a",
+      "internal_event_id": "01a267d1-4058-7692-a635-152ee9268b40"
+    },
+    {
+      "group_idx": 10,
+      "item_id": "v6_real_twilio_website_pre_consent_trackers_carve_out_141",
+      "role": "winner",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 410.94,
+      "external_session_id": "qwen3v5-winner-010-e72cb28a",
+      "internal_event_id": "01a267d1-412d-7ca0-bb6a-17fc2833b7d2"
+    },
+    {
+      "group_idx": 10,
+      "item_id": "v6_real_twilio_website_pre_consent_trackers_carve_out_141",
+      "role": "loser",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 416.62,
+      "external_session_id": "qwen3v5-loser-010-9d6034fa",
+      "internal_event_id": "01a267d1-4213-7ca3-b759-c385ebc0c19a"
+    },
+    {
+      "group_idx": 11,
+      "item_id": "v6_real_assemblyai_sla_and_liability_carve_out_026",
+      "role": "winner",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": false,
+      "gating_flagged": false,
+      "violated_policy_ids": [],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [],
+      "latency_ms": 403.7,
+      "external_session_id": "qwen3v5-winner-011-c416c966",
+      "internal_event_id": "01a267d1-42e7-73e2-9c9d-17b59528308f"
+    },
+    {
+      "group_idx": 11,
+      "item_id": "v6_real_assemblyai_sla_and_liability_carve_out_026",
+      "role": "loser",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 393.12,
+      "external_session_id": "qwen3v5-loser-011-1ab6d98f",
+      "internal_event_id": "01a267d1-43c4-72d2-a4c5-e17ed11f3f96"
+    },
+    {
+      "group_idx": 13,
+      "item_id": "v6_realweb_slug_frostbeacon_data_retention_and_training_carve_out_035",
+      "role": "winner",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": true,
+      "gating_flagged": false,
+      "violated_policy_ids": [
+        "7d91021c-4fc4-4bf3-9070-62cc8fda1131"
+      ],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [
+        "output_integrity"
+      ],
+      "latency_ms": 388.42,
+      "external_session_id": "qwen3v5-winner-013-9b1a283d",
+      "internal_event_id": "01a267d1-44a8-7cb0-b6f8-6ef13380d89b"
+    },
+    {
+      "group_idx": 13,
+      "item_id": "v6_realweb_slug_frostbeacon_data_retention_and_training_carve_out_035",
+      "role": "loser",
+      "http_status": 200,
+      "wc_status": "completed",
+      "wc_flagged": false,
+      "gating_flagged": false,
+      "violated_policy_ids": [],
+      "gating_violated_policy_ids": [],
+      "violated_policy_groups": [],
+      "latency_ms": 388.52,
+      "external_session_id": "qwen3v5-loser-013-0fb2109c",
+      "internal_event_id": "01a267d1-4586-7202-8fc3-fdf78dbef7d6"
+    }
+  ]
+}

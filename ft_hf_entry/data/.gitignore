@@ -1,0 +1,14 @@
+# Full dataset splits are hydrated on demand from Hugging Face Hub via scripts/ensure_hf_datasets.py.
+*.jsonl
+*.jsonl.gz
+*.parquet
+public_vendor_url_pointers.json
+flagship_clean_bundles.json
+realmix_v3_crawled_bundles.json
+.cache/
+!**/smoke_synthetic_fixture.jsonl
+!**/README.md
+!**/manifest.json
+!**/whitecircle_qwen3_v5_rl_receipt.json
+!**/whitecircle_qwen3_v6_rl_receipt.json
+!.gitignore
