@@ -5,7 +5,7 @@ from typing import NamedTuple
 
 import torch
 
-from halo.models.segment_markers import SegmentMarkers, packed_row_segment_kwargs
+from halo.models.segment_markers import SegmentMarkers
 
 
 class PackedRows(NamedTuple):
@@ -19,6 +19,12 @@ class PackedRows(NamedTuple):
     hidden_index: torch.Tensor
 
 
+def _to_device_async(tensor: torch.Tensor, device: torch.device) -> torch.Tensor:
+    if device.type == "cuda":
+        return tensor.pin_memory().to(device, non_blocking=True)
+    return tensor.to(device)
+
+
 def build_packed_rows(
     input_ids: torch.Tensor,
     spans: list[tuple[int, int]],
@@ -27,19 +33,52 @@ def build_packed_rows(
 ) -> PackedRows:
     """Rows ``input_ids[i, lo:hi]`` for ``(lo, hi)`` in ``spans``, flattened. ``widths[i]`` is how many trailing
     positions row ``i`` scores (the per-row path's ``hidden[:, :-1][:, -width:]``), so its hidden positions are the
-    ``width`` before its last token."""
+    ``width`` before its last token. Builds ``cu_seq_lens`` and ``seq_idx`` directly on CPU from ``spans``."""
     row_width = input_ids.size(1)
-    lengths = [hi - lo for lo, hi in spans]
-    ends = torch.tensor(lengths).cumsum(0).tolist()
-    source = torch.cat([torch.arange(i * row_width + lo, i * row_width + hi) for i, (lo, hi) in enumerate(spans)])
-    positions = torch.cat([torch.arange(length) for length in lengths]).unsqueeze(0)
-    hidden_index = torch.cat([torch.arange(end - 1 - width, end - 1) for end, width in zip(ends, widths, strict=True)])
     device = input_ids.device
-    kwargs = packed_row_segment_kwargs(positions, markers)
-    moved = {id(value): value.to(device, non_blocking=True) for value in kwargs.values() if torch.is_tensor(value)}
+    if len(spans) == 1:
+        lo, hi = spans[0]
+        length = hi - lo
+        width = widths[0]
+        positions = torch.arange(length, dtype=torch.long, device=device).unsqueeze(0)
+        hidden_index = torch.arange(length - 1 - width, length - 1, dtype=torch.long, device=device)
+        return PackedRows(
+            input_ids[0:1, lo:hi],
+            positions,
+            {},
+            hidden_index,
+        )
+
+    lengths = [hi - lo for lo, hi in spans]
+    ends: list[int] = []
+    running = 0
+    for length in lengths:
+        running += length
+        ends.append(running)
+
+    source = torch.cat(
+        [torch.arange(i * row_width + lo, i * row_width + hi, dtype=torch.long) for i, (lo, hi) in enumerate(spans)]
+    )
+    positions = torch.cat([torch.arange(length, dtype=torch.long) for length in lengths]).unsqueeze(0)
+    hidden_index = torch.cat(
+        [torch.arange(end - 1 - width, end - 1, dtype=torch.long) for end, width in zip(ends, widths, strict=True)]
+    )
+
+    kwargs: dict[str, torch.Tensor | int] = {}
+    if markers.seq_idx:
+        seq_idx = torch.repeat_interleave(
+            torch.arange(len(lengths), dtype=torch.int32), torch.tensor(lengths, dtype=torch.long)
+        ).unsqueeze(0)
+        kwargs["seq_idx"] = _to_device_async(seq_idx, device)
+    if markers.cu_seq_lens:
+        cu_seq_lens = _to_device_async(torch.tensor([0, *ends], dtype=torch.int32), device)
+        max_len = max(lengths)
+        kwargs["cu_seq_lens_q"] = kwargs["cu_seq_lens_k"] = cu_seq_lens
+        kwargs["max_length_q"] = kwargs["max_length_k"] = max_len
+
     return PackedRows(
-        input_ids.reshape(-1)[source.to(device, non_blocking=True)].unsqueeze(0),
-        positions.to(device, non_blocking=True),
-        {key: moved.get(id(value), value) for key, value in kwargs.items()},
-        hidden_index.to(device, non_blocking=True),
+        input_ids.reshape(-1)[_to_device_async(source, device)].unsqueeze(0),
+        _to_device_async(positions, device),
+        kwargs,
+        _to_device_async(hidden_index, device),
     )

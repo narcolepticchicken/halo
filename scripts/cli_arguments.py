@@ -4,10 +4,7 @@ served model accept one spelling and one set of defaults."""
 import argparse
 from collections.abc import Sequence
 
-from halo.checkpoint.format import DEFAULT_MAX_SHARD_SIZE
-from halo.checkpoint.tools.offline_export import TASK_MODEL_CLASSES
 from halo.inference.endpoints import DEFAULT_LOCAL_BASE_URL, resolve_local_api_key
-from halo.model_loading.dtype import DTYPE_BY_NAME
 
 # What ``--model_id`` accepts; kept in step with ``resolve_checkpoint_source``.
 HUB_SOURCE_HELP = "Hub repo id or a local checkpoint directory"
@@ -31,6 +28,8 @@ _TRUST_REMOTE_CODE_DEFAULTS = {
 
 def add_max_shard_size_arg(parser: argparse.ArgumentParser, *, note: str = "") -> argparse.ArgumentParser:
     """``note`` appends a caveat for outputs ignoring the cap (adapter files, checkpoints rewritten in place)."""
+    from halo.checkpoint.format import DEFAULT_MAX_SHARD_SIZE  # noqa: PLC0415
+
     parser.add_argument(
         "--max_shard_size",
         type=str,
@@ -101,14 +100,18 @@ def add_dtype_arg(
     help: str = "Dtype of the output checkpoint (default: %(default)s).",
 ) -> argparse.ArgumentParser:
     """``--dtype`` for a tool writing a checkpoint, or ``flag``/``help`` for another model's compute dtype."""
+    from halo.model_loading.dtype import DTYPE_BY_NAME  # noqa: PLC0415
+
     parser.add_argument(flag, type=str, default="bfloat16", choices=list(DTYPE_BY_NAME), help=help)
     return parser
 
 
-def add_task_arg(
-    parser: argparse.ArgumentParser, *, tasks: Sequence[str] = tuple(TASK_MODEL_CLASSES)
-) -> argparse.ArgumentParser:
+def add_task_arg(parser: argparse.ArgumentParser, *, tasks: Sequence[str] | None = None) -> argparse.ArgumentParser:
     """The head a checkpoint tool loads a checkpoint with, over ``tasks``."""
+    if tasks is None:
+        from halo.checkpoint.tools.offline_export import TASK_MODEL_CLASSES  # noqa: PLC0415
+
+        tasks = tuple(TASK_MODEL_CLASSES)
     parser.add_argument(
         "--task",
         choices=list(tasks),

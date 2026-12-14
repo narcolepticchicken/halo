@@ -14,7 +14,6 @@ from collections.abc import Callable
 from typing import Any
 
 from datasets import Dataset, DatasetDict, Features
-from transformers import ProcessorMixin
 
 from halo.data.pipeline import map_column_types
 from halo.log import warn_once
@@ -142,6 +141,8 @@ def _tokenizer_identity(val: Any) -> str | None:
     leaf = _leaf_tokenizer_identity(val)
     if leaf is not None:
         return leaf
+    from transformers import ProcessorMixin  # noqa: PLC0415
+
     if not isinstance(val, ProcessorMixin):
         return None
     inner = getattr(val, "tokenizer", None)

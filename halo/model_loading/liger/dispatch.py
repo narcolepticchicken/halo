@@ -9,15 +9,18 @@ import logging
 from collections.abc import Callable
 
 import torch
+import transformers.models.ministral3.modeling_ministral3 as ministral3_modeling
 from liger_kernel.transformers.auto_model import MODEL_TYPE_TO_APPLY_LIGER_FN
 from transformers import AutoConfig
 
 from halo.kernels.jit_cache import pin_liger_impls
 from halo.model_loading.liger.applier import LigerApplier, build_liger_appliers
-from halo.model_loading.liger.cross_entropy import patch_loss_utils_cross_entropy
+from halo.model_loading.liger.cross_entropy import build_lce_forward, patch_loss_utils_cross_entropy
 from halo.model_loading.liger.family_specs import LIGER_FAMILY_SPECS
 from halo.model_loading.liger.upstream_outputs import ensure_folded_output_classes
 from halo.models.attention.prefix_lm import has_prefix_lm_attention
+from halo.models.families.mistral_attention import apply_ministral3_liger_fusions
+from halo.models.gradient_checkpointing import patch_layer_forward
 from halo.models.introspection.config_access import set_config_field_run_scoped, text_config
 from halo.models.introspection.model_classes import is_remote_code_class
 from halo.models.moe.config_fields import has_routed_experts
@@ -86,6 +89,36 @@ def _liger_model_types(model_config) -> tuple[str | None, str | None]:
     return model_type, (text_type if text_type and text_type != model_type else None)
 
 
+def _apply_ministral3_family_fusions(
+    *,
+    rope: bool = False,
+    cross_entropy: bool = True,
+    fused_linear_cross_entropy: bool = False,
+    rms_norm: bool = True,
+    swiglu: bool = True,
+    model=None,
+) -> list[str]:
+    """Fuse ``ministral3`` norms, SwiGLU MLPs, and loss when ``use_liger_kernel`` is enabled."""
+    del model
+    if rope:
+        raise NotImplementedError(
+            "rope is not implemented for ministral3: its rotary (YARN + llama-4 query scale) is not what Liger's "
+            "kernel computes. Remove rope from liger_kernel_config."
+        )
+    if cross_entropy and fused_linear_cross_entropy:
+        raise ValueError("cross_entropy and fused_linear_cross_entropy cannot both be True.")
+    patched = apply_ministral3_liger_fusions(rms_norm=rms_norm, swiglu=swiglu)
+    if fused_linear_cross_entropy:
+        patch_layer_forward(ministral3_modeling.Ministral3ForCausalLM, build_lce_forward(False, False))
+        patched.append("FusedLinearCrossEntropy(Ministral3ForCausalLM)")
+    if cross_entropy:
+        patch_loss_utils_cross_entropy()
+        patched.append("CrossEntropy")
+    if is_global_main_process():
+        logger.info(f"Liger Kernel applied to ministral3: {', '.join(patched) or 'nothing'}")
+    return patched
+
+
 def _resolve_applier(model_type: str | None, fallback_type: str | None) -> tuple[str | None, Callable | None]:
     """``(model_type, applier)``: the toolkit's for either spelling, else upstream's, as an upstream wrapper applier
     (Gemma 4's) would replace the roles the tower's spec takes over."""
@@ -93,6 +126,9 @@ def _resolve_applier(model_type: str | None, fallback_type: str | None) -> tuple
         for candidate in (model_type, fallback_type):
             if candidate in registry:
                 return candidate, registry[candidate]
+    for candidate in (model_type, fallback_type):
+        if candidate == "ministral3":
+            return "ministral3", _apply_ministral3_family_fusions
     return None, None
 
 

@@ -14,6 +14,24 @@ logger = info_logger(__name__)
 
 # Raw reference scores align with completion tokens, independent of the scoring parallelism.
 REF_PER_TOKEN_LOGPS_COLUMN = "ref_per_token_logps"
+# Host-side tuple of ``(lo, hi, completion_count)`` ints per row, matching ``row_spans_on_device`` on the joined
+# ``[prompt, completion]`` attention mask; non-tensor so DataLoader/accelerate/Trainer keep it on CPU without syncing.
+OFFLINE_ROW_SPANS_KEY = "_halo_offline_row_spans"
+
+
+def _offline_row_spans(prompt_lens: list[int], comp_lens: list[int], max_p: int) -> tuple[tuple[int, int, int], ...]:
+    """Host-side ``(lo, hi, completion_count)`` per row on left-padded prompts + right-padded completions."""
+    spans: list[tuple[int, int, int]] = []
+    for p_len, c_len in zip(prompt_lens, comp_lens, strict=True):
+        lo = max_p - p_len
+        hi = max_p + c_len
+        if hi - lo < 2:
+            if lo > 0:
+                lo -= 1
+            else:
+                hi += 1
+        spans.append((lo, hi, c_len))
+    return tuple(spans)
 
 
 def _group_tensors(features: list[dict[str, Any]]) -> dict[str, torch.Tensor]:
@@ -50,15 +68,20 @@ class OfflineGRPODataCollatorWithPadding:
     def __call__(self, features: list[dict[str, Any]]) -> dict[str, Any]:
         prompt_input_ids = []
         completion_input_ids = []
+        prompt_lens: list[int] = []
+        comp_lens: list[int] = []
         substituted_completion: list[bool] = []
         ref_logps: list[torch.Tensor] = []
         has_ref_logps = _has_reference_rows(features)
 
         for example in features:
             # Never empty: the trainer's tokenize map refuses a prompt with no tokens.
-            prompt_input_ids.append(torch.tensor(example["prompt_input_ids"], dtype=torch.long))
+            prompt_ids = example["prompt_input_ids"]
+            prompt_lens.append(len(prompt_ids))
+            prompt_input_ids.append(torch.tensor(prompt_ids, dtype=torch.long))
 
             comp_ids = example["completion_input_ids"]
+            comp_lens.append(len(comp_ids))
             substituted_completion.append(not comp_ids)
             if has_ref_logps:
                 values = example[REF_PER_TOKEN_LOGPS_COLUMN]
@@ -77,11 +100,13 @@ class OfflineGRPODataCollatorWithPadding:
             for input_ids, substituted in zip(completion_input_ids, substituted_completion, strict=True)
         ]
 
+        padded_prompts = pad(prompt_input_ids, padding_value=self.pad_token_id, padding_side="left")
         output = {
-            "prompt_input_ids": pad(prompt_input_ids, padding_value=self.pad_token_id, padding_side="left"),
+            "prompt_input_ids": padded_prompts,
             "prompt_attention_mask": pad(prompt_attention_mask, padding_value=0, padding_side="left"),
             "completion_input_ids": pad(completion_input_ids, padding_value=self.pad_token_id),
             "completion_attention_mask": pad(completion_attention_mask, padding_value=0),
+            OFFLINE_ROW_SPANS_KEY: _offline_row_spans(prompt_lens, comp_lens, padded_prompts.size(1)),
             **_group_tensors(features),
         }
         if has_ref_logps:

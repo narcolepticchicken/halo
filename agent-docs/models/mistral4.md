@@ -53,13 +53,13 @@ On save, gate/up shards are all-gathered, concatenated back into contiguous halv
 
 ## Liger kernel
 
-Liger upstream ships no `mistral4` applier; Halo covers `mistral4` from its own spec in `halo/model_loading/liger/family_specs.py`. A `mistral3` checkpoint resolves through its text tower: this spec for a `mistral4` tower, upstream's `mistral` applier for a Mistral Small 3.x one.
+Liger upstream ships no `mistral4` applier; Halo covers `mistral4` from its own spec in `halo/model_loading/liger/family_specs.py` and `ministral3` through `halo/model_loading/liger/dispatch.py` and `halo/models/families/mistral_attention.py`. A `mistral3` checkpoint resolves through its text tower: `mistral4` for Mistral Small 4, `ministral3` for Ministral 3 and Devstral Small 2, upstream's `mistral` applier for Mistral Small 3.x.
 
 With `use_liger_kernel: true` it swaps `Mistral4RMSNorm` for Liger's fused RMSNorm and `Mistral4MLP` for Halo's fused SwiGLU, routes cross-entropy through Liger, and offers the fused loss on `Mistral4ForCausalLM` for text-only checkpoints (off by default).
 
 `mistral3` checkpoints load as `Mistral3ForConditionalGeneration`, whose own head runs, so the Liger dispatch forces the fused loss off for them and keeps CE ([Liger Kernels](../optimization/liger-kernels.md#fused-loss-under-a-multimodal-wrapper)).
 
-RoPE stays unfused, as Liger's `liger_rotary_pos_emb` does not model YaRN with the llama-4 logarithmic scale. The spec leaves `rope` off, and `rope: true` in `liger_kernel_config` raises `NotImplementedError`.
+Liger's `liger_rotary_pos_emb` does not model YaRN with the llama-4 logarithmic scale, so the Liger spec leaves `rope` off (`rope: true` in `liger_kernel_config` raises `NotImplementedError`), and `apply_mistral_attention_patches` (`halo/models/families/mistral_attention.py`) runs Halo's fused fp32 Triton rotary and query-scale kernel (`halo/kernels/mistral_scaled_rope.py`, `HALO_MISTRAL_SCALED_ROPE`) on CUDA instead.
 
 ## Model loading
 
@@ -88,4 +88,4 @@ Online and environmental GRPO refuse Mistral4 on both engines right after the sc
 
 A vLLM thinking budget is refused too, by the trainer and by an eval reading a training config: vLLM serves the family with its `mistral_common` tokenizer, whose `[THINK]`/`[/THINK]` markers encode as plain text while the model writes control tokens, so the budget never counts.
 
-Offline GRPO always scores through the per-row chunked path, since the query scale steps at a position a left pad would move ([Row positions](../training-methods/grpo/offline.md#row-positions)).
+Offline GRPO always scores through the chunked path, since the query scale steps at a position a left pad would move, packing multi-row batches into one varlen forward on CUDA ([Row positions](../training-methods/grpo/offline.md#row-positions)).

@@ -4,6 +4,7 @@ stdlib-only, but importing it runs ``halo/__init__.py``."""
 
 import logging
 import os
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta
@@ -123,6 +124,36 @@ def weight_sync_gather_ahead() -> int:
     return env_non_negative_int("HALO_WEIGHT_SYNC_GATHER_AHEAD", 1)
 
 
+def mistral_packed_logprobs_enabled() -> bool:
+    """Whether ``OfflineGRPOTrainer`` packs multi-row ``llama_4_scaling_beta`` batches into one varlen forward."""
+    return env_flag("HALO_MISTRAL_PACKED_LOGPROBS", True)
+
+
+def mistral_scaled_rope_enabled() -> bool:
+    """Whether Ministral 3 and Mistral 4 run the fused fp32 Triton rotary + llama-4 query-scale kernel on CUDA."""
+    return env_flag("HALO_MISTRAL_SCALED_ROPE", True)
+
+
+def mistral_auto_checkpoint_relax_enabled() -> bool:
+    """Whether Ministral 3 / Mistral 4 chunked GRPO relaxes layer checkpointing when CUDA VRAM headroom permits."""
+    return env_flag("HALO_MISTRAL_AUTO_CHECKPOINT_RELAX", True)
+
+
+def mistral_fa3_enabled() -> bool:
+    """Whether Hopper (SM90) SDPA varlen/dense Mistral attention dispatches to pre-installed FlashAttention-3."""
+    return env_flag("HALO_MISTRAL_FA3", True)
+
+
+def mistral_fused_lora_enabled() -> bool:
+    """Whether Ministral 3 / Mistral 4 frozen-base PEFT LoRA projections use the in-place ``addmm_`` epilogue."""
+    return env_flag("HALO_MISTRAL_FUSED_LORA", True)
+
+
+def mistral_cuda_graph_enabled() -> bool:
+    """Whether single-document relaxed Ministral 3 / Mistral 4 GRPO scoring uses bucketed CUDA Graphs (opt-in)."""
+    return env_flag("HALO_MISTRAL_CUDA_GRAPH", False)
+
+
 def watchdog_bounded_seconds() -> float:
     """Longest a rank may block in one rollout call, since every peer waits at the next collective."""
     return nccl_timeout().total_seconds() * WATCHDOG_WARN_FRACTION
@@ -181,3 +212,11 @@ def is_accelerate_fsdp_launch() -> bool:
 def is_accelerate_launch() -> bool:
     """``accelerate launch`` sets ``ACCELERATE_MIXED_PRECISION`` for every config; torchrun never does."""
     return env_str("ACCELERATE_MIXED_PRECISION") is not None or is_accelerate_fsdp_launch()
+
+
+def is_single_process() -> bool:
+    """No distributed runtime or launcher. A live process group takes precedence over launcher defaults."""
+    dist = sys.modules.get("torch.distributed")
+    if dist is not None and dist.is_available() and dist.is_initialized():
+        return dist.get_world_size() == 1
+    return int(os.environ.get("WORLD_SIZE") or os.environ.get("SLURM_STEP_NUM_TASKS") or 1) == 1

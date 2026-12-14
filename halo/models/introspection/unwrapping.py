@@ -11,9 +11,25 @@ _CP_WRAPPER_MODULE_LEVEL = "model."
 CP_ATTENTION_INNER_ATTR = "original_attention"
 
 
+def _needs_framework_unwrap(model: torch.nn.Module) -> bool:
+    """True when ``model`` or any submodule holds framework wrappers (DDP/FSDP/DP/DeepSpeed/torch.compile)."""
+    stack = [model]
+    while stack:
+        mod = stack.pop()
+        d = mod.__dict__
+        mods = mod._modules
+        if "_orig_mod" in d or "_orig_mod" in mods or "module" in d or "module" in mods:
+            return True
+        if mods:
+            stack.extend(mods.values())
+    return False
+
+
 def unwrap_framework_wrappers(model: torch.nn.Module) -> torch.nn.Module:
     """An ``OptimizedModule`` names its parameters ``_orig_mod.*``, so a state dict through it writes a checkpoint
     ``from_pretrained`` and vLLM read zero tensors from; hence ``keep_torch_compile=False``."""
+    if not _needs_framework_unwrap(model):
+        return model
     return extract_model_from_parallel(model, recursive=True, keep_torch_compile=False)
 
 
@@ -33,6 +49,20 @@ def base_transformers_model(model: torch.nn.Module) -> torch.nn.Module:
     """Under every wrapper, PEFT included. A wrapper answers ``.model`` with what it wraps, so the same name read off
     the wrapper lands one level above the plain tree's."""
     base = unwrap_toolkit_wrappers(model)
+    if isinstance(base, PeftModel):
+        inner = base.get_base_model()
+        inner_attr = getattr(type(inner), "_toolkit_inner_model_attr", None)
+        d = inner.__dict__
+        mods = inner._modules
+        if (
+            inner_attr is None
+            and "_orig_mod" not in d
+            and "_orig_mod" not in mods
+            and "module" not in d
+            and "module" not in mods
+        ):
+            return inner
+        return unwrap_toolkit_wrappers(inner)
     return unwrap_toolkit_wrappers(base.get_base_model()) if is_peft_model(base) else base
 
 

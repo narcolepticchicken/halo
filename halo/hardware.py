@@ -1,6 +1,8 @@
 """Host and accelerator facts. Kernel predicates read compute capability; the FLOPS table is keyed by SKU name, because
 peaks differ within one architecture."""
 
+from __future__ import annotations
+
 import logging
 import math
 import os
@@ -9,7 +11,9 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 
-import torch
+from wrapt import LazyObjectProxy, lazy_import
+
+torch = lazy_import("torch")
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +140,7 @@ GPU_PEAK_FLOPS = {
         flops={"bf16": 366.5e12, "fp16": 366.5e12, "tf32": 183.0e12, "fp32": 91.6e12},
     ),
 }
-PEAK_KEY_BY_DTYPE = {torch.bfloat16: "bf16", torch.float16: "fp16"}
+PEAK_KEY_BY_DTYPE = LazyObjectProxy(lambda: {torch.bfloat16: "bf16", torch.float16: "fp16"})
 
 
 def _name_tokens(name_upper: str) -> tuple[str, ...]:

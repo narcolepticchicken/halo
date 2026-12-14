@@ -276,9 +276,38 @@ A map's callable is pickled once per map, not per worker task (`_PickledOnceCall
 rows and 50 s as packed text.
 
 The pack runs on the `--num_proc` workers too. TRL packs each 1000-row batch on its own, so every worker
-packs whole batches and the artifact holds the same rows at any worker count. Packed rows store no
-`attention_mask` (the packing collator builds its own and drops it), so a packed full-sequence text artifact
-holds `input_ids` and `seq_lengths` alone, about 4 bytes per token.
+packs whole batches and the artifact holds the same rows at any worker count. Single-process packed
+`--mode text` bakes (`halo/data/preprocessed/text_corpus_bake.py`) tokenize and pack directly in memory
+without intermediate Arrow cache files. Packed rows store no `attention_mask` (the packing collator builds
+its own and drops it), so a packed full-sequence text artifact holds `input_ids` and `seq_lengths` alone,
+about 4 bytes per token.
+
+For a single local Parquet file, a text bake reads the text field and any declared template or image
+columns. It keeps the full schema when a field is missing or an undeclared image column needs checking.
+For packed text, the tool checks a local `config.json` directly when the model family and layer settings
+establish that documents stay isolated. Otherwise it loads the full Transformers config and runs the
+usual packing checks.
+
+The native reader, tokenizer and packer compile in parallel for the host CPU while the input loads.
+If the compiler rejects the host flag, the tool retries without it. The compiled libraries last one process.
+For a supported local ByteLevel BPE, the single-process tool can prepare text without importing PyTorch
+or Transformers. It maps `tokenizer.json` read-only and checks the tokenizer settings before reusing
+vocabulary tables. Custom token rules or post-processors can require the full tokenizer.
+
+The JSON reader and BPE table builder share one library. When the tool detects ByteLevel before a
+packed bake, it links the encoder and packer together. Each worker reuses one token buffer across
+shards. It checks its own piece caches first, then probes up to two shared slots for pieces of at
+most 30 bytes. The workers share only complete encodings of up to six IDs within the same split.
+
+The native reader maps the Parquet footer and decodes all requested flat UTF-8 columns in one worker
+pool, including small columns. It supports Snappy and uncompressed pages. Other layouts use PyArrow.
+`load_input_dataset` returns a `DatasetDict`. A packed bake that keeps an entire split and needs only
+the text field can pass its bytes and offsets directly to the encoder.
+
+An unsharded packed split can span several Arrow files. Up to eight workers write the packed buffers
+as Arrow IPC streams. The native writer reads aligned column chunks directly. PyArrow handles slices
+with offsets or extra values. The tool records the files in row order in `state.json` after all writers finish.
+Load the split as a dataset so you read every file.
 
 Hub and S3 `--overwrite` both delete the marker first and re-upload it after the payload, so an
 interrupted upload reads as raw (a loud failure) instead of as a silently truncated preprocessed

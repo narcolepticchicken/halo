@@ -17,8 +17,6 @@ from halo.data.conversation import (
     conversation_carries_images,
     reject_unsupported_media_parts,
 )
-from halo.models.introspection.modality import is_vlm_model
-from halo.runtime.consensus import agree_probe_across_ranks, reject_across_ranks
 
 # The raw spellings a dataset ships images in, ``images`` first: TRL's vision probe reads the same pair.
 VLM_RAW_IMAGE_COLUMNS = ("images", "image")
@@ -291,6 +289,8 @@ def dataset_image_evidence(dataset) -> str | None:
 def dataset_declares_images_across_ranks(dataset, conversation_field: str | None = None) -> bool:
     """COLLECTIVE: whether a loaded dataset carries image data for the VLM path. A sharded load answers per
     rank while the two arms run different coordinated operations, so the verdict is agreed on every call."""
+    from halo.runtime.consensus import agree_probe_across_ranks  # noqa: PLC0415
+
     local = _declares_images_locally(dataset, conversation_field)
     return agree_probe_across_ranks(local, "the loaded dataset", "dataset_declares_images_across_ranks")
 
@@ -301,6 +301,8 @@ def reject_unsupported_media_across_ranks(
     """COLLECTIVE, for rows TRL renders itself, so no renderer of ours refuses them row by row. A presharded corpus
     answers per rank, so the refusal is agreed. A text run passes ``reject_image_content``, which refuses image parts
     too."""
+    from halo.runtime.consensus import reject_across_ranks  # noqa: PLC0415
+
     reason = None
     try:
         for split in _splits(dataset):
@@ -324,6 +326,9 @@ def is_vlm_run_across_ranks(
     """A multimodal checkpoint plus image data, agreed across ranks once. A natively multimodal family (Gemma 4,
     Qwen3.5/3.6) is a VLM by config while its text-only recipes are text runs, so the run must also name an
     ``images_field`` or carry image data. One of ``config`` or ``vlm_checkpoint`` is required."""
+    from halo.models.introspection.modality import is_vlm_model  # noqa: PLC0415
+    from halo.runtime.consensus import agree_probe_across_ranks  # noqa: PLC0415
+
     if vlm_checkpoint is None:
         if config is None:
             raise ValueError(

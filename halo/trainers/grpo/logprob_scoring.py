@@ -5,7 +5,7 @@ import inspect
 import logging
 import weakref
 from collections.abc import Callable, Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass, field
 from enum import IntEnum
 from typing import ClassVar
@@ -21,15 +21,39 @@ from halo.distributed.context_parallel.ulysses_model import find_ulysses_model
 from halo.distributed.expert_parallel.deepep.capacity import bump_forward_generation
 from halo.distributed.tensor_parallel.hf_plan import plan_shards_param
 from halo.distributed.tensor_parallel.local_linears import runs_local_forward
+from halo.env import mistral_packed_logprobs_enabled
+from halo.kernels.varlen_flash_attention import supports_aten_varlen_flash_attention, supports_hopper_fa3_attention
 from halo.model_loading.tokenizer_setup import resolve_tokenizer
-from halo.models.attention.selection import effective_attn_implementation
+from halo.models.attention.gpt_oss_sinks import holds_unneutralized_sinks
+from halo.models.attention.layout import compressed_layer_types, resolve_qk_v_head_dims
+from halo.models.attention.selection import (
+    effective_attn_implementation,
+    fa4_varlen_refusal,
+    is_flash_attn_implementation,
+)
+from halo.models.families.mistral_attention import (
+    apply_mistral_attention_patches,
+    forward_mistral_single_doc_backbone,
+    maybe_relax_mistral_checkpointing,
+    single_document_sdpa_mask_skip,
+)
 from halo.models.forward_capture import capturing_forward_outputs
+from halo.models.introspection.config_access import model_type_matches, text_config
 from halo.models.introspection.modality import config_declares_multimodality
 from halo.models.introspection.module_tree import embedding_module, find_module_path, hidden_state_backbone
 from halo.models.introspection.unwrapping import base_transformers_model
 from halo.models.moe.balancing import iter_balancing_routers
-from halo.models.moe.family_specs import attention_reads_row_positions
-from halo.models.segment_markers import segment_markers_for
+from halo.models.moe.family_specs import (
+    attention_reads_row_positions,
+    find_moe_family_spec_for_config,
+    llama_4_scaling_beta,
+)
+from halo.models.segment_markers import (
+    SegmentMarkers,
+    find_unmarked_sequence_mixer,
+    packing_isolation_is_measured,
+    segment_markers_for,
+)
 from halo.runtime.collectives import barrier
 from halo.runtime.consensus import rank_consensus
 from halo.runtime.ranks import is_global_main_process
@@ -140,6 +164,75 @@ def rows_forward_densely(model, batch_size: int) -> bool:
         or batch_size == 1
         or attention_reads_row_positions(config)
     )
+
+
+_logged_packed_dense_decisions: set[tuple[str, bool, str]] = set()
+
+
+def _packed_dense_rows_decision(unwrapped_model, input_ids: torch.Tensor) -> tuple[bool, str, bool]:
+    """Return ``(enabled, reason, is_llama4_scaled)`` for packed varlen GRPO scoring."""
+    config = getattr(unwrapped_model, "config", None)
+    if config is None or llama_4_scaling_beta(config) <= 0:
+        return False, "llama_4_scaling_beta <= 0", False
+    if not input_ids.is_cuda:
+        return False, "input_ids is not on CUDA", True
+    if not mistral_packed_logprobs_enabled():
+        return False, "HALO_MISTRAL_PACKED_LOGPROBS=0", True
+    spec = find_moe_family_spec_for_config(config)
+    if spec is not None and spec.attention_reads_row_positions:
+        return False, "family spec attention_reads_row_positions=True", True
+    if compressed_layer_types(config):
+        return False, "compressed_layer_types present", True
+    if not packing_isolation_is_measured(config):
+        return False, "packing_isolation_is_measured=False", True
+    if find_unmarked_sequence_mixer(config) is not None:
+        return False, "unmarked sequence mixer present", True
+    if find_ulysses_model(unwrapped_model) is not None:
+        return False, "Ulysses context parallelism active", True
+    if holds_unneutralized_sinks(unwrapped_model):
+        return False, "unneutralized attention sinks present", True
+    attn_impl = effective_attn_implementation(config)
+    if is_flash_attn_implementation(attn_impl):
+        if attn_impl == "flash_attention_4" and (refusal := fa4_varlen_refusal(config)) is not None:
+            return False, f"flash_attention_4 varlen refused ({refusal})", True
+        return True, f"attn_implementation={attn_impl}", True
+    if attn_impl != "sdpa":
+        return False, f"unsupported attn_implementation={attn_impl!r}", True
+    if not model_type_matches(config, "ministral3", "mistral4"):
+        return False, "sdpa varlen unsupported for model_type", True
+    tower = text_config(config)
+    if unwrapped_model.training and getattr(tower, "attention_dropout", 0.0):
+        return False, "training with attention_dropout > 0", True
+    embed = embedding_module(unwrapped_model, "input")
+    dtype = getattr(getattr(embed, "weight", None), "dtype", None)
+    head_dim = resolve_qk_v_head_dims(config)[0]
+    if dtype is None or not supports_aten_varlen_flash_attention(dtype, head_dim):
+        return False, f"ATen varlen FlashAttention unsupported for dtype={dtype}, head_dim={head_dim}", True
+    apply_mistral_attention_patches()
+    backend = (
+        "hopper_fa3"
+        if supports_hopper_fa3_attention(dtype, head_dim, input_ids.device, varlen=True)
+        else "aten_fa2"
+    )
+    return True, f"attn_implementation=sdpa ({backend}), dtype={dtype}, head_dim={head_dim}", True
+
+
+def _supports_packed_dense_rows(unwrapped_model, input_ids: torch.Tensor) -> bool:
+    """Whether ``llama_4_scaling_beta`` rows can share one flattened varlen backbone pass with per-row ``position_ids``
+    restarting at 0. Reads rank-uniform model and backend state alone, so every FSDP2/EP/TP peer takes one forward."""
+    enabled, reason, is_llama4_scaled = _packed_dense_rows_decision(unwrapped_model, input_ids)
+    config = getattr(unwrapped_model, "config", None)
+    model_type = str(getattr(config, "model_type", None))
+    key = (model_type, enabled, reason)
+    if key not in _logged_packed_dense_decisions:
+        _logged_packed_dense_decisions.add(key)
+        if is_global_main_process():
+            if is_llama4_scaled:
+                state = "enabled" if enabled else "skipped"
+                logger.info(f"Packed varlen GRPO scoring {state} for model_type={model_type}: {reason}")
+            else:
+                logger.debug(f"Packed varlen GRPO scoring skipped for model_type={model_type}: {reason}")
+    return enabled
 
 
 def _completion_term_rows(
@@ -411,14 +504,25 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
     def _packed_hidden_state(self, unwrapped_model, rows):
         """Hidden states at the rows' scored positions, from one backbone call under one EP capacity scope."""
         bump_forward_generation()
-        backbone = hidden_state_backbone(unwrapped_model)
-        hidden = backbone(
-            input_ids=rows.input_ids,
-            attention_mask=None,
-            position_ids=rows.position_ids,
-            use_cache=False,
-            **rows.kwargs,
-        ).last_hidden_state
+        backbones = getattr(self, "_hidden_backbones", None)
+        if backbones is None:
+            backbones = self._hidden_backbones = weakref.WeakKeyDictionary()
+        backbone = backbones.get(unwrapped_model)
+        if backbone is None:
+            backbone = backbones[unwrapped_model] = hidden_state_backbone(unwrapped_model)
+        mask_skip = (
+            single_document_sdpa_mask_skip(unwrapped_model)
+            if not rows.kwargs and rows.input_ids.size(0) == 1
+            else nullcontext()
+        )
+        with maybe_relax_mistral_checkpointing(unwrapped_model, rows.input_ids.numel()), mask_skip:
+            hidden = forward_mistral_single_doc_backbone(
+                unwrapped_model,
+                backbone,
+                rows.input_ids,
+                rows.position_ids,
+                rows.kwargs,
+            )
         return hidden[0, rows.hidden_index]
 
     def _row_spans_for(self, attention_mask, logits_to_keep) -> tuple[list[tuple[int, int]], list[int]]:
@@ -448,8 +552,17 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
                 f"forward scores: a stage reshaped the batch after its spans were built."
             )
         fresh = row_spans_on_device(attention_mask, logits_to_keep)[:, STASHED_COLUMNS]
-        # Pinned: a non-blocking copy from pageable memory is staged by the host.
-        expected = (armed.pin_memory() if fresh.is_cuda else armed).to(fresh.device, non_blocking=True)
+        # Reuse a pinned staging buffer on CUDA so repeated steps avoid per-step cudaHostAlloc stalls.
+        if fresh.is_cuda:
+            buf = getattr(self, "_armed_row_spans_pin", None)
+            if buf is None or buf.dtype != armed.dtype or buf.shape[0] < rows or buf.shape[1] != armed.shape[1]:
+                buf = torch.empty((max(rows, 32), armed.shape[1]), dtype=armed.dtype, pin_memory=True)
+                self._armed_row_spans_pin = buf
+            pinned = buf[:rows]
+            pinned.copy_(armed)
+            expected = pinned.to(fresh.device, non_blocking=True)
+        else:
+            expected = armed.to(fresh.device, non_blocking=True)
         mismatched = (fresh != expected).any(dim=1).sum()
         self._row_span_mismatches = (
             mismatched if self._row_span_mismatches is None else self._row_span_mismatches + mismatched
@@ -463,10 +576,18 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
         holds them."""
         spans, n_comps = spans if spans is not None else dense_row_spans(attention_mask, logits_to_keep)
         widths = [max(n_comp, 1) for n_comp in n_comps]
-        rows = [
-            self._backbone_hidden_state(unwrapped_model, input_ids[i : i + 1, lo:hi], None, width)[0, -width:]
-            for i, ((lo, hi), width) in enumerate(zip(spans, widths, strict=True))
-        ]
+        if _supports_packed_dense_rows(unwrapped_model, input_ids):
+            markers = segment_markers_for(unwrapped_model.config)
+            packed = build_packed_rows(
+                input_ids, spans, widths, SegmentMarkers(seq_idx=markers.seq_idx, cu_seq_lens=True)
+            )
+            return self._packed_hidden_state(unwrapped_model, packed), widths
+        total_tokens = sum(hi - lo for lo, hi in spans)
+        with maybe_relax_mistral_checkpointing(unwrapped_model, total_tokens):
+            rows = [
+                self._backbone_hidden_state(unwrapped_model, input_ids[i : i + 1, lo:hi], None, width)[0, -width:]
+                for i, ((lo, hi), width) in enumerate(zip(spans, widths, strict=True))
+            ]
         return torch.cat(rows), widths
 
     def _dense_completion_hidden_state(self, unwrapped_model, input_ids, attention_mask, logits_to_keep):
@@ -495,13 +616,13 @@ class LogprobScoringMixin(HiddenStateForwardMixin):
         """Resolved once per model, as the resolution walks its module tree. Raises on a PEFT layer on the head that
         ``HeadProjector`` does not reproduce (a LoRA variant such as DoRA). Held weakly, so a reference model the run
         drops takes its head with it."""
-        base = base_transformers_model(unwrapped_model)
         embeddings = getattr(self, "_output_embeddings", None)
         if embeddings is None:
             embeddings = self._output_embeddings = weakref.WeakKeyDictionary()
-        if base not in embeddings:
-            embeddings[base] = resolve_output_embedding(base, self._head_transform(base))
-        return embeddings[base]
+        if unwrapped_model not in embeddings:
+            base = base_transformers_model(unwrapped_model)
+            embeddings[unwrapped_model] = resolve_output_embedding(base, self._head_transform(base))
+        return embeddings[unwrapped_model]
 
 
 def _tp_gathered_output_head(model) -> torch.nn.Module | None:

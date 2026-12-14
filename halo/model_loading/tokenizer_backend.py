@@ -4,7 +4,9 @@ encoding through gigatoken's Rust encoder after verifying on a probe set that bo
 from __future__ import annotations
 
 import logging
-from typing import TYPE_CHECKING, Any, Literal, get_args
+from typing import TYPE_CHECKING, Any, get_args
+
+from halo.config_validation import TokenizerBackend
 
 if TYPE_CHECKING:
     from transformers import PreTrainedTokenizer
@@ -16,7 +18,6 @@ except ImportError:
 
 logger = logging.getLogger(__name__)
 
-TokenizerBackend = Literal["hf", "gigatoken"]
 TOKENIZER_BACKENDS: tuple[str, ...] = get_args(TokenizerBackend)
 
 _PROBE_TEXTS = (

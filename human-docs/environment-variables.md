@@ -84,6 +84,12 @@ the default.
 - **A fused kernel fails on your GPU:** turn off the one that fails
   ([Turning off a fused kernel](../agent-docs/reference/troubleshooting.md#turning-off-a-fused-kernel) ↗).
   - `HALO_FUSED_GLU=0`: the GLU kernels.
+  - `HALO_MISTRAL_SCALED_ROPE=0`: the fused rotary and llama-4 query scale of Ministral 3 and Mistral 4.
+  - `HALO_MISTRAL_PACKED_LOGPROBS=0`: packed varlen offline GRPO scoring on Ministral 3 and Mistral 4.
+  - `HALO_MISTRAL_AUTO_CHECKPOINT_RELAX=0`: VRAM-budgeted gradient checkpointing relaxation on Ministral 3 and Mistral 4.
+  - `HALO_MISTRAL_FA3=0`: Hopper SM90 FlashAttention-3 dispatch under SDPA on Ministral 3 and Mistral 4.
+  - `HALO_MISTRAL_FUSED_LORA=0`: in-place `addmm_` frozen-base LoRA projections on Ministral 3 and Mistral 4.
+  - `HALO_MISTRAL_CUDA_GRAPH=1`: opt-in bucketed CUDA Graph capture and replay for single-document uncheckpointed GRPO on Ministral 3 and Mistral 4 (off by default).
   - `HALO_HC_KERNELS=0`: the hyper-connections of GLM-5 Next and DeepSeek-V4.
   - `HALO_DSA_MATMUL=0`: the DSA layers of GLM-5 Next, which go back to stock SDPA.
   - `HALO_QSA_KERNEL=off`: the QSA layers of Qwen3.8-Flash-Next, which go back

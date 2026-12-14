@@ -13,6 +13,7 @@
 checkpoints them; CP owns token shards of the same rows, and every micro-batch divides by its share of the optimizer
 step's denominator."""
 
+import contextlib
 import logging
 from collections.abc import Callable
 from typing import Any, Union
@@ -38,6 +39,7 @@ from trl.trainer.utils import disable_dropout_in_model, selective_log_softmax
 from halo.callbacks.variable_scheduler import VariableSchedulerCallback
 from halo.configs.grpo_offline import OfflineGRPOConfig
 from halo.data.collators.offline_grpo import (
+    OFFLINE_ROW_SPANS_KEY,
     REF_PER_TOKEN_LOGPS_COLUMN,
     OfflineGRPOCPDataCollatorWithPadding,
     OfflineGRPODataCollatorWithPadding,
@@ -80,6 +82,32 @@ from halo.trainers.grpo.offline.reference import OfflineGRPOReferenceMixin
 from halo.trainers.metrics.world_metrics import WorldMetrics
 
 logger = logging.getLogger(__name__)
+
+
+def _host_row_spans(
+    batch: dict[str, Any], batch_size: int, seq_width: int, logits_to_keep: int
+) -> tuple[list[tuple[int, int]], list[int]] | None:
+    """Validate and unpack collator-precomputed host ``(lo, hi, completion_count)`` spans without touching the device."""
+    raw = batch.get(OFFLINE_ROW_SPANS_KEY)
+    if not isinstance(raw, (tuple, list)) or len(raw) != batch_size:
+        return None
+    spans: list[tuple[int, int]] = []
+    completions: list[int] = []
+    for entry in raw:
+        if not isinstance(entry, (tuple, list)) or len(entry) != 3:
+            return None
+        lo, hi, comp = entry
+        if not (
+            type(lo) is int
+            and type(hi) is int
+            and type(comp) is int
+            and 0 <= lo < hi <= seq_width
+            and 0 <= comp <= logits_to_keep
+        ):
+            return None
+        spans.append((lo, hi))
+        completions.append(comp)
+    return spans, completions
 
 
 class OfflineGRPOTrainer(
@@ -350,17 +378,20 @@ class OfflineGRPOTrainer(
         input_ids, attention_mask, logits_to_keep = self._joined_rows(inputs)
         completion_mask = inputs["completion_attention_mask"]
         advantages = inputs["advantage"]  # [B], pre-computed at tokenization (no gather needed)
-        logps = self._get_per_token_logps(model, input_ids, attention_mask, logits_to_keep)
+        host_spans = _host_row_spans(inputs, input_ids.size(0), input_ids.size(1), logits_to_keep)
+        spans_ctx = self._scoring_with_row_spans(host_spans) if host_spans is not None else contextlib.nullcontext()
+        with spans_ctx:
+            logps = self._get_per_token_logps(model, input_ids, attention_mask, logits_to_keep)
 
-        ref_logps = None
-        if self.beta != 0.0:
-            if self._precompute_reference:
-                ref_logps = inputs.get(REF_PER_TOKEN_LOGPS_COLUMN)
-                if ref_logps is None:
-                    raise RuntimeError("Offline GRPO needs the checkpointed run-start reference on every row")
-            else:
-                with torch.no_grad(), self._reference_policy() as reference:
-                    ref_logps = self._get_per_token_logps(reference, input_ids, attention_mask, logits_to_keep)
+            ref_logps = None
+            if self.beta != 0.0:
+                if self._precompute_reference:
+                    ref_logps = inputs.get(REF_PER_TOKEN_LOGPS_COLUMN)
+                    if ref_logps is None:
+                        raise RuntimeError("Offline GRPO needs the checkpointed run-start reference on every row")
+                else:
+                    with torch.no_grad(), self._reference_policy() as reference:
+                        ref_logps = self._get_per_token_logps(reference, input_ids, attention_mask, logits_to_keep)
         per_token_loss, sample_values = self._token_objective(
             logps, advantages, ref_logps, self._live_min_log_prob
         )  # [B, T]
@@ -494,9 +525,16 @@ class OfflineGRPOTrainer(
             return self._cp_score_reference_batch(batch)
         if self._pp_runner is not None:
             return self._pp_score_reference_batch(batch)
-        logps = self._get_per_token_logps(
-            self.ref_model if self.ref_model is not None else self.model, *self._joined_rows(batch)
-        )
+        input_ids, attention_mask, logits_to_keep = self._joined_rows(batch)
+        host_spans = _host_row_spans(batch, input_ids.size(0), input_ids.size(1), logits_to_keep)
+        spans_ctx = self._scoring_with_row_spans(host_spans) if host_spans is not None else contextlib.nullcontext()
+        with spans_ctx:
+            logps = self._get_per_token_logps(
+                self.ref_model if self.ref_model is not None else self.model,
+                input_ids,
+                attention_mask,
+                logits_to_keep,
+            )
         return [
             values[valid.bool()].float().cpu()
             for values, valid in zip(logps, batch["completion_attention_mask"], strict=True)

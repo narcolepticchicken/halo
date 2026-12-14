@@ -1,11 +1,19 @@
 """Dataset loading from S3, the Hub or local disk into the train/test ``DatasetDict`` a trainer reads."""
 
+from __future__ import annotations
+
 import hashlib
 import os
 import pickle
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from datasets import Dataset, DatasetDict, concatenate_datasets, load_dataset, load_from_disk
+import pyarrow as pa
+import pyarrow.parquet as pq
+from datasets import Dataset, DatasetDict, NamedSplit, concatenate_datasets, load_dataset, load_from_disk
+from datasets.table import InMemoryTable
+from wrapt import lazy_import
 
 from halo.data.pipeline.coordinated_map import datasets_cache_dir, run_load_rank_first
 from halo.data.pipeline.map_cache_key import stamp_cache_key
@@ -17,7 +25,11 @@ from halo.data.render_columns import (
     render_column_checks_across_ranks,
     resolve_declared_render_columns,
 )
-from halo.data.sources.corpus import build_corpus, placeholder_test_split, resolve_dataset_ratios, subset_dataset_dict
+from halo.data.sources._parquet_native import (
+    ParquetTextChunk,
+    read_local_parquet_table_fast,
+    read_local_parquet_text_fast,
+)
 from halo.data.sources.paths import (
     DATA_FILE_BUILDERS,
     METADATA_FILE,
@@ -31,22 +43,18 @@ from halo.data.sources.paths import (
     reject_partial_splits,
     s3_object_key,
 )
-from halo.data.sources.replica_identity import reject_divergent_replicas
-from halo.data.sources.s3_dataset_store import load_dataset_from_s3_uri, share_control_files
-from halo.data.sources.sharded_dataset import ShardedDatasetLoader
+from halo.data.vlm_detection import VLM_IMAGE_COLUMNS
+from halo.env import is_single_process
+from halo.hardware import available_cpu_count
 from halo.log import info_logger
-from halo.runtime.collectives import combine_across_ranks
-from halo.runtime.consensus import (
-    agree_probe_across_ranks,
-    barrier_on_exit,
-    rank_consensus,
-    reject_divergent_settings,
-    store_join_recorded_failure,
-)
-from halo.runtime.filesystem import agree_input_probe_across_ranks, is_fs_load_rank, is_input_shared_filesystem
-from halo.runtime.ranks import get_node_rank, is_global_main_process
 
 # INFO: this module's lines are the run's only record of what data actually loaded.
+if TYPE_CHECKING:
+    from halo.data.sources.sharded_dataset import ShardedDatasetLoader
+
+load_dataset_from_s3_uri = lazy_import("halo.data.sources.s3_dataset_store", "load_dataset_from_s3_uri")
+is_global_main_process = lazy_import("halo.runtime.ranks", "is_global_main_process")
+
 logger = info_logger(__name__)
 
 # Fixed so every rank and every re-run cuts the same train/test split, whatever the caller's data seed.
@@ -57,13 +65,91 @@ _DEFAULT_DATA_SEED = 42
 # Separates the ``conversation`` fallback from a declared column, the only one worth failing on.
 _UNDECLARED = object()
 
+_DEFAULT_LOAD_DATASET = load_dataset
+_PARQUET_FINGERPRINT_TAIL_BYTES = 65536
 
-def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
-    """S3 URI, Hub (``id:config`` suffix) or local path, auto-detected."""
+
+@dataclass(frozen=True)
+class RawTextColumn:
+    """A single projected training field with the native allocations kept alive through encoding."""
+
+    chunks: list[ParquetTextChunk]
+    fingerprint: str
+
+    def __len__(self) -> int:
+        return sum(chunk.n_docs for chunk in self.chunks)
+
+
+def _parquet_file_fingerprint(path: str, columns: Sequence[str] | None = None) -> str:
+    """Fingerprint the local file, its Parquet footer and the selected fields in output order."""
+    abs_path = os.path.abspath(path)
+    stat_res = os.stat(abs_path)
+    digest = hashlib.md5(f"{abs_path}|{stat_res.st_size}|{stat_res.st_mtime_ns}|".encode())
+    if columns is not None:
+        digest.update(repr(tuple(columns)).encode())
+    with open(abs_path, "rb") as handle:
+        if stat_res.st_size > _PARQUET_FINGERPRINT_TAIL_BYTES:
+            handle.seek(stat_res.st_size - _PARQUET_FINGERPRINT_TAIL_BYTES)
+        digest.update(handle.read(_PARQUET_FINGERPRINT_TAIL_BYTES))
+    return digest.hexdigest()[:16]
+
+
+def load_local_parquet_text(source: str, column: str, workers: int) -> RawTextColumn | None:
+    """Borrow a flat text projection only when no other columns need inspection by the bake."""
+    if load_dataset is not _DEFAULT_LOAD_DATASET or not is_single_process():
+        return None
+    kind, _, path = parse_dataset_source(source)
+    if kind != "local" or data_file_builder(path) != "parquet" or not os.path.isfile(path):
+        return None
+    try:
+        chunks = read_local_parquet_text_fast(
+            path, min(workers, available_cpu_count()), column=column, exclude_columns=VLM_IMAGE_COLUMNS
+        )
+    except (OSError, ValueError, pa.ArrowException):
+        # The full loader reports source errors with the original path and builder.
+        return None
+    if chunks is None:
+        return None
+    return RawTextColumn(chunks, _parquet_file_fingerprint(path, (column,)))
+
+
+def _load_local_parquet(path: str, *, columns: Sequence[str] | None = None) -> DatasetDict | None:
+    """Read a single local Parquet file directly into an Arrow-backed ``DatasetDict`` when single-process."""
+    if not os.path.isfile(path):
+        return None
+    n_cpus = max(1, available_cpu_count())
+    selected = list(dict.fromkeys(columns)) if columns else None
+    table = read_local_parquet_table_fast(
+        path, num_threads=n_cpus, columns=selected, exclude_columns=VLM_IMAGE_COLUMNS if selected else ()
+    )
+    if table is None:
+        with pq.ParquetFile(path, memory_map=True) as pf:
+            schema = pf.schema_arrow
+            # Preserve the schema for the bake's missing-column and unconsumed-image refusals.
+            names = set(schema.names)
+            if selected and not names.intersection(VLM_IMAGE_COLUMNS) <= set(selected) <= names:
+                selected = None
+            hf_meta = (schema.metadata or {}).get(b"huggingface", b"")
+            if (b'"Image"' in hf_meta or b'"Audio"' in hf_meta) and (
+                selected is None or any(pa.types.is_nested(schema.field(name).type) for name in selected)
+            ):
+                return None
+            pa.set_cpu_count(n_cpus)
+            table = pf.read(columns=selected)
+    split_ds = Dataset(
+        InMemoryTable(table),
+        split=NamedSplit("train"),
+        fingerprint=_parquet_file_fingerprint(path, selected),
+    )
+    return DatasetDict({"train": split_ds})
+
+
+def load_dataset_from_source(path: str, *, columns: Sequence[str] | None = None) -> Dataset | DatasetDict:
+    """Auto-detect the source. Single-process local Parquet reads may project the requested columns."""
     source_type, _bucket, key = parse_dataset_source(path)
 
     if source_type == "s3":
-        if is_global_main_process():
+        if is_single_process() or is_global_main_process():
             logger.info(f"Loading dataset from S3: {path}")
         return load_dataset_from_s3_uri(path, keep_in_memory=False)
 
@@ -71,7 +157,7 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
         reject_ambiguous_hub_source(path)
         # @split picks a split when there is no standard "train" (e.g. @train_sft).
         path, config_name, split_name = parse_hub_spec(path)
-        if is_global_main_process():
+        if is_single_process() or is_global_main_process():
             logger.info(
                 f"Loading dataset from HuggingFace Hub: {path}"
                 + (f" (config={config_name})" if config_name else "")
@@ -87,13 +173,17 @@ def load_dataset_from_source(path: str) -> Dataset | DatasetDict:
 
     elif source_type == "local":
         builder = data_file_builder(key)
-        if is_global_main_process():
+        if is_single_process() or is_global_main_process():
             logger.info(f"Loading dataset from local {'file' if builder else 'path'}: {key}")
         try:
+            if builder == "parquet" and is_single_process() and load_dataset is _DEFAULT_LOAD_DATASET:
+                direct = _load_local_parquet(key, columns=columns)
+                if direct is not None:
+                    return direct
             if builder is not None:
                 return load_dataset(builder, data_files=key, keep_in_memory=False)
             return load_from_disk(key, keep_in_memory=False)
-        except (FileNotFoundError, OSError, ValueError) as e:
+        except (FileNotFoundError, OSError, ValueError, pa.ArrowException) as e:
             raise FileNotFoundError(
                 f"Could not load dataset from local path '{path}'. A path ending in "
                 f"{'/'.join(DATA_FILE_BUILDERS)} is read as a data file; anything else must be a "
@@ -152,6 +242,8 @@ def _warn_test_size_ignored(path: str, test_size: float | None, kind: str) -> No
 
 
 def _load_whole_dataset(path: str, test_size: float | None, *, placeholder_test: bool) -> DatasetDict:
+    from halo.data.sources.corpus import placeholder_test_split  # noqa: PLC0415
+
     dataset = load_dataset_from_source(path)
 
     if isinstance(dataset, Dataset):
@@ -190,6 +282,11 @@ def _load_whole_dataset(path: str, test_size: float | None, *, placeholder_test:
 def _share_within_input_scope(loaded: tuple[DatasetDict, bytes] | None, path: str) -> DatasetDict:
     """COLLECTIVE: the load rank's DatasetDict on every rank of its input scope. The pickle of memory-mapped tables
     holds paths under ``HF_DATASETS_CACHE``, whose sharing the startup probe verified, so peers open its files."""
+    from halo.runtime.collectives import combine_across_ranks  # noqa: PLC0415
+    from halo.runtime.consensus import store_join_recorded_failure  # noqa: PLC0415
+    from halo.runtime.filesystem import is_fs_load_rank, is_input_shared_filesystem  # noqa: PLC0415
+    from halo.runtime.ranks import get_node_rank  # noqa: PLC0415
+
     loading_rank = is_fs_load_rank()
     scope = None if is_input_shared_filesystem() else get_node_rank()
     by_scope = combine_across_ranks(
@@ -210,6 +307,8 @@ def _share_within_input_scope(loaded: tuple[DatasetDict, bytes] | None, path: st
 def _load_replicated(path: str, test_size: float | None, *, placeholder_test: bool) -> DatasetDict:
     """Loaded whole on every rank (the first fills the cache) and agreed. A Hub source loads on each scope's load rank
     alone, which hands its copy over: the others would resolve it online again, about ten requests each."""
+    from halo.data.sources.replica_identity import reject_divergent_replicas  # noqa: PLC0415
+    from halo.runtime.filesystem import is_fs_load_rank  # noqa: PLC0415
 
     def load() -> DatasetDict:
         return _load_whole_dataset(path, test_size, placeholder_test=placeholder_test)
@@ -234,6 +333,10 @@ def _load_sharded(
 ) -> tuple[DatasetDict, ShardedDatasetLoader]:
     """COLLECTIVE: joined on the c10d store, so a rank-local failure reaches every rank as the real cause and disjoint
     shards' downloads are absorbed under ``DIST_STORE_TIMEOUT_HOURS``, not the next collective's NCCL budget."""
+    from halo.data.sources.replica_identity import reject_divergent_replicas  # noqa: PLC0415
+    from halo.data.sources.sharded_dataset import ShardedDatasetLoader  # noqa: PLC0415
+    from halo.runtime.consensus import reject_divergent_settings, store_join_recorded_failure  # noqa: PLC0415
+
     if is_global_main_process():
         logger.info(f"Loading sharded dataset from {path}")
         logger.info(f"  Data parallel rank: {data_parallel_rank}/{data_parallel_size}")
@@ -258,6 +361,9 @@ def _load_sharded(
 
 def is_sharded_dataset_across_ranks(path) -> bool:
     """COLLECTIVE: the per-rank S3 probe only errs toward False (a creds flake), so the agreed MAX recovers it."""
+    from halo.data.sources.sharded_dataset import ShardedDatasetLoader  # noqa: PLC0415
+    from halo.runtime.consensus import agree_probe_across_ranks  # noqa: PLC0415
+
     local = isinstance(path, str) and ShardedDatasetLoader.is_sharded_dataset(path)
     return agree_probe_across_ranks(local, path, "is_sharded_dataset")
 
@@ -301,6 +407,8 @@ def _load_single(
 ) -> tuple[DatasetDict, bool, str]:
     """COLLECTIVE: a checked, filtered and subset ``DatasetDict``, whether it loaded sharded, and its pre-filter
     signature."""
+    from halo.data.sources.corpus import subset_dataset_dict  # noqa: PLC0415
+
     ds, sharded = _load_dataset_from_path(path, test_size, data_parallel_rank, data_parallel_size)
     # Only a raw sharded load can return a partial DatasetDict (missing splits are skipped).
     reject_partial_splits(ds, path)
@@ -318,6 +426,8 @@ def _load_single(
 def _reject_empty_splits(ds: DatasetDict, sharded: bool) -> None:
     """COLLECTIVE when ``sharded``: an empty train slice on any rank raises on every rank, while the test split raises
     only when empty on all."""
+    from halo.runtime.consensus import rank_consensus  # noqa: PLC0415
+
     train_empty = len(ds["train"]) == 0
     if sharded:
         # Subsetting can floor one rank's slice to zero rows; peers must raise with it, not block in the test verdict.
@@ -353,6 +463,8 @@ def load_datasets(
     """A declared ``conversation_field`` must exist; the refusal names ``conversation_knob``, the config field the
     caller read it from (``prompt_field`` on GRPO prompt scripts). ``template_columns`` maps each template knob to the
     column it names, as :func:`~halo.data.conversation.template_column_kwargs` reads them off a config."""
+    from halo.data.sources.corpus import build_corpus, resolve_dataset_ratios  # noqa: PLC0415
+
     dataset_ratio = resolve_dataset_ratios(path, dataset_ratio)
     conversation_declared = conversation_field is not _UNDECLARED
     if not conversation_declared:
@@ -398,6 +510,8 @@ def load_datasets(
 
 def share_s3_control_files(path: str | list) -> None:
     """COLLECTIVE: read each S3 source's control files once for the launch; later probes read none on other ranks."""
+    from halo.data.sources.s3_dataset_store import share_control_files  # noqa: PLC0415
+
     for entry in path if isinstance(path, list) else [path]:
         source_type, bucket, key = parse_dataset_source(entry)
         if source_type == "s3":
@@ -420,6 +534,8 @@ def load_preprocessed_dataset(
     data_parallel_size: int = 1,
 ) -> DatasetDict:
     """Pass the DATA-PARALLEL rank/size: CP/TP-group siblings share data, EP ranks (orthogonal to DP) do not."""
+    from halo.runtime.consensus import barrier_on_exit, rank_consensus  # noqa: PLC0415
+
     if parse_dataset_source(path)[0] == "hf_hub":
         reject_ambiguous_hub_source(path)
         # Refused on every rank alike. ``load_dataset`` infers the Json builder from the saved tree's ``state.json``
@@ -476,6 +592,9 @@ def load_datasets_auto(
 ) -> tuple[DatasetDict, bool]:
     """``(DatasetDict, is_preprocessed)``. Pass the DATA-PARALLEL rank/size, so CP/TP-group siblings share shards."""
     # Cross-rank agreed: a transient S3 error must not split ranks onto the raw and preprocessed paths.
+    from halo.data.sources.corpus import resolve_dataset_ratios  # noqa: PLC0415
+    from halo.runtime.filesystem import agree_input_probe_across_ranks  # noqa: PLC0415
+
     preprocessed = isinstance(path, str) and agree_input_probe_across_ranks(
         lambda: is_preprocessed_dataset(path), path, "is_preprocessed_dataset"
     )

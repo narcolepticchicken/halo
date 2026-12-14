@@ -1,47 +1,36 @@
 """Offline tokenization of a corpus: text and VLM rows to input_ids, attention_mask and baked labels."""
 
+from __future__ import annotations
+
 import functools
 import logging
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import torch
 from datasets import Dataset, Features
 from jinja2 import TemplateError
 from PIL import UnidentifiedImageError
 from PIL.Image import DecompressionBombError
-from transformers import AutoConfig, PreTrainedTokenizer
+from wrapt import lazy_import
 
-from halo.data.completion_spans import (
-    PACKED_SPAN_POLICY,
-    PADDED_SPAN_POLICY,
-    SpanBounds,
-    build_training_labels,
-    mask_batch_to_completion_spans,
-    resolve_span_bounds,
-)
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
 from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
-from halo.data.pipeline.text_rows import build_chat_row_processor, build_text_row_processor, text_render_kwargs
-from halo.data.pipeline.vlm_rows import build_vlm_history
 from halo.data.preprocessed.metadata import PreprocessingConfig
-from halo.data.turn_markers import resolve_eos_token_ids, tokenize_response_template
-from halo.data.vlm_render import (
-    VLM_GRID_COLUMNS,
-    VLM_OUTPUT_FEATURES,
-    render_vlm_training_text,
-    resolve_image_token_ids,
-    run_vlm_processor,
+from halo.data.preprocessed.text_corpus_bake import (
+    abort_native_text_bake_compile,
+    can_tokenize_text_natively,
+    tokenize_text_split_natively,
 )
-from halo.kernels.logprobs import LABEL_IGNORE_INDEX
-from halo.model_loading.model_preparation import find_generation_config
-from halo.model_loading.tokenizer_backend import install_processor_backend, resolve_tokenizer_backend
-from halo.model_loading.tokenizer_setup import (
-    record_special_token_id,
-    reject_unrendered_reasoning_effort,
-    resolve_tokenizer,
-)
+
+if TYPE_CHECKING:
+    from transformers import PreTrainedTokenizer
+
+    from halo.data.completion_spans import SpanBounds
+
+AutoConfig = lazy_import("transformers", "AutoConfig")
+build_training_labels = lazy_import("halo.data.completion_spans", "build_training_labels")
+find_generation_config = lazy_import("halo.model_loading.model_preparation", "find_generation_config")
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +46,20 @@ _VLM_ROW_DATA_ERRORS = (
     TemplateError,
 )
 
+_DEFAULT_COORDINATED_MAP = coordinated_map
+_DEFAULT_COORDINATED_FILTER = coordinated_filter
+
+
+def is_default_coordinated_map() -> bool:
+    """Whether :data:`coordinated_map` is unpatched on this module."""
+    return coordinated_map is _DEFAULT_COORDINATED_MAP
+
+
+def is_default_coordinated_filter() -> bool:
+    """Whether :data:`coordinated_filter` is unpatched on this module."""
+    return coordinated_filter is _DEFAULT_COORDINATED_FILTER
+
+
 # Rows the fully-masked-labels refusal probes at each end of a baked split.
 _LABEL_PROBE_ROWS = 64
 
@@ -68,11 +71,15 @@ def _completion_only_labels(
     response_token_ids: list[int],
     eos_token_ids: frozenset[int],
     extra_ignore_token_ids: tuple[int, ...] = (),
-    span_policy: dict[str, bool] = PADDED_SPAN_POLICY,
+    span_policy: dict[str, bool] | None = None,
     span_bounds: SpanBounds | None = None,
 ) -> list[int]:
     """By the span rule every runtime collator labels through, so a baked row masks exactly like an untouched one;
     ``span_policy`` is that collator's, ``extra_ignore_token_ids`` (image tokens) are masked on top."""
+    import torch  # noqa: PLC0415
+
+    from halo.data.completion_spans import PADDED_SPAN_POLICY, mask_batch_to_completion_spans  # noqa: PLC0415
+
     ids = torch.tensor(input_ids, dtype=torch.long).unsqueeze(0)
     batch = {"input_ids": ids, "labels": ids.clone()}
     batch = mask_batch_to_completion_spans(
@@ -82,7 +89,7 @@ def _completion_only_labels(
         train_on_last_assistant_only=False,
         response_prompt_template=assistant_template,
         tokenizer=tokenizer,
-        span_policy=span_policy,
+        span_policy=PADDED_SPAN_POLICY if span_policy is None else span_policy,
         extra_ignore_token_ids=extra_ignore_token_ids,
         span_bounds=span_bounds,
     )
@@ -94,6 +101,9 @@ def resolve_label_eos_token_ids(config: PreprocessingConfig, tokenizer: PreTrain
     :func:`~halo.data.turn_markers.resolve_eos_token_ids` reads off the checkpoint's model and generation configs, as
     a run reads them off its model once it has recorded an ``eos_token`` override on both. An unreadable model config
     raises: GLM-4's turn terminators are listed only there."""
+    from halo.data.turn_markers import resolve_eos_token_ids  # noqa: PLC0415
+    from halo.model_loading.tokenizer_setup import record_special_token_id  # noqa: PLC0415
+
     hf_config = AutoConfig.from_pretrained(config.model_name_or_path, trust_remote_code=config.trust_remote_code)
     generation_config = find_generation_config(config.model_name_or_path)
     if config.eos_token:
@@ -136,6 +146,8 @@ def _drop_rejected_rows(
 def _reject_fully_masked_labels(tokenized: Dataset, split_name: str) -> None:
     """A mistyped assistant template masks everything without tripping the ``input_ids`` filters. Head and tail are
     probed, since an ordered dataset may open with legitimately masked rows."""
+    from halo.kernels.logprobs import LABEL_IGNORE_INDEX  # noqa: PLC0415
+
     total = len(tokenized)
     if total == 0 or "labels" not in tokenized.column_names:
         return
@@ -156,6 +168,8 @@ def _row_processor(
     config: PreprocessingConfig, tokenizer: PreTrainedTokenizer, eos_token_ids: frozenset[int] | None
 ) -> Callable:
     """A packed raw-text artifact leaves the overflow to the strategy."""
+    from halo.data.pipeline.text_rows import build_chat_row_processor, build_text_row_processor, text_render_kwargs  # noqa: PLC0415
+
     if config.mode == "text":
         return build_text_row_processor(
             tokenizer=tokenizer,
@@ -182,6 +196,9 @@ def _bake_labels(
 ) -> Dataset:
     """Baked for good (the artifact's collators only pad): completion-only under the span policy of the collator that
     would have masked them, else none. Stored at ``input_ids``' integer width, which inference would widen."""
+    from halo.data.completion_spans import PACKED_SPAN_POLICY, PADDED_SPAN_POLICY, resolve_span_bounds  # noqa: PLC0415
+    from halo.data.turn_markers import tokenize_response_template  # noqa: PLC0415
+
     if not config.train_on_completions_only:
         return tokenized
     marker = config.assistant_message_template
@@ -225,10 +242,20 @@ def tokenize_dataset(
     """Input_ids and attention_mask, plus labels under ``train_on_completions_only``; resolves unset terminators.
     Refuses ``reasoning_effort_field`` under a template that renders no level, as run setup does, since a run training
     the baked rows renders none of them."""
+    if (
+        is_default_coordinated_map()
+        and is_default_coordinated_filter()
+        and can_tokenize_text_natively(dataset, tokenizer, config)
+    ):
+        return tokenize_text_split_natively(dataset, tokenizer, config, split_name)
+    from halo.model_loading.tokenizer_backend import resolve_tokenizer_backend  # noqa: PLC0415
+    from halo.model_loading.tokenizer_setup import reject_unrendered_reasoning_effort  # noqa: PLC0415
+
     reject_unrendered_reasoning_effort(tokenizer, config.reasoning_effort_field)
     tokenizer = resolve_tokenizer_backend(tokenizer, config.tokenizer_backend)
     if config.mode != "text" and eos_token_ids is None:
         eos_token_ids = resolve_label_eos_token_ids(config, tokenizer)
+    abort_native_text_bake_compile()
 
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
     tokenized = coordinated_map(
@@ -257,6 +284,8 @@ def tokenize_dataset(
 
 def _vision_columns(result: Any) -> dict[str, Any]:
     """Stored form: float16 ``pixel_values`` bytes with their shape, the patch grid as a list."""
+    from halo.data.vlm_render import VLM_GRID_COLUMNS  # noqa: PLC0415
+
     columns = {}
     if "pixel_values" in result:
         pixel_values = result["pixel_values"]
@@ -284,6 +313,8 @@ def _vlm_labels(
     eos_token_ids: frozenset[int],
     span_bounds: SpanBounds | None,
 ) -> list[int]:
+    import torch  # noqa: PLC0415
+
     if config.train_on_completions_only:
         return _completion_only_labels(
             input_ids,
@@ -320,6 +351,9 @@ def tokenize_vlm_row(
     last assistant turn closed against ``eos_token_ids`` alike. An empty, over-length or bad-data row becomes the
     all-None row, Arrow-safe because the map pins ``VLM_OUTPUT_FEATURES``. A media part no collator feeds raises
     instead: dropping it would leave an artifact looking whole with those rows gone."""
+    from halo.data.pipeline.vlm_rows import build_vlm_history  # noqa: PLC0415
+    from halo.data.vlm_render import VLM_OUTPUT_FEATURES, render_vlm_training_text, run_vlm_processor  # noqa: PLC0415
+
     reject_unsupported_media_parts(example.get(config.conversation_field), "A row of this VLM bake")
     try:
         raw_conversation = resolve_json_value(example.get(config.conversation_field))
@@ -380,6 +414,12 @@ def tokenize_vlm_dataset(
 ) -> Dataset:
     """Input_ids with expanded placeholders, attention_mask, labels, fp16 ``pixel_values`` and their patch grid;
     resolves unset terminators."""
+    from halo.data.completion_spans import resolve_span_bounds  # noqa: PLC0415
+    from halo.data.turn_markers import tokenize_response_template  # noqa: PLC0415
+    from halo.data.vlm_render import VLM_OUTPUT_FEATURES, resolve_image_token_ids  # noqa: PLC0415
+    from halo.model_loading.tokenizer_backend import install_processor_backend  # noqa: PLC0415
+    from halo.model_loading.tokenizer_setup import resolve_tokenizer  # noqa: PLC0415
+
     unrendered = [knob for knob in (*TEMPLATE_COLUMN_KNOBS, "interleaved_thinking") if getattr(config, knob)]
     if unrendered:
         raise NotImplementedError(

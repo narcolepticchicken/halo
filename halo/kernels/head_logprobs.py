@@ -162,6 +162,16 @@ def _autocast_off(device: torch.device):
     return torch.autocast(device.type, enabled=False)
 
 
+def _vocab_tile_size(n_rows: int, vocab_size: int) -> int:
+    """Scale vocab chunk width when ``n_rows`` is small while capping per-tile fp32 logits at ~256 MiB."""
+    if n_rows <= 0 or vocab_size <= VOCAB_TILE:
+        return VOCAB_TILE
+    # 64M fp32 logits = 256 MiB per tile (matches SEQ_TILE * VOCAB_TILE = 4096 * 16384).
+    budget_cols = (SEQ_TILE * VOCAB_TILE) // max(1, n_rows)
+    aligned = max(VOCAB_TILE, (budget_cols // VOCAB_TILE) * VOCAB_TILE)
+    return min(vocab_size, aligned)
+
+
 def _online_softmax_tile(
     hidden_chunk, weight, targets_chunk, bias, inv_t, logit_scale, softcap, compute_entropy, low_rank, factors
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None]:
@@ -173,8 +183,9 @@ def _online_softmax_tile(
     sum_exp_z = torch.zeros((n_chunk,), device=device, dtype=torch.float32) if compute_entropy else None
     target_logit = torch.zeros(targets_chunk.shape, device=device, dtype=torch.float32)
 
-    for vocab_start in range(0, weight.shape[0], VOCAB_TILE):
-        vocab_end = min(vocab_start + VOCAB_TILE, weight.shape[0])
+    vocab_tile = _vocab_tile_size(n_chunk, weight.shape[0])
+    for vocab_start in range(0, weight.shape[0], vocab_tile):
+        vocab_end = min(vocab_start + vocab_tile, weight.shape[0])
         weight_chunk = weight[vocab_start:vocab_end].to(hidden_chunk.dtype)
         raw = _tile_raw(hidden_chunk, weight_chunk, low_rank, factors, vocab_start, vocab_end)
         forward_tile, _ = _tile_functions(raw)
@@ -271,8 +282,9 @@ def _logprobs_backward(
             torch.zeros_like(factor) if grad_inputs is not None or grad_down is not None else None
             for factor, (grad_inputs, grad_down, _) in zip(factors, grad_low_rank, strict=True)
         ]
-        for vocab_start in range(0, vocab_size, VOCAB_TILE):
-            vocab_end = min(vocab_start + VOCAB_TILE, vocab_size)
+        vocab_tile = _vocab_tile_size(seq_end - seq_start, vocab_size)
+        for vocab_start in range(0, vocab_size, vocab_tile):
+            vocab_end = min(vocab_start + vocab_tile, vocab_size)
             weight_chunk = weight[vocab_start:vocab_end].to(hidden_chunk.dtype)
             raw = _tile_raw(hidden_chunk, weight_chunk, low_rank, factors, vocab_start, vocab_end)
             _, backward_tile = _tile_functions(raw)

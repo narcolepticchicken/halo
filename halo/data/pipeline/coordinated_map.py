@@ -22,7 +22,7 @@ from datasets import Dataset, DatasetDict, LargeList, List, load_from_disk
 from datasets import Image as ImageFeature
 from datasets import fingerprint as hf_fingerprint
 from multiprocess.reduction import ForkingPickler
-from trl.data_utils import _pack_bfd, _pack_wrapped
+from wrapt import lazy_import
 
 from halo.data.pipeline.map_cache_key import (
     map_cache_file_name,
@@ -39,14 +39,15 @@ from halo.data.pipeline.map_column_types import (
 )
 from halo.data.pipeline.rejected_rows import dataset_total_size, is_valid_example, report_rejected_rows
 from halo.data.sources.dataset_cache import publish_cached_download
-from halo.env import env_int
+from halo.env import env_int, is_single_process
 from halo.hardware import available_cpu_count
-from halo.runtime.collectives import broadcast_from_rank0
-from halo.runtime.consensus import store_join_recorded_failure
-from halo.runtime.filesystem import fs_aware_makedirs, is_fs_load_rank
-from halo.runtime.ranks import get_global_rank, get_local_world_size, is_local_main_process
 
 logger = logging.getLogger(__name__)
+
+is_fs_load_rank = lazy_import("halo.runtime.filesystem", "is_fs_load_rank")
+get_local_world_size = lazy_import("halo.runtime.ranks", "get_local_world_size")
+_pack_bfd = lazy_import("trl.data_utils", "_pack_bfd")
+_pack_wrapped = lazy_import("trl.data_utils", "_pack_wrapped")
 
 # Where :func:`scratch_dataset_maps` redirects coordinated operations, for its block.
 _scratch_cache_dir: str | None = None
@@ -122,7 +123,13 @@ def ensure_cache_dir() -> str:
     """COLLECTIVE: :func:`datasets_cache_dir` (inside :func:`scratch_dataset_maps`, its staging dir), so a read-only or
     full volume raises on every rank."""
     cache_dir = _scratch_cache_dir or datasets_cache_dir()
-    fs_aware_makedirs(cache_dir, writer_rank=is_local_main_process)
+    if is_single_process():
+        os.makedirs(cache_dir, exist_ok=True)
+    else:
+        from halo.runtime.filesystem import fs_aware_makedirs  # noqa: PLC0415
+        from halo.runtime.ranks import is_local_main_process  # noqa: PLC0415
+
+        fs_aware_makedirs(cache_dir, writer_rank=is_local_main_process)
     return cache_dir
 
 
@@ -369,6 +376,8 @@ def _run_or_record(work: Callable[[], Any], label: str) -> tuple[Any, BaseExcept
 def _reject_operation_failure(failure: BaseException | None, operation_name: str) -> None:
     """COLLECTIVE (store join): the failing rank re-raises its own exception, whose type callers rely on, the peers a
     ``RuntimeError`` with the cause. The store carries the join, since peers wait out the writer's whole map."""
+    from halo.runtime.consensus import store_join_recorded_failure  # noqa: PLC0415
+
     store_join_recorded_failure("dataset_op", failure, f"Dataset operation {operation_name!r}")
 
 
@@ -376,6 +385,14 @@ def run_load_rank_first(work: Callable[[], Any], operation_name: str) -> Any:
     """COLLECTIVE (two store joins): run ``work`` on the load rank first, then every other rank, for work whose first
     run fills a cache. A failure in either phase raises on every rank. Never call it inside a main-first block, which
     would hold the peers outside both joins."""
+    if is_single_process():
+        result, failure = _run_or_record(work, f"[{operation_name}] Main (rank 0)")
+        if failure is not None:
+            raise failure
+        return result
+
+    from halo.runtime.ranks import get_global_rank  # noqa: PLC0415
+
     global_rank = get_global_rank()
     is_main = is_fs_load_rank()
     result, failure = None, None
@@ -460,6 +477,8 @@ def coordinated_dataset_transform(
     """COLLECTIVE: run a transform that cannot take a cache file (TRL's ``_prepare_dataset``, whose maps key random
     fingerprints) once per filesystem scope, publishing it for other ranks and later runs. ``transform`` runs on the
     load rank alone, so it issues no collective."""
+    from halo.runtime.collectives import broadcast_from_rank0  # noqa: PLC0415
+
     run_token = broadcast_from_rank0(uuid.uuid4().hex)
     target = os.path.join(
         ensure_cache_dir(), transform_cache_name(operation_name, dataset, cache_key_extras, run_token)

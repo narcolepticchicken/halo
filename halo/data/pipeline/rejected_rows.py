@@ -6,7 +6,7 @@ from typing import Any
 from datasets import Dataset, DatasetDict
 
 from halo.data.conversation import TEXT_PART_TYPES
-from halo.runtime.ranks import is_local_main_process
+from halo.env import is_single_process
 
 logger = logging.getLogger(__name__)
 
@@ -106,8 +106,11 @@ def dataset_total_size(dataset: Dataset | DatasetDict) -> int:
 
 def report_rejected_rows(original_size: int, kept_size: int, context: str) -> None:
     """A WARNING past :data:`_HIGH_REJECTION_WARN_FRACTION`, as a vanishing corpus is a config bug; INFO below."""
-    if not is_local_main_process():
-        return
+    if not is_single_process():
+        from halo.runtime.ranks import is_local_main_process  # noqa: PLC0415
+
+        if not is_local_main_process():
+            return
     rejected = original_size - kept_size
     fraction = rejected / original_size if original_size > 0 else 0.0
     message = f"Filtered out {rejected}/{original_size} examples ({100 * fraction:.1f}%) rejected during {context}"
